@@ -18,6 +18,40 @@ const flash = (node) => {
 };
 const money = (n) => "$" + Number(n).toLocaleString("en-US");
 
+/* Predict mode (idea by Fidelis A.): guess the next state, run it, then explain */
+function predictor(el) {
+  const api = { busy: false, on: () => !!el.querySelector("[data-predict]")?.checked };
+  api.ask = ({ question, options, correct, explain, run }) => {
+    const panel = el.querySelector("[data-pred]");
+    api.busy = true;
+    panel.hidden = false;
+    panel.innerHTML = `<p class="pred-q"><b>Predict:</b> ${question}</p><div class="opts">${options
+      .map((o, i) => `<button type="button" class="opt" data-opt="${i}">${esc(o)}</button>`).join("")}</div>`;
+    panel.querySelectorAll("[data-opt]").forEach((b) => b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const i = Number(b.dataset.opt);
+      panel.querySelectorAll("[data-opt]").forEach((x) => {
+        x.disabled = true;
+        if (Number(x.dataset.opt) === correct) x.classList.add("right");
+      });
+      if (i !== correct) b.classList.add("wrong");
+      run();
+      const p = document.createElement("p");
+      p.className = "exp";
+      p.innerHTML = `<b>${i === correct ? "Correct!" : "Not quite."}</b> ${explain} <em>Now explain it out loud in your own words before the next click.</em>`;
+      panel.appendChild(p);
+      api.busy = false;
+    }));
+  };
+  return api;
+}
+const shuffleWith = (correctText, others) => {
+  const list = [correctText, ...others.filter((o, i, a) => o !== correctText && a.indexOf(o) === i)].slice(0, 3);
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return { options: list, correct: list.indexOf(correctText) };
+};
+const predictToggle = `<label class="predict-toggle"><input type="checkbox" data-predict> Predict mode: guess the next state before each dispatch</label>`;
+
 window.Demos = {
   /* ---------- useState counter vs a normal variable ---------- */
   counter(el) {
@@ -119,10 +153,12 @@ window.Demos = {
       }
     }
     let state = initial;
-    frame(el, "dispatch actions to a reducer", "Every button only calls <code>dispatch(action)</code>. The reducer decides the next state.", `
+    frame(el, "dispatch actions to a reducer", "Every button only calls <code>dispatch(action)</code>. The reducer decides the next state. Turn on Predict mode to guess first.", `
       <div class="row"><button class="dbtn" data-t="dec">dispatch({ type: "dec" })</button><button class="dbtn pri" data-t="inc">dispatch({ type: "inc" })</button></div>
       <div class="row"><label>step <input type="range" min="1" max="10" value="1" data-step></label><span data-sv>1</span>
         <button class="dbtn" data-t="reset">reset</button><button class="dbtn" data-t="incc">a typo: "incc"</button></div>
+      <div class="row">${predictToggle}</div>
+      <div class="predict" data-pred hidden></div>
       <div class="panes"><div class="pane"><h4>count</h4><div class="big" data-v>0</div></div>
         <div class="pane"><h4>Last action</h4><pre data-act>—</pre></div>
         <div class="pane"><h4>State: before → after</h4><pre data-ba>${J(state)}</pre></div></div>
@@ -143,7 +179,31 @@ window.Demos = {
       $(el, "[data-step]").value = state.step;
       $(el, "[data-sv]").textContent = state.step;
     };
-    el.addEventListener("click", (e) => { const t = e.target.closest("button")?.dataset.t; if (t) dispatch({ type: t }); });
+    const pred = predictor(el);
+    function question(action) {
+      let next = null;
+      try { next = reducer(state, action); } catch {}
+      if (!next) {
+        const q = shuffleWith("The reducer throws an error; state stays the same", [`count becomes ${state.count + state.step}`, "Nothing happens and no error"]);
+        return { question: `What happens after <code>dispatch({ type: "${esc(action.type)}" })</code>?`, ...q,
+          explain: `There's no case for "${esc(action.type)}", so the switch reaches <code>default</code>, which throws. A default that throws catches typos immediately.` };
+      }
+      const c = next.count;
+      const q = shuffleWith(`count = ${c}`, [state.count + 1, state.count, state.count - state.step, state.count + state.step, 0, 1].map((n) => `count = ${n}`));
+      const why = {
+        inc: `"inc" adds step to count: ${state.count} + ${state.step} = ${c}.`,
+        dec: `"dec" subtracts step from count: ${state.count} − ${state.step} = ${c}.`,
+        reset: `"reset" returns initialState, so count goes back to 0 (and step back to 1).`,
+      }[action.type];
+      return { question: `count is ${state.count} and step is ${state.step}. What will count be after <code>dispatch({ type: "${action.type}" })</code>?`, ...q, explain: why };
+    }
+    el.addEventListener("click", (e) => {
+      const t = e.target.closest("button")?.dataset.t;
+      if (!t || pred.busy) return;
+      const action = { type: t };
+      if (pred.on()) pred.ask({ ...question(action), run: () => dispatch(action) });
+      else dispatch(action);
+    });
     $(el, "[data-step]").addEventListener("change", (e) => dispatch({ type: "setStep", payload: Number(e.target.value) }));
   },
 
@@ -166,8 +226,10 @@ window.Demos = {
       }
     }
     let state = initial, last = null;
-    frame(el, "a shopping cart reducer", "Add pizzas, change quantities, clear the cart. Every button is one <code>dispatch</code>.", `
+    frame(el, "a shopping cart reducer", "Add pizzas, change quantities, clear the cart. Every button is one <code>dispatch</code>. Turn on Predict mode to test yourself first.", `
       <div class="row" data-prods>${products.map((p) => `<button class="dbtn" data-add="${p.id}">Add ${p.name} · ${money(p.price)}</button>`).join("")}</div>
+      <div class="row">${predictToggle}</div>
+      <div class="predict" data-pred hidden></div>
       <div class="panes"><div class="pane"><h4>Cart</h4><div data-cart></div></div>
       <div class="pane"><h4>Last action</h4><pre data-act>—</pre><h4 style="margin-top:10px">State</h4><pre data-st></pre></div></div>`);
     const paint = () => {
@@ -183,10 +245,49 @@ window.Demos = {
       $(el, "[data-act]").innerHTML = last ? J(last) : "—";
       $(el, "[data-st]").innerHTML = J(state);
     };
-    const dispatch = (a) => { last = a; state = cartReducer(state, a); paint(); };
+    const realDispatch = (a) => { last = a; state = cartReducer(state, a); paint(); };
+    const pred = predictor(el);
+    const totalOf = (st) => st.items.reduce((s, i) => s + i.qty * i.price, 0);
+    function question(a) {
+      const next = cartReducer(state, a);
+      const totals = ` Total: ${money(totalOf(state))} → ${money(totalOf(next))}.`;
+      if (a.type === "cart/cleared") {
+        const q = shuffleWith("The cart becomes empty", ["Nothing changes", "Only the last pizza is removed"]);
+        return { question: "What happens after <code>cart/cleared</code>?", ...q, explain: "The reducer returns <code>initialState</code>: a brand-new empty cart." + totals };
+      }
+      const id = a.type === "cart/itemAdded" ? a.payload.id : a.payload;
+      const name = products.find((p) => p.id === id).name;
+      const now = state.items.find((i) => i.id === id)?.qty ?? 0;
+      const after = next.items.find((i) => i.id === id)?.qty ?? 0;
+      const label = (n) => (n <= 0 ? "Removed from the cart" : `Quantity ${n}`);
+      let others = [], explain = "";
+      if (a.type === "cart/itemAdded" && now > 0) {
+        others = ["A second Margherita line is added with quantity 1".replace("Margherita", name), label(now)];
+        explain = `${name} is already in the cart, so the reducer maps over items and adds 1 to its quantity (${now} → ${after}). It doesn't add a second line.`;
+      } else if (a.type === "cart/itemAdded") {
+        others = ["Quantity 0", "Quantity 2"];
+        explain = `${name} isn't in the cart yet, so it's added as a new item with quantity 1.`;
+      } else if (a.type === "cart/qtyDecreased" && now === 1) {
+        others = ["Quantity 0, but still listed in the cart", "Quantity 1"];
+        explain = `The quantity becomes 0, and then <code>.filter((i) => i.qty > 0)</code> removes ${name} from the cart completely.`;
+      } else if (a.type === "cart/qtyDecreased") {
+        others = [label(now), "Removed from the cart"];
+        explain = `"qtyDecreased" subtracts 1 from ${name}'s quantity (${now} → ${after}). It stays in the cart because the quantity is still above 0.`;
+      } else {
+        others = [label(now - 1), label(now)];
+        explain = `"itemRemoved" filters ${name} out of the items array, whatever its quantity was.`;
+      }
+      const q = shuffleWith(label(after), others);
+      return { question: `${name} has quantity ${now}. What happens after <code>${a.type}</code>?`, ...q, explain: explain + totals };
+    }
+    const dispatch = (a) => {
+      if (pred.busy) return;
+      if (pred.on()) pred.ask({ ...question(a), run: () => realDispatch(a) });
+      else realDispatch(a);
+    };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("button");
-      if (!b) return;
+      if (!b || "opt" in b.dataset) return;
       if (b.dataset.add) { const p = products.find((x) => x.id === Number(b.dataset.add)); dispatch({ type: "cart/itemAdded", payload: p }); }
       if (b.dataset.dec) dispatch({ type: "cart/qtyDecreased", payload: Number(b.dataset.dec) });
       if (b.dataset.rm) dispatch({ type: "cart/itemRemoved", payload: Number(b.dataset.rm) });
@@ -369,6 +470,47 @@ const addLog = (box, tag, text) => {
 };
 
 Object.assign(window.Demos, {
+  /* ---------- where data fetching lives: timeline (idea by Akash Paul) ---------- */
+  fetchtimeline(el) {
+    const plans = {
+      effect: { name: "useEffect in the browser", steps: [["HTML (almost empty)", 300, "net"], ["Download JavaScript", 600, "net"], ["Render: spinner", 100, "cpu"], ["useEffect starts fetch", 500, "data"], ["Render with data", 100, "cpu"]], content: 1600,
+        note: "The fetch can't start until the JavaScript has loaded and the component has rendered: a waterfall." },
+      query: { name: "React Query, returning to the page", steps: [["HTML", 300, "net"], ["Download JavaScript", 600, "net"], ["Render from cache", 100, "cpu"], ["Background refetch (not blocking)", 500, "bg"]], content: 1000,
+        note: "Cached data shows instantly on a revisit, and React Query refreshes it in the background. The first visit still behaves like useEffect." },
+      loader: { name: "Router loader", steps: [["HTML", 300, "net"], ["JavaScript + fetch in parallel", 600, "data"], ["Render with data", 100, "cpu"]], content: 1000,
+        note: "The fetch starts with the navigation, at the same time as the code loads, instead of after the first render." },
+      server: { name: "Server Component", steps: [["Server fetches data (next to the DB)", 400, "data"], ["HTML already has the data", 300, "net"], ["JavaScript loads for interactivity", 600, "bg"]], content: 700,
+        note: "The data is in the first HTML. JavaScript arrives afterwards only to make the interactive parts work." },
+    };
+    frame(el, "when does the user see the data?", "Pick a strategy and watch the steps. Times are illustrative, to show the order of events, not measured.", `
+      <div class="row">${Object.entries(plans).map(([k, p], i) => `<button class="dbtn ${i === 0 ? "pri" : ""}" data-plan="${k}">${p.name}</button>`).join("")}</div>
+      <div class="pane"><div class="tl" data-tl></div><p class="tl-note" data-note></p></div>`);
+    const max = 1800;
+    let timer = null;
+    function show(key) {
+      const p = plans[key];
+      el.querySelectorAll("[data-plan]").forEach((b) => b.classList.toggle("pri", b.dataset.plan === key));
+      let t = 0;
+      const rows = p.steps.map(([label, ms, kind]) => {
+        const left = (t / max) * 100, width = (ms / max) * 100;
+        if (kind !== "bg") t += ms;
+        else t += 0;
+        return `<div class="tl-row"><span class="tl-label">${esc(label)}</span><span class="tl-track"><i class="tl-bar k-${kind}" style="left:${left}%;width:0" data-w="${width}"></i></span></div>`;
+      }).join("");
+      $(el, "[data-tl]").innerHTML = rows + `<div class="tl-row"><span class="tl-label"><b>Data visible</b></span><span class="tl-track"><i class="tl-mark" style="left:${(p.content / max) * 100}%"></i><b class="tl-ms" style="left:${(p.content / max) * 100}%">${p.content} ms</b></span></div>`;
+      $(el, "[data-note]").textContent = p.note;
+      clearTimeout(timer);
+      const bars = [...el.querySelectorAll(".tl-bar")];
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      bars.forEach((b, i) => {
+        if (reduce) b.style.width = b.dataset.w + "%";
+        else timer = setTimeout(() => (b.style.width = b.dataset.w + "%"), 60 + i * 260);
+      });
+    }
+    el.addEventListener("click", (e) => { const k = e.target.closest("[data-plan]")?.dataset.plan; if (k) show(k); });
+    show("effect");
+  },
+
   /* ---------- Tailwind class playground ---------- */
   tailwind(el) {
     const groups = [

@@ -138,6 +138,10 @@ Notice how **simple the component became**: it just reports what the user did. P
 
 [[demo:reducer]]
 
+:::community Predict, run, explain: suggested by Fidelis A. on LinkedIn
+Watching a demo is easy; predicting it is what proves you understand. Turn on **Predict mode** in the demos on this page. Before each dispatch, choose what you think the next state will be, run it, then **explain out loud** why you were right or wrong. Interviewers test exactly this: "here's a reducer and an action, what's the next state?"
+:::
+
 ## The 5 rules of a reducer
 
 1. **Always return a new state.** Never change `state` directly. Use spread: `{ ...state, count: 1 }`.
@@ -309,6 +313,10 @@ const totalPrice = cart.items.reduce((sum, i) => sum + i.qty * i.price, 0);
 Try the cart. Watch how every button is just one `dispatch`:
 
 [[demo:cart]]
+
+:::try Predict before you click (Fidelis's challenge)
+Turn on Predict mode in the cart above and try this sequence: add **Margherita** twice, then press **−** once, then **−** again. Before every click, decide: what will Margherita's quantity be, and what happens to the total? Is the item still in the cart at the end? Then read `cart/qtyDecreased` in the reducer and explain why.
+:::
 
 :::key Use { } in a case when you declare variables
 `case "cart/itemAdded": { const exists = ...; }`. The curly braces give the case its own scope, so variable names don't clash with other cases.

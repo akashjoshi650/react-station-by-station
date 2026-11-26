@@ -1,5 +1,6 @@
 {
-const LINE_HEX = { red: "#e6261f", blue: "#0a5cff", amber: "#ffb400", green: "#00a05a", purple: "#7a3cff" };
+const LINE_HEX = { red: "#e6261f", blue: "#0a5cff", amber: "#ffb400", green: "#00a05a", purple: "#7a3cff", pink: "#e0457b" };
+const SUGGEST_URL = "https://github.com/akashjoshi650/react-station-by-station/issues/new?template=suggest-a-station.yml";
 const app = document.getElementById("app");
 const qInput = document.getElementById("q");
 const resultsEl = document.getElementById("results");
@@ -58,12 +59,12 @@ function home() {
         </div>
       </div>
       <div class="mapwrap">
-        <div class="legend">${M.parts.map((p) => `<span><i style="background:${LINE_HEX[p.color]}"></i>${esc(p.name)}</span>`).join("")}</div>
+        <div class="legend">${M.parts.map((p) => `<span><i style="background:${LINE_HEX[p.color]}"></i>${esc(p.name)}</span>`).join("")}<a class="suggest" href="${SUGGEST_URL}" target="_blank" rel="noopener">+ Suggest a station</a></div>
         <div class="map" id="map" role="group" aria-label="Course map"></div>
       </div>
     </section>
     <section class="band" style="padding-top:8px"><div class="lines">${lines}</div></section>
-    <footer class="band" style="padding-top:0"><div class="foot">Study notes written to accompany Jonas Schmedtmann's course on Udemy; not official course material. Progress is saved in this browser only.</div></footer>`;
+    <footer class="band" style="padding-top:0"><div class="foot">Study notes written to accompany Jonas Schmedtmann's course on Udemy; not official course material. Progress is saved in this browser only. Stations on the Community line come from readers' suggestions: <a href="${SUGGEST_URL}" target="_blank" rel="noopener">suggest one</a>.</div></footer>`;
 
   const mapEl = document.getElementById("map");
   const draw = () => drawMap(mapEl, done, next.id);
@@ -105,8 +106,15 @@ function drawMap(el, done, nextId) {
       const col = LINE_HEX[p.color];
       const chs = M.chapters.filter((c) => c.part === pi);
       const y = top + pi * gap;
-      const xs = chs.map((_, j) => padX + (j * (W - 2 * padX)) / Math.max(1, chs.length - 1));
-      if (pi % 2) xs.reverse();
+      let xs;
+      if (chs.length >= 3 || !prevEnd) {
+        xs = chs.map((_, j) => padX + (j * (W - 2 * padX)) / Math.max(1, chs.length - 1));
+        if (pi % 2) xs.reverse();
+      } else {
+        // a short line (e.g. a new Community line): start right under the bend and use normal spacing
+        const gap = (W - 2 * padX) / 6, fromRight = prevEnd.x > W / 2;
+        xs = chs.map((_, j) => (fromRight ? W - padX - j * gap : padX + j * gap));
+      }
       let d = `M${xs[0]},${y}`;
       if (prevEnd) {
         const side = prevEnd.x > W / 2 ? 1 : -1, bx = prevEnd.x + side * 24;
@@ -177,6 +185,7 @@ async function chapter(id) {
         <div id="body"><p class="loading">Loading…</p></div>
         <div class="end">
           <button class="donebtn" id="doneBtn" type="button"></button>
+          <p class="meta" style="margin-top:14px">Spotted a mistake or have an idea for this station? <a href="${SUGGEST_URL}" target="_blank" rel="noopener">Suggest an improvement</a></p>
           <div class="pn">
             ${prev ? `<a href="#${prev.id}"><small>← Previous station</small><b>${esc(prev.short)}</b></a>` : ""}
             ${next ? `<a class="nx" href="#${next.id}"><small>Next station →</small><b>${esc(next.short)}</b></a>` : ""}

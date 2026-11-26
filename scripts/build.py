@@ -23,7 +23,8 @@ PARTS = [(l["name"], l["color"], range(l["from"], l["to"] + 1)) for l in COURSE[
 SHORT = {int(k): v for k, v in COURSE["stations"].items()}
 BOX_DEFAULT = {"analogy": "Think of it like…", "tip": "Tip", "warn": "Watch out", "key": "Key idea",
                "try": "Try it yourself", "learn": "In this chapter you'll learn", "remember": "Remember",
-               "interview": "Interview question", "project": "Practice project"}
+               "interview": "Interview question", "project": "Practice project",
+               "community": "Suggested by the community"}
 
 
 def slug(s):

@@ -147,6 +147,10 @@
 <p>Notice how <strong>simple the component became</strong>: it just reports what the user did. Play with this exact reducer below. Each click sends an action; you can see the state before and after.</p>
 <div class="demo" data-demo="reducer"></div>
 
+<div class="box community">
+<p class="box-t">Predict, run, explain: suggested by Fidelis A. on LinkedIn</p>
+<p>Watching a demo is easy; predicting it is what proves you understand. Turn on <strong>Predict mode</strong> in the demos on this page. Before each dispatch, choose what you think the next state will be, run it, then <strong>explain out loud</strong> why you were right or wrong. Interviewers test exactly this: "here's a reducer and an action, what's the next state?"</p>
+</div>
 <h2 id="usereducer--the-5-rules-of-a-reducer">The 5 rules of a reducer</h2>
 <ol>
 <li><strong>Always return a new state.</strong> Never change <code>state</code> directly. Use spread: <code>{ ...state, count: 1 }</code>.</li>
@@ -309,6 +313,10 @@
 <p>Try the cart. Watch how every button is just one <code>dispatch</code>:</p>
 <div class="demo" data-demo="cart"></div>
 
+<div class="box try">
+<p class="box-t">Predict before you click (Fidelis&#x27;s challenge)</p>
+<p>Turn on Predict mode in the cart above and try this sequence: add <strong>Margherita</strong> twice, then press <strong>−</strong> once, then <strong>−</strong> again. Before every click, decide: what will Margherita's quantity be, and what happens to the total? Is the item still in the cart at the end? Then read <code>cart/qtyDecreased</code> in the reducer and explain why.</p>
+</div>
 <div class="box key">
 <p class="box-t">Use { } in a case when you declare variables</p>
 <p><code>case "cart/itemAdded": { const exists = ...; }</code>. The curly braces give the case its own scope, so variable names don't clash with other cases.</p>

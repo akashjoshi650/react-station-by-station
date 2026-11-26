@@ -30,6 +30,12 @@
       "color": "purple",
       "from": 23,
       "to": 29
+    },
+    {
+      "name": "Community line",
+      "color": "pink",
+      "from": 30,
+      "to": 30
     }
   ],
   "stations": {
@@ -62,6 +68,7 @@
     "26": "React 19",
     "27": "Clean and safe code",
     "28": "Tools and deploy",
-    "29": "Job-ready"
+    "29": "Job-ready",
+    "30": "Server or useEffect?"
   }
 }
