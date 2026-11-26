@@ -1,0 +1,543 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Static vs dynamic rendering and caching, explained simply</li>
+<li>Server Actions: forms and mutations with no API to build</li>
+<li>The React 19 hooks that go with them: <code>useFormStatus</code>, <code>useActionState</code>, <code>useOptimistic</code>, <code>useTransition</code></li>
+<li>Authentication with Google using Auth.js (NextAuth), and protecting routes</li>
+<li>API route handlers, the older Pages Router, and deploying to Vercel</li>
+</ul>
+</div>
+<h2 id="server-actions--static-vs-dynamic-rendering">Static vs dynamic rendering</h2>
+<p>Next.js decides, <strong>per route</strong>, when to build the HTML.</p>
+<div class="box analogy">
+<p class="box-t">Think of newspapers vs live TV</p>
+<ul>
+<li><strong>Static rendering</strong> is a printed newspaper: made once (at build time) and handed out instantly to everyone.</li>
+<li><strong>Dynamic rendering</strong> is live TV: made fresh for each viewer, at the moment they ask.</li>
+<li><strong>ISR (Incremental Static Regeneration)</strong> is a newspaper that's reprinted every hour: fast like print, but never too old.</li>
+</ul>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Static</th>
+<th>Dynamic</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTML is built</td>
+<td>At build time (or re-built in the background)</td>
+<td>On every request</td>
+</tr>
+<tr>
+<td>Speed</td>
+<td>Fastest: served from a CDN</td>
+<td>Slower: work per request</td>
+</tr>
+<tr>
+<td>Freshness</td>
+<td>As fresh as the last build/revalidation</td>
+<td>Always fresh</td>
+</tr>
+<tr>
+<td>Happens when</td>
+<td>The route doesn't need request-specific data</td>
+<td>You use <code>cookies()</code>, <code>headers()</code>, <code>searchParams</code>, or uncached data</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Home, about, cabin list, cabin pages</td>
+<td>Account pages, anything per-user</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="c1">// Make a static page refresh at most once an hour (ISR)</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">revalidate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3600</span><span class="p">;</span>
+
+<span class="c1">// Force a route to always render dynamically</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">dynamic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"force-dynamic"</span><span class="p">;</span>
+</code></pre></div>
+
+<p><strong>Partial Prerendering (PPR)</strong> combines the two: a static "shell" is sent instantly, and dynamic parts (wrapped in <code>&lt;Suspense&gt;</code>) stream in. For example, the cabin page is static, but the reservation form for the logged-in user is dynamic.</p>
+<h2 id="server-actions--caching-in-plain-words">Caching in plain words</h2>
+<p>Next.js can remember results at several levels so it does less work:</p>
+<table>
+<thead>
+<tr>
+<th>Cache</th>
+<th>Lives</th>
+<th>Remembers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request memoisation</td>
+<td>One server request</td>
+<td>The same <code>fetch</code> called twice in one render runs once</td>
+</tr>
+<tr>
+<td>Data cache</td>
+<td>Server, across requests</td>
+<td>Results of fetches / cached functions</td>
+</tr>
+<tr>
+<td>Full route cache</td>
+<td>Server</td>
+<td>The finished HTML of static routes</td>
+</tr>
+<tr>
+<td>Router cache</td>
+<td>The browser</td>
+<td>Pages you've visited, for instant back/forward</td>
+</tr>
+</tbody>
+</table>
+<p>When data changes, you <strong>revalidate</strong> (clear) the relevant cache:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">revalidatePath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+<span class="nx">revalidatePath</span><span class="p">(</span><span class="s2">"/account/reservations"</span><span class="p">);</span><span class="w">     </span><span class="c1">// next visit re-renders this page with fresh data</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">Version notes: caching changed a lot</p>
+<ul>
+<li><strong>Next.js 14</strong> (the course): <code>fetch</code> results were cached by default.</li>
+<li><strong>Next.js 15</strong>: <code>fetch</code> is <strong>not</strong> cached by default; <code>params</code>/<code>searchParams</code> became Promises.</li>
+<li><strong>Next.js 16</strong>: introduced <strong>Cache Components</strong> with a <code>"use cache"</code> directive for explicit caching, made Turbopack the default bundler, and renamed <code>middleware.js</code> to <code>proxy.js</code>.</li>
+</ul>
+<p>The ideas (static vs dynamic, revalidate after changes) stay the same. Check the docs for the version your project uses.</p>
+</div>
+<h2 id="server-actions--server-actions-changing-data-without-an-api">Server Actions: changing data without an API</h2>
+<p>Before, to save a form you had to: build an API endpoint, <code>fetch</code> it from the browser, handle loading and errors, then refresh the data. A <strong>Server Action</strong> is an <code>async</code> function marked with <strong><code>"use server"</code></strong>. It runs on the server, but you can <strong>call it directly from a form or a client component</strong>.</p>
+<div class="box analogy">
+<p class="box-t">Think of a direct phone line</p>
+<p>Normally the browser must call a public number (an API endpoint) you set up. A Server Action is a direct line from your form to a function on the server: you just call it. <strong>But anyone can find that number</strong>, so every action must check who's calling.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// app/_lib/actions.js</span>
+<span class="s2">"use server"</span><span class="p">;</span>
+
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">revalidatePath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">redirect</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/navigation"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">auth</span><span class="p">,</span><span class="w"> </span><span class="nx">signIn</span><span class="p">,</span><span class="w"> </span><span class="nx">signOut</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./auth"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./supabase"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getBookings</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./data-service"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">updateGuest</span><span class="p">(</span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// 1. Authentication: is someone logged in?</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">session</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"You must be logged in"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 2. Validation: never trust form data</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">nationalID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"nationalID"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">nationality</span><span class="p">,</span><span class="w"> </span><span class="nx">countryFlag</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"nationality"</span><span class="p">).</span><span class="nx">split</span><span class="p">(</span><span class="s2">"%"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="sr">/^[a-zA-Z0-9]{6,12}$/</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">nationalID</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Please provide a valid national ID"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 3. Mutation</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span>
+<span class="w">    </span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"guests"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">update</span><span class="p">({</span><span class="w"> </span><span class="nx">nationality</span><span class="p">,</span><span class="w"> </span><span class="nx">countryFlag</span><span class="p">,</span><span class="w"> </span><span class="nx">nationalID</span><span class="w"> </span><span class="p">})</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">guestId</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Guest could not be updated"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 4. Revalidate so the page shows the new data</span>
+<span class="w">  </span><span class="nx">revalidatePath</span><span class="p">(</span><span class="s2">"/account/profile"</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">deleteReservation</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">session</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"You must be logged in"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 2b. Authorisation: does this booking belong to THIS user?</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">guestBookings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getBookings</span><span class="p">(</span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">guestId</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">guestBookingIds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">guestBookings</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">guestBookingIds</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"You are not allowed to delete this booking"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"bookings"</span><span class="p">).</span><span class="ow">delete</span><span class="p">().</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Booking could not be deleted"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">revalidatePath</span><span class="p">(</span><span class="s2">"/account/reservations"</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">createBooking</span><span class="p">(</span><span class="nx">bookingData</span><span class="p">,</span><span class="w"> </span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">session</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"You must be logged in"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">newBooking</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="p">...</span><span class="nx">bookingData</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">guestId</span><span class="o">:</span><span class="w"> </span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">guestId</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">numGuests</span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"numGuests"</span><span class="p">)),</span>
+<span class="w">    </span><span class="nx">observations</span><span class="o">:</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"observations"</span><span class="p">).</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1000</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">extrasPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">totalPrice</span><span class="o">:</span><span class="w"> </span><span class="nx">bookingData</span><span class="p">.</span><span class="nx">cabinPrice</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">isPaid</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">hasBreakfast</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="s2">"unconfirmed"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"bookings"</span><span class="p">).</span><span class="nx">insert</span><span class="p">([</span><span class="nx">newBooking</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Booking could not be created"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">revalidatePath</span><span class="p">(</span><span class="sb">`/cabins/</span><span class="si">${</span><span class="nx">bookingData</span><span class="p">.</span><span class="nx">cabinId</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">redirect</span><span class="p">(</span><span class="s2">"/cabins/thankyou"</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">signInAction</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">signIn</span><span class="p">(</span><span class="s2">"google"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">redirectTo</span><span class="o">:</span><span class="w"> </span><span class="s2">"/account"</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">signOutAction</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">signOut</span><span class="p">({</span><span class="w"> </span><span class="nx">redirectTo</span><span class="o">:</span><span class="w"> </span><span class="s2">"/"</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">The 4-step recipe for every Server Action</p>
+<p><strong>1. Authenticate</strong> (is someone logged in?) → <strong>2. Authorise and validate</strong> (are they allowed, and is the input OK?) → <strong>3. Mutate</strong> (change the data) → <strong>4. Revalidate or redirect</strong> (refresh what the user sees).</p>
+</div>
+<h3 id="server-actions--calling-an-action-from-a-form">Calling an action from a form</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// app/_components/UpdateProfileForm.js</span>
+<span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">updateGuest</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex flex-col gap-6 bg-primary-900 px-12 py-8 text-lg"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="s">"nationalID"</span><span class="p">&gt;</span><span class="nx">National</span><span class="w"> </span><span class="nx">ID</span><span class="w"> </span><span class="nx">number</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"nationalID"</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"nationalID"</span><span class="w"> </span><span class="na">defaultValue</span><span class="o">=</span><span class="p">{</span><span class="nx">nationalID</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded-sm bg-primary-200 px-5 py-3 text-primary-800"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="nx">children</span><span class="w"> </span><span class="cm">/* the server-rendered country select */</span><span class="p">}</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">SubmitButton</span><span class="w"> </span><span class="na">pendingLabel</span><span class="o">=</span><span class="s">"Updating..."</span><span class="p">&gt;</span><span class="nx">Update</span><span class="w"> </span><span class="nx">profile</span><span class="p">&lt;/</span><span class="nt">SubmitButton</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>The form's <code>action</code> is the Server Action. The browser sends the form data, Next.js runs the function on the server, and the page re-renders. This even works <strong>before JavaScript has loaded</strong> (progressive enhancement).</p>
+<h3 id="server-actions--passing-extra-data-with-bind">Passing extra data with bind</h3>
+<p>A form only sends its fields. To also send data like the cabin ID and dates, <strong>bind</strong> them as the first argument:</p>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">ReservationForm</span><span class="p">({</span><span class="w"> </span><span class="nx">cabin</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">range</span><span class="p">,</span><span class="w"> </span><span class="nx">resetRange</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useReservation</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">bookingData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">startDate</span><span class="o">:</span><span class="w"> </span><span class="nx">range</span><span class="p">.</span><span class="kr">from</span><span class="p">,</span><span class="w"> </span><span class="nx">endDate</span><span class="o">:</span><span class="w"> </span><span class="nx">range</span><span class="p">.</span><span class="nx">to</span><span class="p">,</span><span class="w"> </span><span class="nx">numNights</span><span class="p">,</span><span class="w"> </span><span class="nx">cabinPrice</span><span class="p">,</span><span class="w"> </span><span class="nx">cabinId</span><span class="o">:</span><span class="w"> </span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">createBookingWithData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createBooking</span><span class="p">.</span><span class="nx">bind</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nx">bookingData</span><span class="p">);</span><span class="w">   </span><span class="c1">// → createBooking(bookingData, formData)</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">createBookingWithData</span><span class="p">(</span><span class="nx">formData</span><span class="p">);</span><span class="w"> </span><span class="nx">resetRange</span><span class="p">();</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">select</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"numGuests"</span><span class="w"> </span><span class="na">required</span><span class="p">&gt;...&lt;/</span><span class="nt">select</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">textarea</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"observations"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">SubmitButton</span><span class="w"> </span><span class="na">pendingLabel</span><span class="o">=</span><span class="s">"Reserving..."</span><span class="p">&gt;</span><span class="nx">Reserve</span><span class="w"> </span><span class="nx">now</span><span class="p">&lt;/</span><span class="nt">SubmitButton</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="server-actions--calling-an-action-from-a-button-not-a-form">Calling an action from a button (not a form)</h3>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useTransition</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">DeleteReservation</span><span class="p">({</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">,</span><span class="w"> </span><span class="nx">onDelete</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">startTransition</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useTransition</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleDelete</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nb">window</span><span class="p">.</span><span class="nx">confirm</span><span class="p">(</span><span class="s2">"Are you sure you want to delete this reservation?"</span><span class="p">))</span>
+<span class="w">      </span><span class="nx">startTransition</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onDelete</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">));</span><span class="w">   </span><span class="c1">// isPending is true while it runs</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDelete</span><span class="p">}&gt;{</span><span class="nx">isPending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">SpinnerMini</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Delete"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="server-actions--the-react-19-hooks-for-actions">The React 19 hooks for actions</h2>
+<h3 id="server-actions--useformstatus-is-my-form-submitting">useFormStatus: is my form submitting?</h3>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useFormStatus</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-dom"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">SubmitButton</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="nx">pendingLabel</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pending</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFormStatus</span><span class="p">();</span><span class="w">     </span><span class="c1">// must be used INSIDE a &lt;form&gt;, in a child component</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">pending</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"bg-accent-500 px-8 py-4 font-semibold text-primary-800 disabled:cursor-not-allowed disabled:bg-gray-500"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">pending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">pendingLabel</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="server-actions--useactionstate-show-errors-returned-by-an-action">useActionState: show errors returned by an action</h3>
+<p>Instead of throwing errors, an action can <strong>return</strong> a result, and the form displays it:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// action</span>
+<span class="s2">"use server"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">subscribe</span><span class="p">(</span><span class="nx">prevState</span><span class="p">,</span><span class="w"> </span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">email</span><span class="p">.</span><span class="nx">includes</span><span class="p">(</span><span class="s2">"@"</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">"Please enter a valid email"</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">saveSubscriber</span><span class="p">(</span><span class="nx">email</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">success</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useActionState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">NewsletterForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">formAction</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useActionState</span><span class="p">(</span><span class="nx">subscribe</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">formAction</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}&gt;{</span><span class="nx">isPending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Subscribing..."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Subscribe"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">state</span><span class="p">.</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-red-500"</span><span class="p">&gt;{</span><span class="nx">state</span><span class="p">.</span><span class="nx">error</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">state</span><span class="p">.</span><span class="nx">success</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Thanks</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="nx">subscribing</span><span class="o">!</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="server-actions--useoptimistic-update-the-ui-before-the-server-answers">useOptimistic: update the UI before the server answers</h3>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useOptimistic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ReservationList</span><span class="p">({</span><span class="w"> </span><span class="nx">bookings</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">optimisticBookings</span><span class="p">,</span><span class="w"> </span><span class="nx">optimisticDelete</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useOptimistic</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">bookings</span><span class="p">,</span><span class="w">                                               </span><span class="c1">// the real data</span>
+<span class="w">    </span><span class="p">(</span><span class="nx">curBookings</span><span class="p">,</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">curBookings</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">)</span><span class="w">   </span><span class="c1">// how to update it optimistically</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleDelete</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">optimisticDelete</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">);</span><span class="w">                            </span><span class="c1">// disappears from the screen immediately</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">deleteReservation</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">);</span><span class="w">                     </span><span class="c1">// then the server action runs</span>
+<span class="w">  </span><span class="p">}</span><span class="w">                                                         </span><span class="c1">// if it fails, React restores the real list</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"space-y-6"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">optimisticBookings</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">booking</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ReservationCard</span><span class="w"> </span><span class="na">booking</span><span class="o">=</span><span class="p">{</span><span class="nx">booking</span><span class="p">}</span><span class="w"> </span><span class="na">onDelete</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDelete</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">booking</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="server-actions--authentication-with-auth-js-nextauth">Authentication with Auth.js (NextAuth)</h2>
+<p>The Wild Oasis website lets guests sign in with Google.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>next-auth@beta
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1"># .env.local</span>
+<span class="nv">AUTH_SECRET</span><span class="o">=</span>...<span class="w">                 </span><span class="c1"># generate with: npx auth secret</span>
+<span class="nv">AUTH_GOOGLE_ID</span><span class="o">=</span>...<span class="w">              </span><span class="c1"># from Google Cloud Console → OAuth credentials</span>
+<span class="nv">AUTH_GOOGLE_SECRET</span><span class="o">=</span>...
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// app/_lib/auth.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">NextAuth</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next-auth"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Google</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next-auth/providers/google"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createGuest</span><span class="p">,</span><span class="w"> </span><span class="nx">getGuest</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./data-service"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">authConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">providers</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">Google</span><span class="p">({</span><span class="w"> </span><span class="nx">clientId</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">AUTH_GOOGLE_ID</span><span class="p">,</span><span class="w"> </span><span class="nx">clientSecret</span><span class="o">:</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">AUTH_GOOGLE_SECRET</span><span class="w"> </span><span class="p">})],</span>
+<span class="w">  </span><span class="nx">callbacks</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// used by middleware/proxy: may this request continue?</span>
+<span class="w">    </span><span class="nx">authorized</span><span class="p">({</span><span class="w"> </span><span class="nx">auth</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="o">!!</span><span class="nx">auth</span><span class="o">?</span><span class="p">.</span><span class="nx">user</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="c1">// runs on sign-in: create the guest in OUR database the first time</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="nx">signIn</span><span class="p">({</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">existingGuest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getGuest</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">email</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">existingGuest</span><span class="p">)</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">createGuest</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">fullName</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="p">});</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="c1">// add our own guestId to the session object</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="nx">session</span><span class="p">({</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">guest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getGuest</span><span class="p">(</span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">email</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">guestId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">guest</span><span class="p">.</span><span class="nx">id</span><span class="p">;</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">session</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">pages</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signIn</span><span class="o">:</span><span class="w"> </span><span class="s2">"/login"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">auth</span><span class="p">,</span><span class="w"> </span><span class="nx">signIn</span><span class="p">,</span><span class="w"> </span><span class="nx">signOut</span><span class="p">,</span><span class="w"> </span><span class="nx">handlers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">GET</span><span class="p">,</span><span class="w"> </span><span class="nx">POST</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">NextAuth</span><span class="p">(</span><span class="nx">authConfig</span><span class="p">);</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// app/api/auth/[...nextauth]/route.js — the endpoints Auth.js needs</span>
+<span class="k">export</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">GET</span><span class="p">,</span><span class="w"> </span><span class="nx">POST</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/auth"</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="server-actions--protecting-routes-with-middleware">Protecting routes with middleware</h3>
+<p>Middleware runs <strong>before</strong> a route renders, on every matching request. If <code>authorized</code> returns false, the user is sent to the sign-in page.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// middleware.js (Next.js 16 renames this file to proxy.js)</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">auth</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/auth"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">middleware</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">auth</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">matcher</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/account/:path*"</span><span class="p">]</span><span class="w"> </span><span class="p">};</span><span class="w">   </span><span class="c1">// only protect account pages</span>
+</code></pre></div>
+
+<h3 id="server-actions--using-the-session">Using the session</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// in any Server Component</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">auth</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/auth"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Navigation</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">auth</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-16"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/cabins"</span><span class="p">&gt;</span><span class="nx">Cabins</span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">session</span><span class="o">?</span><span class="p">.</span><span class="nx">user</span><span class="o">?</span><span class="p">.</span><span class="nx">image</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/account"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-4"</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"h-8 rounded-full"</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">image</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="p">{</span><span class="nx">session</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="na">referrerPolicy</span><span class="o">=</span><span class="s">"no-referrer"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span><span class="nx">Guest</span><span class="w"> </span><span class="nx">area</span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/account"</span><span class="p">&gt;</span><span class="nx">Guest</span><span class="w"> </span><span class="nx">area</span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">)}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// sign in / out buttons are just forms calling server actions</span>
+<span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">signInAction</span><span class="p">}&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-6 border border-primary-300 px-10 py-4 text-lg font-medium"</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="s">"https://authjs.dev/img/providers/google.svg"</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="s">"Google logo"</span><span class="w"> </span><span class="na">height</span><span class="o">=</span><span class="s">"24"</span><span class="w"> </span><span class="na">width</span><span class="o">=</span><span class="s">"24"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span><span class="nx">Continue</span><span class="w"> </span><span class="kd">with</span><span class="w"> </span><span class="nx">Google</span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 290" width="680" height="290"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><text x="10" y="18" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#087ea4">FIRST VISIT</text><rect x="10" y="30" width="120" height="70" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="70.0" y="62.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Browser</text><text x="70.0" y="77.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#334155" opacity="0.85">GET /account</text><rect x="146" y="30" width="120" height="70" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="206.0" y="62.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#4c1d95">middleware / proxy</text><text x="206.0" y="77.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#4c1d95" opacity="0.85">auth check</text><rect x="282" y="30" width="120" height="70" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="342.0" y="62.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">Server Components</text><text x="342.0" y="77.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#ffffff" opacity="0.85">render, await data</text><rect x="418" y="30" width="120" height="70" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="478.0" y="62.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">HTML streamed</text><text x="478.0" y="77.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">Suspense → loading.js</text><rect x="554" y="30" width="120" height="70" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="614.0" y="62.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b1220">Hydration</text><text x="614.0" y="77.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b1220" opacity="0.85">client comps go live</text><path d="M130.0,65.0 L146.0,65.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M266.0,65.0 L282.0,65.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M402.0,65.0 L418.0,65.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M538.0,65.0 L554.0,65.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="278" y="140" width="120" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="338.0" y="163.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#334155">Database / API</text><path d="M342.0,100.0 L338.0,140.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a6)" marker-start="url(#a6s)"/><text x="10" y="210" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#10b981">LATER NAVIGATION  (&lt;Link&gt; click)</text><rect x="10" y="222" width="150" height="60" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="85.0" y="249.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#334155">&lt;Link href=&quot;/cabins&quot;&gt;</text><text x="85.0" y="264.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#334155" opacity="0.85">click</text><rect x="180" y="222" width="150" height="60" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="255.0" y="249.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">Server renders</text><text x="255.0" y="264.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#ffffff" opacity="0.85">only new segments</text><rect x="350" y="222" width="150" height="60" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="425.0" y="249.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">RSC payload</text><text x="425.0" y="264.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">(not full HTML)</text><rect x="520" y="222" width="150" height="60" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="595.0" y="249.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">React merges it</text><text x="595.0" y="264.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#065f46" opacity="0.85">layouts &amp; state kept</text><path d="M160.0,252.0 L180.0,252.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M330.0,252.0 L350.0,252.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M500.0,252.0 L520.0,252.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/></svg></div><figcaption>What happens when someone requests a page, and when they navigate later.</figcaption></figure>
+
+<h2 id="server-actions--api-route-handlers">API route handlers</h2>
+<p>A <code>route.js</code> file creates an API endpoint instead of a page:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/api/cabins/[cabinId]/route.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getBookedDatesByCabinId</span><span class="p">,</span><span class="w"> </span><span class="nx">getCabin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/data-service"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">GET</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cabinId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">cabin</span><span class="p">,</span><span class="w"> </span><span class="nx">bookedDates</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">([</span><span class="nx">getCabin</span><span class="p">(</span><span class="nx">cabinId</span><span class="p">),</span><span class="w"> </span><span class="nx">getBookedDatesByCabinId</span><span class="p">(</span><span class="nx">cabinId</span><span class="p">)]);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">cabin</span><span class="p">,</span><span class="w"> </span><span class="nx">bookedDates</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s2">"Cabin not found"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="mf">404</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Inside your own Next.js app you rarely need these (Server Components read data, Server Actions change it). Use them for <strong>other</strong> consumers: a mobile app, webhooks from a payment provider, or public APIs.</p>
+<h2 id="server-actions--fetching-in-parallel">Fetching in parallel</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ waterfall: the second request waits for the first</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getSettings</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">bookedDates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getBookedDatesByCabinId</span><span class="p">(</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+
+<span class="c1">// ✅ both start at once</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">settings</span><span class="p">,</span><span class="w"> </span><span class="nx">bookedDates</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">([</span><span class="nx">getSettings</span><span class="p">(),</span><span class="w"> </span><span class="nx">getBookedDatesByCabinId</span><span class="p">(</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">)]);</span>
+</code></pre></div>
+
+<h2 id="server-actions--the-pages-router-older-still-in-many-jobs">The Pages Router (older, still in many jobs)</h2>
+<p>Before the App Router, Next.js used a <code>pages/</code> folder. Many company codebases still do, so recognise it:</p>
+<table>
+<thead>
+<tr>
+<th>App Router</th>
+<th>Pages Router</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/about/page.js</code></td>
+<td><code>pages/about.js</code></td>
+</tr>
+<tr>
+<td><code>layout.js</code></td>
+<td><code>pages/_app.js</code> + <code>pages/_document.js</code></td>
+</tr>
+<tr>
+<td><code>async</code> Server Component that awaits data</td>
+<td><code>getServerSideProps</code> (per request)</td>
+</tr>
+<tr>
+<td>Static page + <code>revalidate</code></td>
+<td><code>getStaticProps</code> + <code>revalidate</code> (ISR)</td>
+</tr>
+<tr>
+<td><code>generateStaticParams</code></td>
+<td><code>getStaticPaths</code></td>
+</tr>
+<tr>
+<td>Server Actions</td>
+<td>API routes in <code>pages/api/</code></td>
+</tr>
+<tr>
+<td><code>export const metadata</code></td>
+<td><code>&lt;Head&gt;</code> from <code>next/head</code></td>
+</tr>
+<tr>
+<td>All components can be server</td>
+<td>All components are client components</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="c1">// pages/cabins/[cabinId].js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getServerSideProps</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cabin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getCabin</span><span class="p">(</span><span class="nx">params</span><span class="p">.</span><span class="nx">cabinId</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">notFound</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">props</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cabin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">CabinPage</span><span class="p">({</span><span class="w"> </span><span class="nx">cabin</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Head</span><span class="p">&gt;&lt;</span><span class="nt">title</span><span class="p">&gt;</span><span class="nx">Cabin</span><span class="w"> </span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">title</span><span class="p">&gt;&lt;/</span><span class="nt">Head</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Cabin</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="server-actions--deploying-to-vercel">Deploying to Vercel</h2>
+<ol>
+<li>Push your project to GitHub.</li>
+<li>Sign in to vercel.com with GitHub, click <strong>Add New → Project</strong>, choose the repo.</li>
+<li>Add your environment variables (Supabase keys, <code>AUTH_SECRET</code>, Google keys).</li>
+<li>Deploy. Every push to <code>main</code> redeploys automatically; every pull request gets its own preview URL.</li>
+<li>In Google Cloud Console, add the production URL to the OAuth <strong>redirect URIs</strong> (<code>https://your-site.vercel.app/api/auth/callback/google</code>).</li>
+</ol>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<p>Extend your Recipes site from the last chapter:
+1. Add Google login with Auth.js and protect <code>/favourites</code> with middleware.
+2. A "Save recipe" Server Action that checks the session, validates the id, inserts into a Supabase <code>favourites</code> table, and calls <code>revalidatePath</code>.
+3. Use <code>useFormStatus</code> for the button, <code>useOptimistic</code> for removing favourites, and <code>useActionState</code> to show a validation error.
+4. Deploy it to Vercel.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What marks a function as a Server Action?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>"use client"</code></button>
+<button class="opt" type="button" data-i="1"><code>"use server"</code></button>
+<button class="opt" type="button" data-i="2"><code>export async</code></button>
+</div><p class="exp" hidden>Put <code>"use server"</code> at the top of the file or the top of the function.</p></div>
+<div class="q" data-correct="1"><p class="qt">Why must every Server Action check the session?</p><div class="opts">
+<button class="opt" type="button" data-i="0">To make it faster</button>
+<button class="opt" type="button" data-i="1">Server Actions are public HTTP endpoints anyone can call</button>
+</div><p class="exp" hidden>Authenticate, authorise and validate inside every action.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does <code>revalidatePath("/account")</code> do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Redirects to /account</button>
+<button class="opt" type="button" data-i="1">Clears cached data for that page so it re-renders with fresh data</button>
+<button class="opt" type="button" data-i="2">Checks that the path exists</button>
+</div><p class="exp" hidden>Call it after a mutation so users see the change.</p></div>
+<div class="q" data-correct="1"><p class="qt">Where must useFormStatus be used?</p><div class="opts">
+<button class="opt" type="button" data-i="0">In the component that renders the form</button>
+<button class="opt" type="button" data-i="1">In a component rendered inside the form</button>
+<button class="opt" type="button" data-i="2">Anywhere</button>
+</div><p class="exp" hidden>It reads the status of the parent form, so it must be a child of it.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which is the Pages Router way to fetch data on every request?</p><div class="opts">
+<button class="opt" type="button" data-i="0">generateStaticParams</button>
+<button class="opt" type="button" data-i="1">getServerSideProps</button>
+<button class="opt" type="button" data-i="2">useEffect</button>
+</div><p class="exp" hidden>getStaticProps is for build time; getServerSideProps runs per request.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Static = built once and cached (ISR refreshes it); dynamic = rendered per request.</li>
+<li>Revalidate after changes with <code>revalidatePath</code>; caching defaults differ between Next.js versions.</li>
+<li>Server Actions (<code>"use server"</code>): authenticate → authorise/validate → mutate → revalidate/redirect.</li>
+<li><code>useFormStatus</code> for pending buttons, <code>useActionState</code> for returned errors, <code>useOptimistic</code> for instant UI, <code>useTransition</code> for buttons.</li>
+<li>Auth.js: <code>auth()</code> reads the session; middleware/proxy protects routes; callbacks connect to your database.</li>
+<li>Route handlers are for external consumers; recognise the Pages Router; deploy on Vercel.</li>
+</ul>
+</div>

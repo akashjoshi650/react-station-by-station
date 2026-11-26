@@ -1,0 +1,253 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How to turn a design into components</li>
+<li>A simple flowchart for deciding where state should live</li>
+<li>Prop drilling, and how component composition fixes it</li>
+<li>How to build a reusable component like a Star Rating</li>
+</ul>
+</div>
+<h2 id="thinking-in-react--thinking-in-react-in-4-steps">Thinking in React, in 4 steps</h2>
+<p>"Thinking in React" means planning <strong>before</strong> you code. Here's the recipe:</p>
+<ol>
+<li><strong>Break the design into components.</strong> Draw boxes around parts of the screen.</li>
+<li><strong>Build a static version</strong> with fake data and no state. Just get it looking right.</li>
+<li><strong>Decide what state you need, and where it lives.</strong></li>
+<li><strong>Connect the data flow:</strong> props go down, functions come up.</li>
+</ol>
+<h2 id="thinking-in-react--how-big-should-a-component-be">How big should a component be?</h2>
+<p>Split a component into smaller ones when:</p>
+<ul>
+<li>it does <strong>more than one job</strong>,</li>
+<li>part of it could be <strong>reused</strong> somewhere else,</li>
+<li>it's getting <strong>hard to read</strong> (too long, too many props).</li>
+</ul>
+<p>But don't split everything into tiny pieces from the start. <strong>Start with bigger components and split when you feel the pain.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Kind of component</th>
+<th>Has state?</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Presentational</td>
+<td>No: props in, JSX out</td>
+<td><code>Logo</code>, <code>Button</code>, <code>Movie</code></td>
+</tr>
+<tr>
+<td>Stateful</td>
+<td>Yes, its own</td>
+<td><code>SearchBar</code>, <code>Form</code>, <code>StarRating</code></td>
+</tr>
+<tr>
+<td>Structural (layout)</td>
+<td>Usually no</td>
+<td><code>App</code>, <code>Layout</code>, <code>Main</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="thinking-in-react--where-should-state-live">Where should state live?</h2>
+<p>Ask these questions, in order:</p>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 430" width="680" height="430"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="20" y="15" width="330" height="48" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="185.0" y="43.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Does it come from a server / API?</text><rect x="430" y="15" width="235" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="547.5" y="42.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">Server state → React Query / Next.js</text><path d="M350.0,39.0 L430.0,39.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="375.9" y="30.5" width="28.3" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="390.0" y="42.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">YES</text><rect x="20" y="93" width="330" height="48" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="185.0" y="121.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Can it be computed from other state or props?</text><rect x="430" y="93" width="235" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="547.5" y="120.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">Derive it during render (no state)</text><path d="M350.0,117.0 L430.0,117.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="375.9" y="108.5" width="28.3" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="390.0" y="120.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">YES</text><rect x="20" y="171" width="330" height="48" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="185.0" y="199.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Should the UI update when it changes?</text><rect x="430" y="171" width="235" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="547.5" y="198.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">Not really state → useRef</text><path d="M350.0,195.0 L430.0,195.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="378.9" y="186.5" width="22.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="390.0" y="198.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">NO</text><rect x="20" y="249" width="330" height="48" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="185.0" y="277.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Is it needed by only one component?</text><rect x="430" y="249" width="235" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="547.5" y="276.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">Local state → useState in that component</text><path d="M350.0,273.0 L430.0,273.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="375.9" y="264.5" width="28.3" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="390.0" y="276.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">YES</text><rect x="20" y="327" width="330" height="48" rx="24" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="185.0" y="355.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Is it needed by a few related components?</text><rect x="430" y="327" width="235" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="547.5" y="354.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">Lift it up to their closest common parent</text><path d="M350.0,351.0 L430.0,351.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="375.9" y="342.5" width="28.3" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="390.0" y="354.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">YES</text><path d="M185.0,63.0 L185.0,93.0" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#a5)"/><rect x="173.9" y="69.5" width="22.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="185.0" y="81.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ef4444">NO</text><path d="M185.0,141.0 L185.0,171.0" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#a5)"/><rect x="173.9" y="147.5" width="22.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="185.0" y="159.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ef4444">NO</text><path d="M185.0,219.0 L185.0,249.0" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#a5)"/><rect x="170.8" y="225.5" width="28.3" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="185.0" y="237.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ef4444">YES</text><path d="M185.0,297.0 L185.0,327.0" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#a5)"/><rect x="173.9" y="303.5" width="22.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="185.0" y="315.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#ef4444">NO</text><rect x="430" y="393" width="235" height="32" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="547.5" y="412.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#4c1d95">Global state → Context / Redux / Zustand</text><path d="M185.0,375.0 L185.0,409.0 L430.0,409.0" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#a3)"/><rect x="241.5" y="400.5" width="132.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="307.5" y="412.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#7c3aed">NO — many components</text></svg></div><figcaption>A flowchart for deciding where a piece of state should live.</figcaption></figure>
+
+<p>There are also <strong>two big kinds of state</strong> to know:</p>
+<ul>
+<li><strong>UI state</strong>: things about the interface (is the menu open, what's typed in the search box, dark mode on/off).</li>
+<li><strong>Server state</strong> (remote state): data that lives on a server (list of products, user profile). It needs loading, caching and refreshing. Later you'll use React Query for this.</li>
+</ul>
+<div class="box key">
+<p class="box-t">Rule of thumb</p>
+<p>Always <strong>start with local state</strong> in the component that needs it. Only move it up (or make it global) when another component actually needs it.</p>
+</div>
+<h2 id="thinking-in-react--prop-drilling">Prop drilling</h2>
+<p>Sometimes a deeply nested component needs data from far up the tree. You pass it through every component in between, even ones that don't use it. That's <strong>prop drilling</strong>.</p>
+<div class="box analogy">
+<p class="box-t">Think of passing a note in class</p>
+<p>The student in the last row needs a note from the front. It goes hand to hand through five students who don't care about it. Annoying, and if one forgets, it's lost.</p>
+</div>
+<p>Two levels: fine. Five levels: painful. Fixes, in order of simplicity:</p>
+<ol>
+<li><strong>Component composition</strong> (next section),</li>
+<li><strong>Context API</strong> (chapter 11),</li>
+<li>A <strong>global store</strong> like Redux (chapters 13–16).</li>
+</ol>
+<h2 id="thinking-in-react--component-composition">Component composition</h2>
+<p>Instead of a component deciding <em>what</em> to render inside it, let it accept <code>children</code>. The parent fills it in.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ Main must accept "movies" just to pass it to ListBox</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Main</span><span class="p">({</span><span class="w"> </span><span class="nx">movies</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;&lt;</span><span class="nt">ListBox</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">main</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// ✅ Main is just an empty layout box</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Main</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"main"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">main</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// A reusable box that can be opened and closed, with ANY content inside</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Box</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"box"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"btn-toggle"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">((</span><span class="nx">open</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">open</span><span class="p">)}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"–"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"+"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">tempMovieData</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">watched</span><span class="p">,</span><span class="w"> </span><span class="nx">setWatched</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">tempWatchedData</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">MovieList</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">WatchedSummary</span><span class="w"> </span><span class="na">watched</span><span class="o">=</span><span class="p">{</span><span class="nx">watched</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;</span><span class="nt">WatchedList</span><span class="w"> </span><span class="na">watched</span><span class="o">=</span><span class="p">{</span><span class="nx">watched</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Now <code>App</code> hands <code>movies</code> straight to <code>MovieList</code>. No drilling, and <code>Box</code> is reusable for anything.</p>
+<h2 id="thinking-in-react--the-eat-n-split-decisions">The Eat-'N-Split decisions</h2>
+<p>In this project you list friends, select one, and split a bill. Look at where each piece of state goes:</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Needed by</th>
+<th>Lives in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>friends</code> list</td>
+<td>FriendsList, FormSplitBill</td>
+<td>App</td>
+</tr>
+<tr>
+<td><code>selectedFriend</code></td>
+<td>FriendsList (highlight), FormSplitBill</td>
+<td>App</td>
+</tr>
+<tr>
+<td><code>showAddFriend</code></td>
+<td>the button and the form</td>
+<td>App</td>
+</tr>
+<tr>
+<td>bill, paidByUser, whoIsPaying</td>
+<td>only the split form</td>
+<td>FormSplitBill (local)</td>
+</tr>
+<tr>
+<td>who owes whom</td>
+<td>—</td>
+<td>derived from <code>balance</code></td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">handleSplitBill</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setFriends</span><span class="p">((</span><span class="nx">friends</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">friends</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">friend</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">      </span><span class="nx">friend</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">selectedFriend</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">friend</span><span class="p">,</span><span class="w"> </span><span class="nx">balance</span><span class="o">:</span><span class="w"> </span><span class="nx">friend</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">friend</span>
+<span class="w">    </span><span class="p">)</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setSelectedFriend</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="thinking-in-react--building-a-reusable-component-starrating">Building a reusable component: StarRating</h2>
+<p>A reusable component is like a mini library. Other developers use it through its <strong>props</strong>, which are its "settings panel" (its <strong>API</strong>). Give every setting a sensible <strong>default</strong>.</p>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">StarRating</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">maxRating</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"#fcc419"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">48</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nx">defaultRating</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">onSetRating</span><span class="p">,</span>
+<span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">setRating</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">defaultRating</span><span class="p">);</span><span class="w">   </span><span class="c1">// the real rating</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">tempRating</span><span class="p">,</span><span class="w"> </span><span class="nx">setTempRating</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span><span class="w">        </span><span class="c1">// preview while hovering</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleRating</span><span class="p">(</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setRating</span><span class="p">(</span><span class="nx">r</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">onSetRating</span><span class="o">?</span><span class="p">.(</span><span class="nx">r</span><span class="p">);</span><span class="w">     </span><span class="c1">// tell the parent, if it asked to know</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">shown</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tempRating</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">rating</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"flex"</span><span class="p">,</span><span class="w"> </span><span class="nx">alignItems</span><span class="o">:</span><span class="w"> </span><span class="s2">"center"</span><span class="p">,</span><span class="w"> </span><span class="nx">gap</span><span class="o">:</span><span class="w"> </span><span class="mf">16</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"flex"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="nx">maxRating</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Star</span>
+<span class="w">            </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">}</span>
+<span class="w">            </span><span class="na">full</span><span class="o">=</span><span class="p">{</span><span class="nx">shown</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">}</span>
+<span class="w">            </span><span class="na">onRate</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">handleRating</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}</span>
+<span class="w">            </span><span class="na">onHoverIn</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTempRating</span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}</span>
+<span class="w">            </span><span class="na">onHoverOut</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTempRating</span><span class="p">(</span><span class="mf">0</span><span class="p">)}</span>
+<span class="w">            </span><span class="na">color</span><span class="o">=</span><span class="p">{</span><span class="nx">color</span><span class="p">}</span>
+<span class="w">            </span><span class="na">size</span><span class="o">=</span><span class="p">{</span><span class="nx">size</span><span class="p">}</span>
+<span class="w">          </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">color</span><span class="p">,</span><span class="w"> </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1.5</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">messages</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">maxRating</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">messages</span><span class="p">[</span><span class="nx">shown</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">shown</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">""</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Using it, from simple to fully customised</span>
+<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">maxRating</span><span class="o">=</span><span class="p">{</span><span class="mf">10</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">color</span><span class="o">=</span><span class="s">"red"</span><span class="w"> </span><span class="na">size</span><span class="o">=</span><span class="p">{</span><span class="mf">24</span><span class="p">}</span><span class="w"> </span><span class="na">messages</span><span class="o">=</span><span class="p">{[</span><span class="s2">"Terrible"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Bad"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Okay"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Good"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Amazing"</span><span class="p">]}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">onSetRating</span><span class="o">=</span><span class="p">{</span><span class="nx">setMovieRating</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<p>Two lessons hide in here:</p>
+<ol>
+<li><strong><code>onSetRating</code></strong> lets the parent get the value <em>out</em> of the component, without the component caring what the parent does with it.</li>
+<li>Hover preview is <strong>separate state</strong> from the real rating: temporary UI state vs real data.</li>
+</ol>
+<div class="box tip">
+<p class="box-t">TypeScript is the modern way to document props</p>
+<p>The course shows PropTypes. In most jobs, TypeScript does this job instead: <code>type Props = { maxRating?: number; onSetRating?: (r: number) =&gt; void }</code>. Learn basic TypeScript after this course.</p>
+</div>
+<div class="box try">
+<p class="box-t">Try it yourself: TextExpander</p>
+<p>Build <code>&lt;TextExpander collapsedNumWords={10}&gt;long text…&lt;/TextExpander&gt;</code> that shows only the first N words with a "Show more" button. Add props for button text, button colour, and starting expanded/collapsed, all with defaults.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What is prop drilling?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Passing too many props to one component</button>
+<button class="opt" type="button" data-i="1">Passing props through components that don't use them, just to reach a deep child</button>
+<button class="opt" type="button" data-i="2">Changing props inside a child</button>
+</div><p class="exp" hidden>The fix: composition, Context, or a global store.</p></div>
+<div class="q" data-correct="1"><p class="qt">How does component composition avoid prop drilling?</p><div class="opts">
+<button class="opt" type="button" data-i="0">By using global variables</button>
+<button class="opt" type="button" data-i="1">The parent places the final child directly inside a layout component using <code>children</code></button>
+<button class="opt" type="button" data-i="2">By merging components into one</button>
+</div><p class="exp" hidden>The layout component just renders <code>{children}</code>, so the data never passes through it.</p></div>
+<div class="q" data-correct="0"><p class="qt">Where should "what the user typed in a search box" live, if only the search box uses it?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Local state in the search box</button>
+<button class="opt" type="button" data-i="1">Global state in Redux</button>
+<button class="opt" type="button" data-i="2">In the URL</button>
+</div><p class="exp" hidden>Start local. Move it only when another component needs it.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Plan first: components → static version → state → data flow.</li>
+<li>Start with local state; lift it only when needed.</li>
+<li>UI state ≠ server state.</li>
+<li>Fix prop drilling with composition first (<code>children</code>), then Context or a store.</li>
+<li>Reusable components = good props with defaults + a callback prop to report changes.</li>
+</ul>
+</div>

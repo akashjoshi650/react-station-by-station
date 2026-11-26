@@ -1,0 +1,67 @@
+{
+  "title": "React, Station by Station",
+  "lines": [
+    {
+      "name": "Foundations",
+      "color": "red",
+      "from": 0,
+      "to": 6
+    },
+    {
+      "name": "Hooks and state",
+      "color": "blue",
+      "from": 7,
+      "to": 12
+    },
+    {
+      "name": "Redux line",
+      "color": "amber",
+      "from": 13,
+      "to": 16
+    },
+    {
+      "name": "Real apps and Next.js",
+      "color": "green",
+      "from": 17,
+      "to": 22
+    },
+    {
+      "name": "Pro skills",
+      "color": "purple",
+      "from": 23,
+      "to": 29
+    }
+  ],
+  "stations": {
+    "0": "Start here",
+    "1": "JavaScript",
+    "2": "First app",
+    "3": "State",
+    "4": "Forms",
+    "5": "Thinking in React",
+    "6": "How React works",
+    "7": "useEffect",
+    "8": "Hooks toolbox",
+    "9": "useReducer",
+    "10": "Router",
+    "11": "Context",
+    "12": "Performance",
+    "13": "Redux basics",
+    "14": "Redux Toolkit",
+    "15": "Async Redux",
+    "16": "Choosing tools",
+    "17": "Tailwind",
+    "18": "Wild Oasis",
+    "19": "React Query",
+    "20": "Patterns",
+    "21": "Next.js",
+    "22": "Server Actions",
+    "23": "TypeScript",
+    "24": "Forms and Zod",
+    "25": "Testing",
+    "26": "React 19",
+    "27": "Clean and safe code",
+    "28": "Tools and deploy",
+    "29": "Job-ready"
+  }
+}

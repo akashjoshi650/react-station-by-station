@@ -1,0 +1,445 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Everything new in React 19, in plain words</li>
+<li>Actions and the hooks around them: <code>useActionState</code>, <code>useFormStatus</code>, <code>useOptimistic</code></li>
+<li>The <code>use</code> hook, <code>ref</code> as a normal prop, and other quality-of-life changes</li>
+<li>Suspense explained properly: lazy loading, data loading and streaming</li>
+<li>Concurrent rendering with <code>useTransition</code> and <code>useDeferredValue</code></li>
+<li>The React Compiler: automatic memoisation</li>
+</ul>
+</div>
+<p>React keeps evolving. Knowing what's new shows interviewers you're current, and many of these features make your code shorter.</p>
+<h2 id="react-19--the-big-picture">The big picture</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Headline features</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>React 16.8 (2019)</td>
+<td>Hooks</td>
+</tr>
+<tr>
+<td>React 18 (2022)</td>
+<td>Concurrent rendering, automatic batching, <code>useTransition</code>, streaming SSR</td>
+</tr>
+<tr>
+<td>React 19 (Dec 2024)</td>
+<td>Actions, <code>useActionState</code>, <code>useOptimistic</code>, <code>use</code>, <code>ref</code> as a prop, Server Components stable, metadata in components</td>
+</tr>
+<tr>
+<td>React 19.2 (late 2025)</td>
+<td><code>&lt;Activity&gt;</code>, <code>useEffectEvent</code>, better Server Components streaming</td>
+</tr>
+<tr>
+<td>React Compiler 1.0 (2025)</td>
+<td>Automatic memoisation at build time</td>
+</tr>
+</tbody>
+</table>
+<h2 id="react-19--actions-async-functions-in-transitions">Actions: async functions in transitions</h2>
+<p>In React 19, an <strong>Action</strong> is any async function you run inside a transition, or pass to a form's <code>action</code>. React tracks it for you: the pending state, errors, and optimistic updates.</p>
+<p>Before React 19:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">UpdateName</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">setName</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">setError</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsPending</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setIsPending</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">updateName</span><span class="p">(</span><span class="nx">name</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">setIsPending</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setError</span><span class="p">(</span><span class="nx">error</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="nx">redirect</span><span class="p">(</span><span class="s2">"/path"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>With React 19:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">UpdateName</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">setName</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">setError</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">startTransition</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useTransition</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">startTransition</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">                </span><span class="c1">// async functions are allowed in transitions now</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">updateName</span><span class="p">(</span><span class="nx">name</span><span class="p">);</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setError</span><span class="p">(</span><span class="nx">error</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">      </span><span class="nx">redirect</span><span class="p">(</span><span class="s2">"/path"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setName</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}&gt;</span><span class="nx">Update</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">error</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--form-actions">Form actions</h3>
+<p><code>&lt;form action={fn}&gt;</code> now accepts a <strong>function</strong>. React calls it with the <code>FormData</code> when the form submits, and <strong>resets the form</strong> automatically after success.</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">AddToCart</span><span class="p">({</span><span class="w"> </span><span class="nx">productId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">addToCart</span><span class="p">(</span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">qty</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"qty"</span><span class="p">));</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">addToCart</span><span class="p">(</span><span class="nx">productId</span><span class="p">,</span><span class="w"> </span><span class="nx">qty</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">addToCart</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"qty"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"number"</span><span class="w"> </span><span class="na">defaultValue</span><span class="o">=</span><span class="p">{</span><span class="mf">1</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>This works in any React 19 app, not only Next.js. (In Next.js, the function can be a Server Action.)</p>
+<h3 id="react-19--useactionstate">useActionState</h3>
+<p>Combines "run an action" + "keep its latest result" + "is it pending?":</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useActionState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">changeName</span><span class="p">(</span><span class="nx">previousState</span><span class="p">,</span><span class="w"> </span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"name"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">"Name is too short"</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="nx">previousState</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">saveName</span><span class="p">(</span><span class="nx">name</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ChangeName</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">submitAction</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useActionState</span><span class="p">(</span><span class="nx">changeName</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Asha"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">submitAction</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Current</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">state</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"name"</span><span class="w"> </span><span class="na">defaultValue</span><span class="o">=</span><span class="p">{</span><span class="nx">state</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}&gt;{</span><span class="nx">isPending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Saving..."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Save"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">state</span><span class="p">.</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">state</span><span class="p">.</span><span class="nx">error</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--useformstatus">useFormStatus</h3>
+<p>Lets a child component know if the <strong>parent form</strong> is submitting. Perfect for a reusable submit button:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useFormStatus</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-dom"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">SubmitButton</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pending</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFormStatus</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">pending</span><span class="p">}&gt;{</span><span class="nx">pending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Working..."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--useoptimistic">useOptimistic</h3>
+<p>Show the result <strong>immediately</strong>, while the real request is still running. React automatically switches back to the real data when it finishes (or fails).</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useOptimistic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Thread</span><span class="p">({</span><span class="w"> </span><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">sendMessage</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">optimisticMessages</span><span class="p">,</span><span class="w"> </span><span class="nx">addOptimistic</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useOptimistic</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">messages</span><span class="p">,</span>
+<span class="w">    </span><span class="p">(</span><span class="nx">current</span><span class="p">,</span><span class="w"> </span><span class="nx">newText</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">current</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="nx">newText</span><span class="p">,</span><span class="w"> </span><span class="nx">sending</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">formAction</span><span class="p">(</span><span class="nx">formData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formData</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"message"</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">addOptimistic</span><span class="p">(</span><span class="nx">text</span><span class="p">);</span><span class="w">              </span><span class="c1">// shows instantly, with "sending" style</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">sendMessage</span><span class="p">(</span><span class="nx">text</span><span class="p">);</span><span class="w">          </span><span class="c1">// real request</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">optimisticMessages</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">m</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">}</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">opacity</span><span class="o">:</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">sending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">m</span><span class="p">.</span><span class="nx">text</span><span class="p">}{</span><span class="nx">m</span><span class="p">.</span><span class="nx">sending</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">" (sending…)"</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">formAction</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"message"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Send</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="react-19--the-use-hook">The use hook</h2>
+<p><code>use</code> reads the value of a <strong>Promise</strong> or a <strong>Context</strong>. Unlike every other hook, it <strong>can</strong> be called inside <code>if</code> statements and loops.</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">use</span><span class="p">,</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Comments</span><span class="p">({</span><span class="w"> </span><span class="nx">commentsPromise</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="nx">commentsPromise</span><span class="p">);</span><span class="w">     </span><span class="c1">// suspends until the promise resolves</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">comments</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">c</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">c</span><span class="p">.</span><span class="nx">text</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;);</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">({</span><span class="w"> </span><span class="nx">commentsPromise</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Loading</span><span class="w"> </span><span class="nx">comments</span><span class="p">...&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Comments</span><span class="w"> </span><span class="na">commentsPromise</span><span class="o">=</span><span class="p">{</span><span class="nx">commentsPromise</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// reading context conditionally</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Heading</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">children</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">theme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="nx">ThemeContext</span><span class="p">);</span><span class="w">           </span><span class="c1">// allowed after an early return</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="nx">theme</span><span class="p">.</span><span class="nx">color</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">Don&#x27;t create the promise inside the same component</p>
+<p><code>use(fetch(url))</code> inside a component creates a <strong>new</strong> promise on every render, which loops forever. The promise must come from outside: a Server Component, a parent, a cache, or a library like React Query.</p>
+</div>
+<h2 id="react-19--smaller-changes-you-ll-enjoy">Smaller changes you'll enjoy</h2>
+<h3 id="react-19--ref-is-a-normal-prop">ref is a normal prop</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// React 18: needed forwardRef</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">Input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">forwardRef</span><span class="p">(</span><span class="kd">function</span><span class="w"> </span><span class="nx">Input</span><span class="p">(</span><span class="nx">props</span><span class="p">,</span><span class="w"> </span><span class="nx">ref</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">ref</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="na">...props</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">});</span>
+
+<span class="c1">// React 19: just a prop</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Input</span><span class="p">({</span><span class="w"> </span><span class="nx">ref</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">props</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">ref</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="na">...props</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--context-as-a-provider">Context as a provider</h3>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">ThemeContext</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="s">"dark"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">ThemeContext</span><span class="p">&gt;</span><span class="w">        </span><span class="c1">// instead of &lt;ThemeContext.Provider value="dark"&gt;</span>
+</code></pre></div>
+
+<h3 id="react-19--ref-cleanup-functions">Ref cleanup functions</h3>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{(</span><span class="nx">node</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">observer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">ResizeObserver</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">observer</span><span class="p">.</span><span class="nx">observe</span><span class="p">(</span><span class="nx">node</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">observer</span><span class="p">.</span><span class="nx">disconnect</span><span class="p">();</span><span class="w">        </span><span class="c1">// runs when the element is removed</span>
+<span class="p">}}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<h3 id="react-19--document-metadata-from-any-component">Document metadata from any component</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">BlogPost</span><span class="p">({</span><span class="w"> </span><span class="nx">post</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;{</span><span class="nx">post</span><span class="p">.</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">title</span><span class="p">&gt;</span><span class="w">                       </span><span class="p">{</span><span class="cm">/* React moves these into &lt;head&gt; */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">meta</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"description"</span><span class="w"> </span><span class="na">content</span><span class="o">=</span><span class="p">{</span><span class="nx">post</span><span class="p">.</span><span class="nx">summary</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="nx">post</span><span class="p">.</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--better-error-messages">Better error messages</h3>
+<p>Hydration mismatches now show a clear diff of what was different between server and client, and errors aren't logged twice.</p>
+<h2 id="react-19--suspense-properly-explained">Suspense, properly explained</h2>
+<p><strong>Suspense</strong> lets a component say "I'm not ready yet", and lets a parent show a <strong>fallback</strong> until it is.</p>
+<div class="box analogy">
+<p class="box-t">Think of a restaurant that serves dishes as they&#x27;re ready</p>
+<p>Without Suspense, the waiter waits until every dish is cooked, then brings everything at once, and you stare at an empty table. With Suspense, the waiter brings the bread straight away and places a "coming soon" card where the main course will go. Each dish arrives when ready.</p>
+</div>
+<p>Things that can "suspend":</p>
+<ol>
+<li><strong>Lazy-loaded components</strong>: <code>lazy(() =&gt; import("./Page"))</code> (chapter 12).</li>
+<li><strong>Data</strong> read with <code>use(promise)</code>, or Suspense-enabled libraries: React Query's <code>useSuspenseQuery</code>, Next.js Server Components.</li>
+<li><strong>Server streaming</strong>: in Next.js, each <code>&lt;Suspense&gt;</code> boundary streams its HTML when ready.</li>
+</ol>
+<div class="hl"><pre><span></span><code><span class="c1">// React Query with Suspense: no isPending checks in the component</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">cabins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSuspenseQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">],</span><span class="w"> </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="nx">getCabins</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CabinCard</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">c</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">c</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;);</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinsPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ErrorBoundary</span><span class="w"> </span><span class="na">FallbackComponent</span><span class="o">=</span><span class="p">{</span><span class="nx">ErrorMessage</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">CabinList</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">ErrorBoundary</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Where you put <code>&lt;Suspense&gt;</code> decides what the user sees while waiting:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// one boundary: everything appears together</span>
+<span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">PageSpinner</span><span class="w"> </span><span class="p">/&gt;}&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Profile</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Posts</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+
+<span class="c1">// two boundaries: each appears as soon as it's ready</span>
+<span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">ProfileSkeleton</span><span class="w"> </span><span class="p">/&gt;}&gt;&lt;</span><span class="nt">Profile</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">PostsSkeleton</span><span class="w"> </span><span class="p">/&gt;}&gt;&lt;</span><span class="nt">Posts</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h2 id="react-19--concurrent-rendering-keeping-the-app-responsive">Concurrent rendering: keeping the app responsive</h2>
+<p>Since React 18, React can <strong>pause</strong> a big render to handle something urgent (like typing), then continue. You tell React what's urgent and what isn't.</p>
+<div class="box analogy">
+<p class="box-t">Think of a doctor&#x27;s clinic</p>
+<p>Routine check-ups (filtering a list of 10,000 items) can wait a few seconds. An emergency (the user typing) jumps the queue. <code>useTransition</code> marks work as "routine".</p>
+</div>
+<h3 id="react-19--usetransition-mark-an-update-as-non-urgent">useTransition: mark an update as non-urgent</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">SearchPage</span><span class="p">({</span><span class="w"> </span><span class="nx">allProducts</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">input</span><span class="p">,</span><span class="w"> </span><span class="nx">setInput</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">startTransition</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useTransition</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleChange</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setInput</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span><span class="w">                         </span><span class="c1">// urgent: the input stays snappy</span>
+<span class="w">    </span><span class="nx">startTransition</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">));</span><span class="w">  </span><span class="c1">// can wait: filtering the big list</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">filtered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">allProducts</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">name</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">().</span><span class="nx">includes</span><span class="p">(</span><span class="nx">query</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">()));</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">input</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{</span><span class="nx">handleChange</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">opacity</span><span class="o">:</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">0.6</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">ProductList</span><span class="w"> </span><span class="na">products</span><span class="o">=</span><span class="p">{</span><span class="nx">filtered</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="react-19--usedeferredvalue-a-lagging-copy-of-a-value">useDeferredValue: a "lagging copy" of a value</h3>
+<p>When you don't control the setter (the value comes from props), defer the value instead:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Results</span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">deferredQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDeferredValue</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span><span class="w">     </span><span class="c1">// updates a moment later, without blocking typing</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">isStale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">deferredQuery</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">opacity</span><span class="o">:</span><span class="w"> </span><span class="nx">isStale</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">0.6</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">SlowList</span><span class="w"> </span><span class="na">query</span><span class="o">=</span><span class="p">{</span><span class="nx">deferredQuery</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="react-19--react-19-2-activity-and-useeffectevent">React 19.2: Activity and useEffectEvent</h2>
+<h3 id="react-19--activity">Activity</h3>
+<p><code>&lt;Activity mode="hidden"&gt;</code> hides part of the UI <strong>without unmounting it</strong>, so its state survives and it can even pre-render in the background:</p>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">Activity</span><span class="w"> </span><span class="na">mode</span><span class="o">=</span><span class="p">{</span><span class="nx">tab</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"comments"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"visible"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"hidden"</span><span class="p">}&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Comments</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">          </span><span class="p">{</span><span class="cm">/* keeps scroll position and typed text when you switch tabs */</span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">Activity</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h3 id="react-19--useeffectevent">useEffectEvent</h3>
+<p>Sometimes an effect needs to <strong>read</strong> the latest value of something without <strong>re-running</strong> when it changes:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">ChatRoom</span><span class="p">({</span><span class="w"> </span><span class="nx">roomId</span><span class="p">,</span><span class="w"> </span><span class="nx">theme</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">onConnected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useEffectEvent</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">showNotification</span><span class="p">(</span><span class="s2">"Connected!"</span><span class="p">,</span><span class="w"> </span><span class="nx">theme</span><span class="p">);</span><span class="w">       </span><span class="c1">// always sees the latest theme</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">connection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createConnection</span><span class="p">(</span><span class="nx">roomId</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">connection</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s2">"connected"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onConnected</span><span class="p">());</span>
+<span class="w">    </span><span class="nx">connection</span><span class="p">.</span><span class="nx">connect</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">connection</span><span class="p">.</span><span class="nx">disconnect</span><span class="p">();</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">roomId</span><span class="p">]);</span><span class="w">                                   </span><span class="c1">// changing the theme doesn't reconnect</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="react-19--the-react-compiler">The React Compiler</h2>
+<p>Remember chapter 12: <code>memo</code>, <code>useMemo</code> and <code>useCallback</code> to avoid wasted renders. The <strong>React Compiler</strong> is a build-time tool that <strong>adds that memoisation for you</strong>, automatically and more precisely than most people would by hand.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>babel-plugin-react-compiler
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// vite.config.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">({</span><span class="w"> </span><span class="nx">babel</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"babel-plugin-react-compiler"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">})],</span>
+<span class="p">});</span>
+
+<span class="c1">// next.config.js</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">nextConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">reactCompiler</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">};</span>
+</code></pre></div>
+
+<p>What changes for you:</p>
+<ul>
+<li>You write plain components, without <code>useMemo</code>/<code>useCallback</code> everywhere.</li>
+<li>Your code must follow the <strong>Rules of React</strong> (pure render, no mutating props/state, hooks at the top level). The compiler skips components that break them. The ESLint plugin <code>eslint-plugin-react-hooks</code> warns about these.</li>
+<li>You should still <strong>understand</strong> memoisation: interviews ask, and many existing codebases are full of it.</li>
+</ul>
+<h2 id="react-19--server-components-a-recap">Server Components, a recap</h2>
+<p>Server Components (chapter 21) are part of React itself, not only Next.js. They run on the server, can be <code>async</code>, ship <strong>zero</strong> JavaScript, and pair with Client Components (<code>"use client"</code>) for interactivity. Today you use them through a framework: <strong>Next.js</strong> is the most popular; <strong>React Router</strong> (framework mode) and others are adding support.</p>
+<h2 id="react-19--what-this-means-for-how-you-write-react-today">What this means for how you write React today</h2>
+<table>
+<thead>
+<tr>
+<th>Old habit</th>
+<th>Modern approach</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>useEffect</code> + <code>useState</code> for fetching</td>
+<td>React Query, Server Components, or framework loaders</td>
+</tr>
+<tr>
+<td>Manual loading/error state for forms</td>
+<td>Form actions + <code>useActionState</code> / <code>useFormStatus</code></td>
+</tr>
+<tr>
+<td><code>useMemo</code>/<code>useCallback</code> everywhere</td>
+<td>React Compiler (but understand the concepts)</td>
+</tr>
+<tr>
+<td><code>forwardRef</code></td>
+<td><code>ref</code> as a prop</td>
+</tr>
+<tr>
+<td>Spinners for every component</td>
+<td>Suspense boundaries + skeletons</td>
+</tr>
+<tr>
+<td>Create React App</td>
+<td>Vite, or a framework like Next.js</td>
+</tr>
+</tbody>
+</table>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Build a "rename" form with <code>useActionState</code> that returns a validation error for names under 2 characters, plus a <code>SubmitButton</code> with <code>useFormStatus</code>.</li>
+<li>Build a chat with <code>useOptimistic</code> where messages appear instantly with a "sending…" style. Make the fake API fail randomly to see the rollback.</li>
+<li>Make a search over 10,000 generated items, first without <code>useTransition</code> (notice the lag while typing), then with it.</li>
+<li>Turn on the React Compiler in a Vite project, delete your <code>useMemo</code>/<code>useCallback</code> calls, and compare renders in the Profiler.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does <code>useOptimistic</code> do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Caches server data</button>
+<button class="opt" type="button" data-i="1">Shows a temporary result immediately while an async action runs, then switches to the real data</button>
+<button class="opt" type="button" data-i="2">Makes renders faster</button>
+</div><p class="exp" hidden>If the action fails, React reverts to the real state automatically.</p></div>
+<div class="q" data-correct="2"><p class="qt">Which hook can be called inside an <code>if</code> statement?</p><div class="opts">
+<button class="opt" type="button" data-i="0">useState</button>
+<button class="opt" type="button" data-i="1">useEffect</button>
+<button class="opt" type="button" data-i="2">use</button>
+</div><p class="exp" hidden><code>use</code> is the exception to the "top level only" rule.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does <code>startTransition(() =&gt; setQuery(v))</code> tell React?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Run this immediately</button>
+<button class="opt" type="button" data-i="1">This update isn't urgent; keep the UI responsive and interrupt it if needed</button>
+<button class="opt" type="button" data-i="2">Cancel this update</button>
+</div><p class="exp" hidden>Urgent updates (typing) are handled first.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does the React Compiler do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Converts JavaScript to TypeScript</button>
+<button class="opt" type="button" data-i="1">Automatically adds memoisation at build time</button>
+<button class="opt" type="button" data-i="2">Replaces Server Components</button>
+</div><p class="exp" hidden>It removes most of the need to write useMemo, useCallback and memo by hand.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>React 19 <strong>Actions</strong>: async functions in transitions or <code>&lt;form action={fn}&gt;</code>, with automatic pending state.</li>
+<li><code>useActionState</code> (result + pending), <code>useFormStatus</code> (is my form submitting?), <code>useOptimistic</code> (instant UI).</li>
+<li><code>use</code> reads promises and context, even conditionally; <code>ref</code> is a normal prop; <code>&lt;Context value&gt;</code> is the provider.</li>
+<li>Suspense shows fallbacks for lazy code and loading data; place boundaries where you want things to appear.</li>
+<li><code>useTransition</code> / <code>useDeferredValue</code> keep typing smooth during heavy updates.</li>
+<li>The React Compiler memoises for you, if your code follows the Rules of React.</li>
+</ul>
+</div>

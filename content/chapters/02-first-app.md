@@ -1,0 +1,252 @@
+# Your First React App
+
+:::learn
+- What components are, and why React is built from them
+- How to write JSX (React's HTML-like syntax)
+- How to pass data with props, show lists, and show things only sometimes
+:::
+
+## Setting up a project
+
+The course uses **Vite**, a fast tool that creates and runs React projects. Open a terminal:
+
+```bash
+npm create vite@latest pizza-menu -- --template react
+cd pizza-menu
+npm install
+npm run dev
+```
+
+Open the link it prints (usually `http://localhost:5173`) and you have a running React app.
+
+```text
+pizza-menu/
+├── index.html        ← the ONE html page of the app
+├── package.json      ← list of libraries
+└── src/
+    ├── main.jsx      ← starts React and puts <App /> on the page
+    ├── App.jsx       ← your main component
+    └── index.css
+```
+
+```jsx
+// src/main.jsx — this is the starting point
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App";
+
+createRoot(document.getElementById("root")).render(
+  <StrictMode>
+    <App />
+  </StrictMode>
+);
+```
+
+:::tip Why do my console.logs show twice?
+`StrictMode` runs your components twice while you develop, to catch bugs early. It doesn't happen in the real (production) app. Nothing is wrong!
+:::
+
+## Components: the LEGO bricks of React
+
+A **component** is a piece of the screen with its own look and logic: a button, a header, a pizza card. Big apps are just many small components put together.
+
+:::analogy Think of it like LEGO
+You don't build a LEGO castle from one giant block. You build small pieces (walls, towers, doors) and snap them together. And you can reuse the same door piece five times.
+:::
+
+In code, a component is simply **a JavaScript function that returns what should appear on screen**:
+
+```jsx
+function Pizza() {
+  return (
+    <div className="pizza">
+      <img src="pizzas/spinaci.jpg" alt="Pizza Spinaci" />
+      <h3>Pizza Spinaci</h3>
+      <p>Tomato, mozzarella, spinach, and ricotta cheese</p>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <div className="container">
+      <Header />
+      <Menu />
+      <Footer />
+    </div>
+  );
+}
+```
+
+Three rules for components:
+
+1. The name **starts with a capital letter**: `Pizza`, not `pizza`.
+2. It returns **one parent element**. Wrap several things in a `<div>` or an empty `<>...</>`.
+3. Use it like an HTML tag: `<Pizza />`.
+
+Components inside components make a **component tree**:
+
+[[fig:component-tree|The Pizza Menu app as a tree. App is the root; it contains Header, Menu and Footer.]]
+
+## JSX: HTML inside JavaScript
+
+That HTML-looking code is called **JSX**. It looks like HTML, but it's really JavaScript underneath. A tool turns every tag into a function call that creates an object describing the screen.
+
+A few differences from normal HTML:
+
+| In HTML | In JSX | Why |
+|---|---|---|
+| `class="box"` | `className="box"` | `class` is a reserved word in JavaScript |
+| `for="email"` | `htmlFor="email"` | same reason |
+| `onclick="..."` | `onClick={handleClick}` | camelCase, and you pass a function |
+| `style="color: red"` | `style={{ color: "red" }}` | style is an object |
+| `<img>` | `<img />` | every tag must be closed |
+
+### Curly braces `{}` = "JavaScript goes here"
+
+```jsx
+const name = "Margherita";
+const price = 10;
+
+<h3>{name}</h3>
+<p>Price: ${price * 1.18} with tax</p>
+<p>{price > 12 ? "Premium" : "Regular"}</p>
+```
+
+You can put any **expression** (something that produces a value) inside `{}`. You can't put **statements** like `if`, `for` or `const`.
+
+## Props: sending data to a component
+
+Right now `Pizza` always shows Spinaci. To make it reusable, we pass data **into** it with **props** (short for properties).
+
+:::analogy Think of props like a parcel
+The parent packs a parcel (`name="Focaccia"`, `price={6}`) and sends it to the child. The child opens the parcel and uses what's inside, but it's **not allowed to change** what's in the parcel. Only the sender can send a different one.
+:::
+
+```jsx
+function Menu() {
+  return (
+    <main>
+      <Pizza name="Focaccia" ingredients="Bread with olive oil" price={6} />
+      <Pizza name="Margherita" ingredients="Tomato and mozzarella" price={10} soldOut />
+    </main>
+  );
+}
+
+function Pizza({ name, ingredients, price, soldOut }) {
+  return (
+    <li className={soldOut ? "pizza sold-out" : "pizza"}>
+      <h3>{name}</h3>
+      <p>{ingredients}</p>
+      <span>{soldOut ? "SOLD OUT" : `$${price}`}</span>
+    </li>
+  );
+}
+```
+
+- Text goes in quotes: `name="Focaccia"`.
+- Everything else goes in curly braces: `price={6}`, `items={[1, 2]}`, `onClick={handleClick}`.
+- Writing just `soldOut` means `soldOut={true}`.
+
+:::key Data flows one way: down
+Props go from **parent to child**, never the other way. To find out where a value comes from, look **up** the tree. This "one-way data flow" makes React apps predictable.
+:::
+
+## Showing lists with map
+
+Real data comes in arrays. Use `map` to turn each item into JSX:
+
+```jsx
+const pizzaData = [
+  { id: 1, name: "Focaccia", price: 6, soldOut: false },
+  { id: 2, name: "Margherita", price: 10, soldOut: false },
+  { id: 3, name: "Spinaci", price: 12, soldOut: true },
+];
+
+function Menu() {
+  return (
+    <ul className="pizzas">
+      {pizzaData.map((pizza) => (
+        <Pizza key={pizza.id} pizzaObj={pizza} />
+      ))}
+    </ul>
+  );
+}
+```
+
+Every item in a list needs a **`key`**: a unique, stable ID. React uses it to tell the items apart when the list changes.
+
+:::warn Avoid using the index as key
+`key={index}` breaks when items are added, removed or reordered, because the indexes shift and React mixes up which item is which. Use a real ID from your data.
+:::
+
+## Showing things only sometimes
+
+```jsx
+// 1. && : show it, or show nothing
+{isOpen && <p>We're open until 22:00!</p>}
+
+// 2. Ternary : show A or B
+{pizzas.length > 0 ? <PizzaList /> : <p>Menu coming soon.</p>}
+
+// 3. Early return : the whole component changes
+function Pizza({ pizzaObj }) {
+  if (pizzaObj.soldOut) return null;   // null = show nothing
+  return <li>{pizzaObj.name}</li>;
+}
+```
+
+## Fragments
+
+Need to return two elements but don't want an extra `<div>`? Use a fragment:
+
+```jsx
+return (
+  <>
+    <h2>Our menu</h2>
+    <p>Authentic Italian cuisine.</p>
+  </>
+);
+```
+
+## Ways to style components
+
+| Way | Example | Used in |
+|---|---|---|
+| Inline style | `style={{ fontSize: 24 }}` | quick tests |
+| Plain CSS file | `import "./index.css"` | Pizza Menu |
+| CSS Modules | `import styles from "./Nav.module.css"` | WorldWise |
+| Tailwind CSS | `className="px-4 py-2 bg-yellow-400"` | Fast React Pizza |
+| styled-components | ``const Button = styled.button`...` `` | The Wild Oasis |
+
+:::try Try it yourself: Pizza Menu
+Build `Header`, `Menu`, `Pizza` and `Footer`. Show the pizzas from the `pizzaData` array. Grey out sold-out pizzas. In the footer, show "We're open" or "We're closed" based on the current hour (`new Date().getHours()`).
+:::
+
+:::quiz
+Q: Which of these is a valid component name?
+- pizzaCard
+- *PizzaCard
+- pizza-card
+> Component names must start with a capital letter, so React can tell them apart from normal HTML tags like `div`.
+
+Q: Can a child component change its own props?
+- Yes, with `props.name = "new"`
+- *No, props are read-only for the child
+- Only if they are numbers
+> Props belong to the parent. A child that needs data to change uses state, or asks the parent to change it.
+
+Q: Why does each item in a list need a `key`?
+- To style it with CSS
+- *So React can tell list items apart between renders
+- It's needed for accessibility
+> Keys let React match old and new items, so it updates, adds and removes the right ones.
+:::
+
+:::remember
+- A component is a function that returns JSX. Capital letter, one parent element.
+- JSX is JavaScript: `className`, `{}` for values, close every tag.
+- Props pass data down, like a parcel. Children can't change them.
+- Lists: `array.map(item => <Item key={item.id} />)`.
+- Conditional: `&&`, ternary `? :`, or an early `return null`.
+:::

@@ -1,0 +1,496 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How to write React code your teammates will thank you for</li>
+<li>The 12 most common React anti-patterns, and what to do instead</li>
+<li>Accessibility (a11y): building apps everyone can use, including keyboard and screen-reader users</li>
+<li>Front-end security: XSS, secrets, tokens and validating data</li>
+<li>Error handling, logging and a performance checklist</li>
+</ul>
+</div>
+<p>Knowing React's features makes you a React developer. Writing <strong>clean, accessible, secure</strong> React makes you a developer people want on their team. This chapter is the difference.</p>
+<h2 id="clean-and-safe-code--part-1-clean-code">Part 1: Clean code</h2>
+<h3 id="clean-and-safe-code--naming">Naming</h3>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Convention</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Components</td>
+<td>PascalCase, a noun</td>
+<td><code>CabinTable</code>, <code>UserAvatar</code></td>
+</tr>
+<tr>
+<td>Hooks</td>
+<td><code>use</code> + what it gives</td>
+<td><code>useCabins</code>, <code>useOutsideClick</code></td>
+</tr>
+<tr>
+<td>Event handler functions</td>
+<td><code>handle</code> + event</td>
+<td><code>handleSubmit</code>, <code>handleDeleteCabin</code></td>
+</tr>
+<tr>
+<td>Event handler props</td>
+<td><code>on</code> + event</td>
+<td><code>onSubmit</code>, <code>onDeleteCabin</code></td>
+</tr>
+<tr>
+<td>Booleans</td>
+<td><code>is</code>/<code>has</code>/<code>can</code>/<code>should</code></td>
+<td><code>isLoading</code>, <code>hasError</code>, <code>canEdit</code></td>
+</tr>
+<tr>
+<td>Constants</td>
+<td>UPPER_SNAKE_CASE</td>
+<td><code>PAGE_SIZE</code>, <code>API_URL</code></td>
+</tr>
+<tr>
+<td>Files</td>
+<td>match the component</td>
+<td><code>CabinTable.jsx</code>, <code>useCabins.js</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="clean-and-safe-code--small-focused-components">Small, focused components</h3>
+<p>A component should do <strong>one job</strong>. Warning signs it's too big:</p>
+<ul>
+<li>It's longer than about 150–200 lines.</li>
+<li>It has many unrelated <code>useState</code>s.</li>
+<li>You scroll to understand it.</li>
+<li>Its name needs "And" (<code>FormAndListAndStats</code>).</li>
+</ul>
+<p>Split it by responsibility: data (a custom hook), layout, and smaller presentational pieces.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ one component fetching, filtering, sorting and rendering</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinsPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* 300 lines */</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// ✅ each piece has one job</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinsPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Row</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"horizontal"</span><span class="p">&gt;&lt;</span><span class="nt">Heading</span><span class="w"> </span><span class="na">as</span><span class="o">=</span><span class="s">"h1"</span><span class="p">&gt;</span><span class="nx">All</span><span class="w"> </span><span class="nx">cabins</span><span class="p">&lt;/</span><span class="nt">Heading</span><span class="p">&gt;&lt;</span><span class="nt">CabinTableOperations</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Row</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">CabinTable</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">AddCabin</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinTable</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">cabins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useCabins</span><span class="p">();</span><span class="w">            </span><span class="c1">// data logic in a hook</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sortedCabins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSortedFilteredCabins</span><span class="p">(</span><span class="nx">cabins</span><span class="p">);</span><span class="w"> </span><span class="c1">// filtering logic in a hook</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isPending</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Table</span><span class="p">&gt;{</span><span class="cm">/* ... */</span><span class="p">}&lt;/</span><span class="nt">Table</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--keep-logic-out-of-jsx">Keep logic out of JSX</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ hard to read</span>
+<span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">items</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">packed</span><span class="p">).</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"All packed!"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">((</span><span class="nx">items</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">packed</span><span class="p">).</span><span class="nx">length</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">100</span><span class="p">)</span><span class="si">}</span><span class="sb">% packed`</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;;</span>
+
+<span class="c1">// ✅ name things first</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">numPacked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">packed</span><span class="p">).</span><span class="nx">length</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">percentage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">((</span><span class="nx">numPacked</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">100</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">allPacked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">percentage</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">100</span><span class="p">;</span>
+<span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">allPacked</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"All packed!"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">percentage</span><span class="si">}</span><span class="sb">% packed`</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;;</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--the-12-most-common-anti-patterns">The 12 most common anti-patterns</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Anti-pattern</th>
+<th>Do this instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Storing <strong>derived state</strong> (<code>fullName</code>, <code>total</code>) in <code>useState</code></td>
+<td>Calculate it during render</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>useEffect</code> to <strong>sync state</strong> from props or other state</td>
+<td>Calculate it, or reset with a <code>key</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>useEffect</code> for <strong>user actions</strong> (submit → effect)</td>
+<td>Do it in the event handler</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Defining a component inside another component</strong></td>
+<td>Define every component at the top level of a file</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Mutating state</strong> (<code>push</code>, <code>obj.x = 1</code>)</td>
+<td>Copy: spread, <code>map</code>, <code>filter</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Index as key</strong> in changing lists</td>
+<td>A stable ID</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Prop drilling</strong> through many layers</td>
+<td>Composition, Context, or a store</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Fetching in <code>useEffect</code> <strong>everywhere</strong></td>
+<td>React Query / framework data loading</td>
+</tr>
+<tr>
+<td>9</td>
+<td>One <strong>giant Context</strong> for everything</td>
+<td>Split contexts by concern; memoise values</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>useMemo</code>/<code>useCallback</code> <strong>on everything</strong></td>
+<td>Measure first, or use the React Compiler</td>
+</tr>
+<tr>
+<td>11</td>
+<td><strong>Copying props into state</strong> (<code>useState(props.user)</code>)</td>
+<td>Use the prop directly</td>
+</tr>
+<tr>
+<td>12</td>
+<td><strong>Huge components</strong> with many unrelated states</td>
+<td>Split into hooks and smaller components</td>
+</tr>
+</tbody>
+</table>
+<div class="box warn">
+<p class="box-t">#4 deserves its own warning</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">Item</span><span class="p">({</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;{</span><span class="nx">text</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="c1">// ❌ a NEW component type every render</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">items</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Item</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">text</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">.</span><span class="nx">text</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Because <code>Item</code> is re-created on every render of <code>App</code>, React sees a <strong>different component type</strong> each time, destroys and recreates every <code>Item</code>, and <strong>loses their state</strong> (and focus in inputs). Always define components outside other components.</p>
+</div>
+<h3 id="clean-and-safe-code--folder-structure-that-scales">Folder structure that scales</h3>
+<div class="hl"><pre><span></span><code>src/
+├── features/          ← one folder per business feature (bookings/, cabins/, auth/)
+│   └── cabins/        CabinTable.jsx, CabinRow.jsx, useCabins.js, useCreateCabin.js
+├── ui/                ← reusable, feature-free components (Button, Modal, Table, Spinner)
+├── hooks/             ← reusable, feature-free hooks (useOutsideClick, useLocalStorageState)
+├── services/          ← API functions (apiCabins.js, supabase.js)
+├── context/           ← app-wide contexts (DarkModeContext)
+├── pages/             ← thin route components that compose features
+├── styles/            ← global styles
+└── utils/             ← pure helper functions (formatCurrency, constants)
+</code></pre></div>
+
+<p><strong>Pages</strong> stay thin: they arrange feature components. <strong>Features</strong> hold the real logic. <strong>ui/</strong> never imports from <strong>features/</strong>.</p>
+<h2 id="clean-and-safe-code--part-2-accessibility-a11y">Part 2: Accessibility (a11y)</h2>
+<p>Accessibility means <strong>everyone can use your app</strong>: people who navigate with a keyboard, use screen readers, have low vision or colour blindness, or have a temporary injury. In many countries it's also a legal requirement, and it improves SEO and usability for everyone.</p>
+<div class="box analogy">
+<p class="box-t">Think of ramps and lifts</p>
+<p>A building with only stairs works for most people, until someone arrives with a wheelchair, a pram or a heavy suitcase. Ramps help them, and everyone else uses them too. Accessible websites are the same.</p>
+</div>
+<h3 id="clean-and-safe-code--1-use-the-right-html-element">1. Use the right HTML element</h3>
+<p>The single most important rule. Native elements come with keyboard support and screen-reader meaning <strong>for free</strong>.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ looks like a button, but keyboard users can't reach it and screen readers don't call it a button</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"btn"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDelete</span><span class="p">}&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="c1">// ✅ focusable, works with Enter and Space, announced as "Delete, button"</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDelete</span><span class="p">}&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Use</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;button&gt;</code></td>
+<td>Actions (save, delete, open modal)</td>
+</tr>
+<tr>
+<td><code>&lt;a href&gt;</code> / <code>&lt;Link&gt;</code></td>
+<td>Navigation to another page</td>
+</tr>
+<tr>
+<td><code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;header&gt;</code>, <code>&lt;footer&gt;</code>, <code>&lt;aside&gt;</code></td>
+<td>Page landmarks (screen readers jump between them)</td>
+</tr>
+<tr>
+<td><code>&lt;h1&gt;</code>…<code>&lt;h6&gt;</code> in order</td>
+<td>Headings: one <code>h1</code> per page, don't skip levels</td>
+</tr>
+<tr>
+<td><code>&lt;ul&gt;</code>/<code>&lt;ol&gt;</code> + <code>&lt;li&gt;</code></td>
+<td>Lists</td>
+</tr>
+<tr>
+<td><code>&lt;table&gt;</code> with <code>&lt;th&gt;</code></td>
+<td>Real tabular data</td>
+</tr>
+<tr>
+<td><code>&lt;label&gt;</code></td>
+<td>Every form input</td>
+</tr>
+</tbody>
+</table>
+<h3 id="clean-and-safe-code--2-text-alternatives">2. Text alternatives</h3>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">image</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="p">{</span><span class="sb">`Cabin </span><span class="si">${</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb">, a wooden cabin among pine trees`</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="s">"/divider.svg"</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">     </span><span class="p">{</span><span class="cm">/* decorative: empty alt so screen readers skip it */</span><span class="p">}</span>
+
+<span class="c1">// icon-only buttons need a name</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="s">"Close modal"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">close</span><span class="p">}&gt;&lt;</span><span class="nt">HiXMark</span><span class="w"> </span><span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--3-keyboard-support">3. Keyboard support</h3>
+<ul>
+<li>Everything clickable must be reachable with <strong>Tab</strong> and usable with <strong>Enter/Space</strong>.</li>
+<li>Never remove focus outlines without a replacement: <code>:focus-visible { outline: 3px solid … }</code>.</li>
+<li>Modals: move focus <strong>into</strong> the modal when it opens, keep Tab inside it, close on <strong>Escape</strong>, and return focus to the button that opened it. (The native <code>&lt;dialog&gt;</code> element and libraries like Radix do this for you.)</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Modal</span><span class="p">({</span><span class="w"> </span><span class="nx">onClose</span><span class="p">,</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">previouslyFocused</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">activeElement</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">ref</span><span class="p">.</span><span class="nx">current</span><span class="o">?</span><span class="p">.</span><span class="nx">focus</span><span class="p">();</span><span class="w">                                  </span><span class="c1">// move focus in</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">onKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">key</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"Escape"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">onClose</span><span class="p">();</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">onKey</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nb">document</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">onKey</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">previouslyFocused</span><span class="o">?</span><span class="p">.</span><span class="nx">focus</span><span class="p">();</span><span class="w">                          </span><span class="c1">// give focus back</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">onClose</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">createPortal</span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"dialog"</span><span class="w"> </span><span class="na">aria-modal</span><span class="o">=</span><span class="s">"true"</span><span class="w"> </span><span class="na">aria-labelledby</span><span class="o">=</span><span class="s">"modal-title"</span><span class="w"> </span><span class="na">tabIndex</span><span class="o">=</span><span class="p">{</span><span class="o">-</span><span class="mf">1</span><span class="p">}</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">ref</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;,</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">body</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--4-aria-only-when-html-isn-t-enough">4. ARIA: only when HTML isn't enough</h3>
+<p>ARIA attributes add meaning for assistive technology. <strong>The first rule of ARIA: don't use ARIA if a native element does the job.</strong> Useful ones:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aria-label</code></td>
+<td>A name for an element with no visible text (icon buttons)</td>
+</tr>
+<tr>
+<td><code>aria-labelledby</code> / <code>aria-describedby</code></td>
+<td>Point to the element that names/describes this one</td>
+</tr>
+<tr>
+<td><code>aria-expanded</code></td>
+<td>Is this menu/accordion open?</td>
+</tr>
+<tr>
+<td><code>aria-invalid</code></td>
+<td>This field has an error</td>
+</tr>
+<tr>
+<td><code>aria-live="polite"</code> / <code>role="status"</code></td>
+<td>Announce changes (e.g. "3 results found", "Saved")</td>
+</tr>
+<tr>
+<td><code>role="alert"</code></td>
+<td>Announce important messages immediately (errors)</td>
+</tr>
+<tr>
+<td><code>aria-hidden="true"</code></td>
+<td>Hide decorative things (icons next to text) from screen readers</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">aria-expanded</span><span class="o">=</span><span class="p">{</span><span class="nx">isOpen</span><span class="p">}</span><span class="w"> </span><span class="na">aria-controls</span><span class="o">=</span><span class="s">"faq-1"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">o</span><span class="p">)}&gt;</span>
+<span class="w">  </span><span class="nx">What</span><span class="w"> </span><span class="nx">is</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">cancellation</span><span class="w"> </span><span class="nx">policy</span><span class="o">?</span>
+<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"faq-1"</span><span class="w"> </span><span class="na">hidden</span><span class="o">=</span><span class="p">{</span><span class="o">!</span><span class="nx">isOpen</span><span class="p">}&gt;</span><span class="nx">You</span><span class="w"> </span><span class="nx">can</span><span class="w"> </span><span class="nx">cancel</span><span class="w"> </span><span class="nx">up</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="mf">48</span><span class="w"> </span><span class="nx">hours</span><span class="w"> </span><span class="nx">before</span><span class="w"> </span><span class="nx">arrival</span><span class="p">.&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"status"</span><span class="p">&gt;{</span><span class="nx">results</span><span class="p">.</span><span class="nx">length</span><span class="p">}</span><span class="w"> </span><span class="nx">cabins</span><span class="w"> </span><span class="nx">found</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--5-colour-and-motion">5. Colour and motion</h3>
+<ul>
+<li>Text needs enough <strong>contrast</strong> against its background (WCAG AA: 4.5:1 for normal text).</li>
+<li>Don't use <strong>colour alone</strong> to show meaning: add text or an icon ("Error:", ✓).</li>
+<li>Respect people who get motion sickness:</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">prefers-reduced-motion</span><span class="o">:</span><span class="w"> </span><span class="nt">reduce</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="o">*</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">animation</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="w"> </span><span class="cp">!important</span><span class="p">;</span><span class="w"> </span><span class="k">transition</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="w"> </span><span class="cp">!important</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--how-to-check-accessibility">How to check accessibility</h3>
+<ol>
+<li><strong>Unplug your mouse.</strong> Can you use the whole app with Tab, Enter, Space, Escape and the arrow keys?</li>
+<li>Run <strong>Lighthouse</strong> (Chrome DevTools) or the <strong>axe DevTools</strong> extension.</li>
+<li>Install <strong>eslint-plugin-jsx-a11y</strong>: it flags issues as you type.</li>
+<li>Try a <strong>screen reader</strong>: VoiceOver (Mac: Cmd+F5) or NVDA (Windows, free).</li>
+<li>Use <code>getByRole</code> in your tests (chapter 25): if tests can't find it by role, users can't either.</li>
+</ol>
+<h2 id="clean-and-safe-code--part-3-front-end-security">Part 3: Front-end security</h2>
+<h3 id="clean-and-safe-code--xss-cross-site-scripting">XSS: cross-site scripting</h3>
+<p>XSS is when an attacker gets <strong>their JavaScript to run on your page</strong> (for example, a "comment" containing a <code>&lt;script&gt;</code>). Then they can steal tokens or act as your user.</p>
+<p><strong>Good news:</strong> React <strong>escapes</strong> everything you put in <code>{}</code> by default. <code>{comment.text}</code> is shown as text, never run as code.</p>
+<p><strong>The danger zones:</strong></p>
+<div class="hl"><pre><span></span><code><span class="c1">// 1. dangerouslySetInnerHTML — the name is a warning</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">dangerouslySetInnerHTML</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">__html</span><span class="o">:</span><span class="w"> </span><span class="nx">userHtml</span><span class="w"> </span><span class="p">}}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">            </span><span class="c1">// ❌ never with untrusted content</span>
+
+<span class="k">import</span><span class="w"> </span><span class="nx">DOMPurify</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"dompurify"</span><span class="p">;</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">dangerouslySetInnerHTML</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">__html</span><span class="o">:</span><span class="w"> </span><span class="nx">DOMPurify</span><span class="p">.</span><span class="nx">sanitize</span><span class="p">(</span><span class="nx">userHtml</span><span class="p">)</span><span class="w"> </span><span class="p">}}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">   </span><span class="c1">// ✅ clean it first</span>
+
+<span class="c1">// 2. user-supplied URLs</span>
+<span class="p">&lt;</span><span class="nt">a</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="p">{</span><span class="nx">user</span><span class="p">.</span><span class="nx">website</span><span class="p">}&gt;</span><span class="nx">Website</span><span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span><span class="w">     </span><span class="c1">// ❌ "javascript:alert(1)" is a valid href!</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">safe</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sr">/^https?:\/\//i</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">website</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">website</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"#"</span><span class="p">;</span>
+<span class="p">&lt;</span><span class="nt">a</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="p">{</span><span class="nx">safe</span><span class="p">}</span><span class="w"> </span><span class="na">target</span><span class="o">=</span><span class="s">"_blank"</span><span class="w"> </span><span class="na">rel</span><span class="o">=</span><span class="s">"noopener noreferrer"</span><span class="p">&gt;</span><span class="nx">Website</span><span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span><span class="w">       </span><span class="c1">// ✅</span>
+</code></pre></div>
+
+<h3 id="clean-and-safe-code--secrets-don-t-belong-in-the-front-end">Secrets don't belong in the front end</h3>
+<p><strong>Everything in your React bundle is public.</strong> Anyone can open DevTools and read it.</p>
+<ul>
+<li><code>VITE_…</code> (Vite) and <code>NEXT_PUBLIC_…</code> (Next.js) variables are <strong>sent to the browser</strong>. Only put public values there (a Supabase anon key with RLS, a public analytics ID).</li>
+<li><strong>Never</strong> put payment secret keys, database passwords, Supabase <code>service_role</code> keys or private API keys in front-end code. Keep them on a server: an API route, a Server Action, or a serverless function.</li>
+<li>Add <code>.env*.local</code> to <code>.gitignore</code>. If a secret is ever pushed to GitHub, <strong>rotate it</strong> (create a new one); deleting the commit isn't enough.</li>
+</ul>
+<h3 id="clean-and-safe-code--authentication-tokens">Authentication tokens</h3>
+<table>
+<thead>
+<tr>
+<th>Where to store a token</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>localStorage</code></td>
+<td>Any XSS can read it</td>
+</tr>
+<tr>
+<td><strong>httpOnly cookie</strong> (set by the server)</td>
+<td>JavaScript can't read it, so XSS can't steal it; needs CSRF protection (SameSite cookies help)</td>
+</tr>
+</tbody>
+</table>
+<p>Auth libraries (Supabase, Auth.js) handle this for you; prefer them over building your own.</p>
+<h3 id="clean-and-safe-code--validate-everything-on-the-server">Validate everything on the server</h3>
+<p>Front-end validation is for <strong>user experience</strong>. The server must <strong>always</strong> check again: is the user logged in, are they allowed to do this, is the data valid? Hiding a "Delete" button doesn't stop someone calling the API directly. (Server Actions: chapter 22. Zod on the server: chapter 24.)</p>
+<h3 id="clean-and-safe-code--dependencies">Dependencies</h3>
+<ul>
+<li>Run <code>npm audit</code> regularly, and update packages.</li>
+<li>Before installing a package, check it's maintained and widely used. Fewer dependencies = less risk.</li>
+</ul>
+<h2 id="clean-and-safe-code--part-4-error-handling-and-monitoring">Part 4: Error handling and monitoring</h2>
+<p>Users will hit errors. The question is whether they see a blank page or a helpful message, and whether <strong>you</strong> find out.</p>
+<ul>
+<li><strong>Error boundaries</strong> around the app and around risky sections (chapter 20).</li>
+<li><strong>Every async action</strong> has an error path: <code>try/catch</code>, React Query's <code>error</code>, toasts.</li>
+<li><strong>Helpful messages</strong>: "Couldn't load cabins. Check your connection and try again." beats "Error 500".</li>
+<li><strong>Error monitoring</strong> in production with a service like <strong>Sentry</strong>: it reports crashes with the stack trace, browser and the steps that led there.</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="c1">// main.jsx</span>
+<span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Sentry</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@sentry/react"</span><span class="p">;</span>
+<span class="nx">Sentry</span><span class="p">.</span><span class="nx">init</span><span class="p">({</span><span class="w"> </span><span class="nx">dsn</span><span class="o">:</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_SENTRY_DSN</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// report errors caught by an error boundary</span>
+<span class="p">&lt;</span><span class="nt">ErrorBoundary</span><span class="w"> </span><span class="na">FallbackComponent</span><span class="o">=</span><span class="p">{</span><span class="nx">ErrorFallback</span><span class="p">}</span><span class="w"> </span><span class="na">onError</span><span class="o">=</span><span class="p">{(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">captureException</span><span class="p">(</span><span class="nx">error</span><span class="p">)}&gt;</span>
+</code></pre></div>
+
+<h2 id="clean-and-safe-code--part-5-performance-checklist">Part 5: Performance checklist</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bundle</td>
+<td>Split routes with <code>lazy</code>; check sizes after <code>npm run build</code>; remove unused libraries</td>
+</tr>
+<tr>
+<td>Images</td>
+<td>Right size, modern formats (WebP/AVIF), <code>loading="lazy"</code>, <code>width</code>/<code>height</code> set (or <code>next/image</code>)</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>React Query caching; no fetch waterfalls (<code>Promise.all</code>); pagination for long lists</td>
+</tr>
+<tr>
+<td>Rendering</td>
+<td>Profile first; <code>memo</code> / React Compiler for slow trees; virtualise lists of 1000+ rows (<code>react-window</code>)</td>
+</tr>
+<tr>
+<td>Fonts</td>
+<td>Self-host or <code>next/font</code>; <code>font-display: swap</code></td>
+</tr>
+<tr>
+<td>Measure</td>
+<td>Lighthouse; <strong>Core Web Vitals</strong>: LCP (main content loads fast), INP (responds to input fast), CLS (nothing jumps around)</td>
+</tr>
+</tbody>
+</table>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Take one of your projects and fix every anti-pattern from the table above that you find.</li>
+<li>Unplug your mouse and complete the main flow with the keyboard only. Fix whatever blocks you.</li>
+<li>Run Lighthouse and axe DevTools, and get Accessibility to 100.</li>
+<li>Search your code for <code>dangerouslySetInnerHTML</code>, <code>localStorage.setItem("token"</code>, and any secret keys in <code>VITE_</code> variables.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What's wrong with defining a component inside another component?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's slower to type</button>
+<button class="opt" type="button" data-i="1">It's a new component type every render, so React destroys and recreates it and loses its state</button>
+<button class="opt" type="button" data-i="2">Nothing</button>
+</div><p class="exp" hidden>Always define components at the top level of a module.</p></div>
+<div class="q" data-correct="1"><p class="qt">An icon-only close button. What does it need for screen readers?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A title attribute only</button>
+<button class="opt" type="button" data-i="1">An accessible name, e.g. <code>aria-label="Close modal"</code></button>
+<button class="opt" type="button" data-i="2">Nothing; icons are read automatically</button>
+</div><p class="exp" hidden>Without text or a label, it's announced as just "button".</p></div>
+<div class="q" data-correct="0"><p class="qt">Is <code>{userComment}</code> in JSX safe from XSS?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Yes, React escapes it and shows it as text</button>
+<button class="opt" type="button" data-i="1">No, it runs any script inside</button>
+</div><p class="exp" hidden>The danger is <code>dangerouslySetInnerHTML</code> and user-supplied URLs.</p></div>
+<div class="q" data-correct="2"><p class="qt">Where should a payment provider's secret key live?</p><div class="opts">
+<button class="opt" type="button" data-i="0">In a VITE_ environment variable</button>
+<button class="opt" type="button" data-i="1">In localStorage</button>
+<button class="opt" type="button" data-i="2">Only on a server (API route, Server Action, serverless function)</button>
+</div><p class="exp" hidden>Everything in the front-end bundle is public.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Name things clearly; keep components small and focused; keep logic out of JSX.</li>
+<li>Avoid the classic anti-patterns: derived state in useState, effects for syncing, nested component definitions, mutation, index keys.</li>
+<li>Accessibility starts with the right HTML elements, labels, alt text and keyboard support; add ARIA only when needed.</li>
+<li>React escapes text by default; be careful with <code>dangerouslySetInnerHTML</code> and URLs.</li>
+<li>No secrets in the front end; validate and authorise on the server.</li>
+<li>Catch errors, show helpful messages, monitor production, and measure performance.</li>
+</ul>
+</div>

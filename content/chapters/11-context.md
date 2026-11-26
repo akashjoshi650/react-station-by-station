@@ -1,0 +1,300 @@
+# The Context API: Sharing Data Without Prop Drilling
+
+:::learn
+- What Context is and when to use it
+- The 3 steps: create, provide, consume
+- The professional pattern: a Provider component + a custom hook
+- Combining Context with useReducer to make a small "global store"
+:::
+
+## The problem
+
+The logged-in user's name is needed in the header, the sidebar avatar, and the settings page, which are three different branches of the tree. Passing it as a prop through every layer is **prop drilling** (chapter 5).
+
+:::analogy Think of a radio station
+Prop drilling is like passing a message person to person down a long line. Context is a **radio broadcast**: the station (Provider) broadcasts once, and anyone below who tunes in (`useContext`) hears it directly, no matter how far down they are.
+:::
+
+[[fig:context|Left: the user prop is passed through every layer. Right: the Provider broadcasts, and Avatar tunes in directly.]]
+
+## The 3 steps
+
+```jsx
+import { createContext, useContext, useState } from "react";
+
+// 1. CREATE a context (outside components)
+const ThemeContext = createContext();
+
+// 2. PROVIDE a value to everything inside
+function App() {
+  const [theme, setTheme] = useState("light");
+  return (
+    <ThemeContext.Provider value={{ theme, setTheme }}>
+      <Header />
+      <Main />
+    </ThemeContext.Provider>
+  );
+}
+
+// 3. CONSUME it anywhere below — no props needed
+function ThemeButton() {
+  const { theme, setTheme } = useContext(ThemeContext);
+  return (
+    <button onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+      Switch to {theme === "light" ? "dark" : "light"} mode
+    </button>
+  );
+}
+```
+
+When the Provider's `value` changes, **every component that reads this context re-renders** with the new value.
+
+:::tip React 19 shortcut
+In React 19 you can write `<ThemeContext value={...}>` instead of `<ThemeContext.Provider value={...}>`. Both work.
+:::
+
+## The professional pattern: Provider component + custom hook
+
+Put everything about one context in its own file. Export only a **Provider component** and a **custom hook**.
+
+```jsx
+// contexts/PostContext.jsx
+import { createContext, useContext, useState } from "react";
+
+const PostContext = createContext();
+
+function PostProvider({ children }) {
+  const [posts, setPosts] = useState(() => Array.from({ length: 30 }, () => createRandomPost()));
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const searchedPosts = searchQuery.length > 0
+    ? posts.filter((post) => `${post.title} ${post.body}`.toLowerCase().includes(searchQuery.toLowerCase()))
+    : posts;
+
+  function handleAddPost(post) {
+    setPosts((posts) => [post, ...posts]);
+  }
+  function handleClearPosts() {
+    setPosts([]);
+  }
+
+  return (
+    <PostContext.Provider
+      value={{ posts: searchedPosts, onAddPost: handleAddPost, onClearPosts: handleClearPosts, searchQuery, setSearchQuery }}
+    >
+      {children}
+    </PostContext.Provider>
+  );
+}
+
+function usePosts() {
+  const context = useContext(PostContext);
+  if (context === undefined) throw new Error("usePosts was used outside of PostProvider");
+  return context;
+}
+
+export { PostProvider, usePosts };
+```
+
+```jsx
+// App.jsx
+<PostProvider>
+  <Header />
+  <Main />
+  <Archive />
+</PostProvider>
+
+// any component inside, at any depth
+function SearchPosts() {
+  const { searchQuery, setSearchQuery } = usePosts();
+  return <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search posts..." />;
+}
+```
+
+Why the error check? If someone uses `usePosts()` in a component that's **not** inside `PostProvider`, they'd silently get `undefined`. The error tells them immediately what's wrong.
+
+## Context + useReducer = a mini global store
+
+This is the pattern from WorldWise. It combines everything from chapter 9 with Context.
+
+```jsx
+// contexts/CitiesContext.jsx
+const BASE_URL = "http://localhost:9000";
+const CitiesContext = createContext();
+
+const initialState = { cities: [], isLoading: false, currentCity: {}, error: "" };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "loading":
+      return { ...state, isLoading: true };
+    case "cities/loaded":
+      return { ...state, isLoading: false, cities: action.payload };
+    case "city/loaded":
+      return { ...state, isLoading: false, currentCity: action.payload };
+    case "city/created":
+      return { ...state, isLoading: false, cities: [...state.cities, action.payload], currentCity: action.payload };
+    case "city/deleted":
+      return { ...state, isLoading: false, cities: state.cities.filter((c) => c.id !== action.payload), currentCity: {} };
+    case "rejected":
+      return { ...state, isLoading: false, error: action.payload };
+    default:
+      throw new Error("Unknown action type");
+  }
+}
+
+function CitiesProvider({ children }) {
+  const [{ cities, isLoading, currentCity, error }, dispatch] = useReducer(reducer, initialState);
+
+  useEffect(() => {
+    async function fetchCities() {
+      dispatch({ type: "loading" });
+      try {
+        const res = await fetch(`${BASE_URL}/cities`);
+        const data = await res.json();
+        dispatch({ type: "cities/loaded", payload: data });
+      } catch {
+        dispatch({ type: "rejected", payload: "There was an error loading cities..." });
+      }
+    }
+    fetchCities();
+  }, []);
+
+  async function createCity(newCity) {
+    dispatch({ type: "loading" });
+    try {
+      const res = await fetch(`${BASE_URL}/cities`, {
+        method: "POST",
+        body: JSON.stringify(newCity),
+        headers: { "Content-Type": "application/json" },
+      });
+      const data = await res.json();
+      dispatch({ type: "city/created", payload: data });
+    } catch {
+      dispatch({ type: "rejected", payload: "There was an error creating the city." });
+    }
+  }
+
+  async function deleteCity(id) {
+    dispatch({ type: "loading" });
+    try {
+      await fetch(`${BASE_URL}/cities/${id}`, { method: "DELETE" });
+      dispatch({ type: "city/deleted", payload: id });
+    } catch {
+      dispatch({ type: "rejected", payload: "There was an error deleting the city." });
+    }
+  }
+
+  return (
+    <CitiesContext.Provider value={{ cities, isLoading, currentCity, error, createCity, deleteCity }}>
+      {children}
+    </CitiesContext.Provider>
+  );
+}
+
+function useCities() {
+  const context = useContext(CitiesContext);
+  if (context === undefined) throw new Error("CitiesContext was used outside the CitiesProvider");
+  return context;
+}
+
+export { CitiesProvider, useCities };
+```
+
+Notice the pattern:
+
+- **Async work** (fetch) happens in the Provider's functions.
+- When it finishes, they **dispatch** an action with the result.
+- The **reducer stays pure**: it just updates state.
+- Components call `createCity(...)` or `deleteCity(id)` and never see `dispatch`.
+
+:::key This is basically Redux
+State in one place, changed only by dispatching actions to a reducer, read from anywhere. Redux does the same thing, with more tools. Keep this example in mind for chapter 13.
+:::
+
+## A fake auth context
+
+```jsx
+const AuthContext = createContext();
+const initialState = { user: null, isAuthenticated: false };
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "login":
+      return { ...state, user: action.payload, isAuthenticated: true };
+    case "logout":
+      return { ...state, user: null, isAuthenticated: false };
+    default:
+      throw new Error("Unknown action");
+  }
+}
+
+function AuthProvider({ children }) {
+  const [{ user, isAuthenticated }, dispatch] = useReducer(reducer, initialState);
+
+  function login(email, password) {
+    if (email === FAKE_USER.email && password === FAKE_USER.password)
+      dispatch({ type: "login", payload: FAKE_USER });
+  }
+  function logout() {
+    dispatch({ type: "logout" });
+  }
+
+  return <AuthContext.Provider value={{ user, isAuthenticated, login, logout }}>{children}</AuthContext.Provider>;
+}
+
+// Protect pages: send logged-out users away
+function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!isAuthenticated) navigate("/");
+  }, [isAuthenticated, navigate]);
+
+  return isAuthenticated ? children : null;
+}
+```
+
+## When to use Context (and when not)
+
+| Good for Context | Better somewhere else |
+|---|---|
+| Theme, language, logged-in user | Data from an API → **React Query** |
+| A feature's shared state (a quiz, a map) | Huge, frequently changing global state → **Redux / Zustand** |
+| Values that don't change very often | State only 1–2 components need → **props / local state** |
+
+:::warn Context and performance
+Every component that reads a context re-renders when its value changes, even if it only uses one small part. For fast-changing data, split it into several contexts, or use a store library. Chapter 12 shows how to memoise the value.
+:::
+
+:::try Try it yourself
+Take your useReducer bank account from chapter 9 and move it into a `BankProvider` with a `useBank()` hook. Create three separate components (Balance, Actions, LoanInfo) that each read from `useBank()`, with zero props.
+:::
+
+:::quiz
+Q: What are the 3 steps to use Context?
+- import, export, render
+- *createContext, wrap with a Provider, read with useContext
+- useState, useEffect, useContext
+> Create it, provide a value high up, consume it below.
+
+Q: Why throw an error in the custom hook when the context is undefined?
+- To make the app faster
+- *To warn you immediately if the hook is used outside its Provider
+- React requires it
+> Otherwise you'd get confusing "cannot read property of undefined" errors later.
+
+Q: In the Context + useReducer pattern, where does fetching happen?
+- Inside the reducer
+- *In the Provider's functions/effects, which then dispatch the result
+- In every component
+> The reducer stays pure; async code lives in the provider.
+:::
+
+:::remember
+- Context = broadcast a value to every component below a Provider.
+- Pattern: one file with `XProvider` + `useX()` hook (with an error check).
+- Context + useReducer = a simple global store. Async in the provider, pure reducer.
+- Use it for low-frequency shared state; server data goes to React Query.
+:::

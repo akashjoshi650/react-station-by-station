@@ -1,0 +1,476 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Why Redux Toolkit (RTK) is the official way to write Redux today</li>
+<li>How Immer lets you write "mutating" code safely</li>
+<li><code>createSlice</code> and <code>configureStore</code>, piece by piece</li>
+<li>Rebuilding the bank with RTK, then building the Fast React Pizza cart from scratch</li>
+<li>Using the store outside components, and the most common RTK mistakes</li>
+</ul>
+</div>
+<h2 id="redux-toolkit--why-redux-toolkit">Why Redux Toolkit?</h2>
+<p>Classic Redux works, but you write a lot of repetitive code: action type strings, action creators, <code>switch</code> statements, spreading <code>...state</code> everywhere. <strong>Redux Toolkit</strong> is the official, modern way to write Redux, and it removes most of that:</p>
+<table>
+<thead>
+<tr>
+<th>Classic Redux</th>
+<th>Redux Toolkit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Write action types and creators by hand</td>
+<td><code>createSlice</code> generates them</td>
+</tr>
+<tr>
+<td><code>switch</code> statements</td>
+<td>an object of small functions</td>
+</tr>
+<tr>
+<td>Spread <code>...state</code> everywhere</td>
+<td>write "mutating" code; Immer makes it immutable</td>
+</tr>
+<tr>
+<td>Set up thunks and DevTools yourself</td>
+<td><code>configureStore</code> does it automatically</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@reduxjs/toolkit<span class="w"> </span>react-redux
+</code></pre></div>
+
+<h2 id="redux-toolkit--the-magic-ingredient-immer">The magic ingredient: Immer</h2>
+<p>RTK uses a library called <strong>Immer</strong>. Inside an RTK reducer, you get a <strong>draft</strong> copy of the state. You can change the draft as if mutating it, and Immer watches what you did and produces a brand-new, correctly copied state for you.</p>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 230" width="680" height="230"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="60" width="170" height="100" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="100.0" y="99.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Current state</text><text x="100.0" y="116.2" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#334155" opacity="0.85">{ balance: 500,</text><text x="100.0" y="130.8" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#334155" opacity="0.85">  loan: 0 }</text><rect x="255" y="40" width="180" height="140" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="345.0" y="92.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#7c2d12">Draft (tracing paper)</text><text x="345.0" y="109.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#7c2d12" opacity="0.85">state.balance += 100</text><text x="345.0" y="123.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#7c2d12" opacity="0.85">you write &quot;mutating&quot;</text><text x="345.0" y="138.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#7c2d12" opacity="0.85">code here</text><rect x="505" y="60" width="160" height="100" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="585.0" y="99.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">New state</text><text x="585.0" y="116.2" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#065f46" opacity="0.85">{ balance: 600,</text><text x="585.0" y="130.8" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#065f46" opacity="0.85">  loan: 0 }</text><path d="M185.0,110.0 L255.0,110.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a6)"/><rect x="178.4" y="101.5" width="83.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="220.0" y="113.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">Immer copies</text><path d="M435.0,110.0 L505.0,110.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="440.6" y="101.5" width="58.8" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="470.0" y="113.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">produces</text><text x="100" y="190" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="400" fill="#64748b" font-style="italic">original is never changed</text><text x="585" y="190" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="400" fill="#065f46" font-style="italic">a brand-new object</text></svg></div><figcaption>Immer: you change a draft; Immer records the changes and produces a new immutable state. The original is never touched.</figcaption></figure>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Classic: careful copying</span>
+<span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">state</span><span class="p">.</span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">address</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">state</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">address</span><span class="p">,</span><span class="w"> </span><span class="nx">city</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pune"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// RTK with Immer: just write it</span>
+<span class="nx">state</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">address</span><span class="p">.</span><span class="nx">city</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Pune"</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="box analogy">
+<p class="box-t">Think of tracing paper</p>
+<p>Immer puts tracing paper over your state. You draw your changes on the tracing paper (the draft), as messily as you like. Immer then prints a clean new page combining the original with your changes. The original page underneath is never touched.</p>
+</div>
+<div class="box warn">
+<p class="box-t">Immer only works inside RTK reducers</p>
+<p><code>state.balance += 100</code> is fine <strong>inside <code>createSlice</code> reducers</strong>. Anywhere else (components, <code>useState</code>, <code>useReducer</code>), mutating is still a bug.</p>
+</div>
+<h2 id="redux-toolkit--anatomy-of-createslice">Anatomy of createSlice</h2>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 280" width="680" height="280"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="20" width="290" height="240" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="160" y="42" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0f172a">You write: createSlice({ … })</text><rect x="35" y="58" width="250" height="40" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="160.0" y="82.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="400" fill="#0b4f66">name: &quot;cart&quot;</text><rect x="35" y="108" width="250" height="40" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="160.0" y="132.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="400" fill="#0b4f66">initialState: { cart: [] }</text><rect x="35" y="158" width="250" height="84" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="160.0" y="183.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="400" fill="#0b4f66">reducers: {</text><text x="160.0" y="199.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#0b4f66" opacity="0.85">  addItem(state, action) {…},</text><text x="160.0" y="213.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#0b4f66" opacity="0.85">  deleteItem(state, action) {…}</text><text x="160.0" y="227.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#0b4f66" opacity="0.85">}</text><rect x="395" y="40" width="270" height="90" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="530.0" y="75.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#065f46">slice.actions</text><text x="530.0" y="91.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#065f46" opacity="0.85">addItem(x) →</text><text x="530.0" y="105.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#065f46" opacity="0.85">{ type: &quot;cart/addItem&quot;, payload: x }</text><rect x="395" y="160" width="270" height="80" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="530.0" y="190.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#4c1d95">slice.reducer</text><text x="530.0" y="206.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.2" font-weight="400" fill="#4c1d95" opacity="0.85">one reducer function</text><text x="530.0" y="220.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.2" font-weight="400" fill="#4c1d95" opacity="0.85">→ add to configureStore</text><path d="M305.0,96.8 L395.0,85.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="317.6" y="82.4" width="64.9" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="350.0" y="94.4" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">generates</text><path d="M305.0,200.0 L395.0,200.0" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#a3)"/><rect x="317.6" y="191.5" width="64.9" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="350.0" y="203.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#7c3aed">generates</text></svg></div><figcaption>What goes into createSlice, and what comes out.</figcaption></figure>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createSlice</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">counterSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"counter"</span><span class="p">,</span><span class="w">                 </span><span class="c1">// used as the prefix of action types</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">increment</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">incrementBy</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">reset</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">};</span><span class="w">         </span><span class="c1">// you may also RETURN a whole new state</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="c1">// createSlice made these for you:</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">increment</span><span class="p">,</span><span class="w"> </span><span class="nx">incrementBy</span><span class="p">,</span><span class="w"> </span><span class="nx">reset</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">counterSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span><span class="w">   </span><span class="c1">// action creators</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">counterSlice</span><span class="p">.</span><span class="nx">reducer</span><span class="p">;</span><span class="w">                                     </span><span class="c1">// the reducer</span>
+
+<span class="nx">increment</span><span class="p">();</span><span class="w">        </span><span class="c1">// → { type: "counter/increment" }</span>
+<span class="nx">incrementBy</span><span class="p">(</span><span class="mf">5</span><span class="p">);</span><span class="w">     </span><span class="c1">// → { type: "counter/incrementBy", payload: 5 }</span>
+</code></pre></div>
+
+<p>Each function in <code>reducers</code> becomes:</p>
+<ol>
+<li>a <strong>case</strong> in the reducer, and</li>
+<li>an <strong>action creator</strong> with the type <code>"sliceName/functionName"</code>.</li>
+</ol>
+<p>The first argument you pass to the action creator becomes <code>action.payload</code>.</p>
+<h2 id="redux-toolkit--configurestore">configureStore</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// store.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">configureStore</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">counterReducer</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./features/counter/counterSlice"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">reducer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">counter</span><span class="o">:</span><span class="w"> </span><span class="nx">counterReducer</span><span class="p">,</span><span class="w">     </span><span class="c1">// state.counter</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">store</span><span class="p">;</span>
+</code></pre></div>
+
+<p><code>configureStore</code> combines your reducers, adds the thunk middleware (for async, next chapter), turns on Redux DevTools, and adds development checks that warn you about mistakes like accidental mutation.</p>
+<h2 id="redux-toolkit--a-first-complete-rtk-app-a-counter">A first complete RTK app: a counter</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// main.jsx</span>
+<span class="p">&lt;</span><span class="nt">Provider</span><span class="w"> </span><span class="na">store</span><span class="o">=</span><span class="p">{</span><span class="nx">store</span><span class="p">}&gt;&lt;</span><span class="nt">App</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Provider</span><span class="p">&gt;</span>
+
+<span class="c1">// Counter.jsx</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">,</span><span class="w"> </span><span class="nx">useSelector</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-redux"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">increment</span><span class="p">,</span><span class="w"> </span><span class="nx">incrementBy</span><span class="p">,</span><span class="w"> </span><span class="nx">reset</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./counterSlice"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">counter</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;{</span><span class="nx">value</span><span class="p">}&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">increment</span><span class="p">())}&gt;</span><span class="o">+</span><span class="mf">1</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">incrementBy</span><span class="p">(</span><span class="mf">5</span><span class="p">))}&gt;</span><span class="o">+</span><span class="mf">5</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">reset</span><span class="p">())}&gt;</span><span class="nx">Reset</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>That's every piece of RTK you need for most apps: <strong>slice → store → Provider → useSelector/useDispatch</strong>.</p>
+<h2 id="redux-toolkit--rebuilding-the-bank-with-rtk">Rebuilding the bank with RTK</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// features/accounts/accountSlice.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createSlice</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">initialState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">balance</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">loan</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">loanPurpose</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">isLoading</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">accountSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"account"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">deposit</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">isLoading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">withdraw</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">requestLoan</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="c1">// "prepare" lets an action creator take MORE than one argument</span>
+<span class="w">      </span><span class="nx">prepare</span><span class="p">(</span><span class="nx">amount</span><span class="p">,</span><span class="w"> </span><span class="nx">purpose</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="p">,</span><span class="w"> </span><span class="nx">purpose</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">reducer</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">loan</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">          </span><span class="c1">// return nothing = no change</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">loan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">amount</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">loanPurpose</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">purpose</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">amount</span><span class="p">;</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">payLoan</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">loan</span><span class="p">;</span><span class="w">           </span><span class="c1">// order matters: use loan before resetting it</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">loan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">loanPurpose</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">""</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">convertingCurrency</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">isLoading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">deposit</span><span class="p">,</span><span class="w"> </span><span class="nx">withdraw</span><span class="p">,</span><span class="w"> </span><span class="nx">requestLoan</span><span class="p">,</span><span class="w"> </span><span class="nx">payLoan</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">accountSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">accountSlice</span><span class="p">.</span><span class="nx">reducer</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// features/customers/customerSlice.js</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">customerSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"customer"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fullName</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">nationalID</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span><span class="w"> </span><span class="nx">createdAt</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">createCustomer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">prepare</span><span class="p">(</span><span class="nx">fullName</span><span class="p">,</span><span class="w"> </span><span class="nx">nationalID</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// side-effect-ish values (like dates) belong in prepare, not in the reducer</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fullName</span><span class="p">,</span><span class="w"> </span><span class="nx">nationalID</span><span class="p">,</span><span class="w"> </span><span class="nx">createdAt</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">()</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">reducer</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">fullName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">fullName</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">nationalID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">nationalID</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">createdAt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">createdAt</span><span class="p">;</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">updateName</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">fullName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createCustomer</span><span class="p">,</span><span class="w"> </span><span class="nx">updateName</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">customerSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">customerSlice</span><span class="p">.</span><span class="nx">reducer</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// store.js</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">reducer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">account</span><span class="o">:</span><span class="w"> </span><span class="nx">accountReducer</span><span class="p">,</span><span class="w"> </span><span class="nx">customer</span><span class="o">:</span><span class="w"> </span><span class="nx">customerReducer</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p><strong>The React components don't change at all.</strong> <code>dispatch(deposit(500))</code> and <code>useSelector(...)</code> work exactly as before. RTK only changes how you <em>write</em> the Redux side.</p>
+<div class="box key">
+<p class="box-t">Two ways to change state in RTK, pick ONE per case</p>
+<p>Either <strong>mutate the draft</strong> (<code>state.x = 1</code>, return nothing) <strong>or return a new state</strong> (<code>return { ...state, x: 1 }</code>). Never both in the same case.</p>
+</div>
+<h2 id="redux-toolkit--building-the-fast-react-pizza-cart-from-scratch">Building the Fast React Pizza cart from scratch</h2>
+<p>Let's build a real feature step by step: a pizza cart.</p>
+<h3 id="redux-toolkit--step-1-decide-the-shape-of-the-state">Step 1: decide the shape of the state</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// One cart item:</span>
+<span class="p">{</span><span class="w"> </span><span class="nx">pizzaId</span><span class="o">:</span><span class="w"> </span><span class="mf">12</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Mediterranean"</span><span class="p">,</span><span class="w"> </span><span class="nx">quantity</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">unitPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">16</span><span class="p">,</span><span class="w"> </span><span class="nx">totalPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">32</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// The cart slice:</span>
+<span class="p">{</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="cm">/* items */</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-2-write-the-slice">Step 2: write the slice</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// features/cart/cartSlice.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createSlice</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">initialState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">cartSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"cart"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">addItem</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="c1">// payload = new item object</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">);</span><span class="w">          </span><span class="c1">// push is fine — Immer!</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">deleteItem</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="c1">// payload = pizzaId</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">);</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">increaseItemQuantity</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="o">++</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">item</span><span class="p">.</span><span class="nx">totalPrice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">unitPrice</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">decreaseItemQuantity</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">item</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="o">--</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">item</span><span class="p">.</span><span class="nx">totalPrice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">unitPrice</span><span class="p">;</span>
+<span class="w">      </span><span class="c1">// reuse another reducer: remove the item when it reaches 0</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="nx">cartSlice</span><span class="p">.</span><span class="nx">caseReducers</span><span class="p">.</span><span class="nx">deleteItem</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">);</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">clearCart</span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">addItem</span><span class="p">,</span><span class="w"> </span><span class="nx">deleteItem</span><span class="p">,</span><span class="w"> </span><span class="nx">increaseItemQuantity</span><span class="p">,</span><span class="w"> </span><span class="nx">decreaseItemQuantity</span><span class="p">,</span><span class="w"> </span><span class="nx">clearCart</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cartSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">cartSlice</span><span class="p">.</span><span class="nx">reducer</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-3-write-selectors-next-to-the-slice">Step 3: write selectors next to the slice</h3>
+<p>Keep "how to read the cart" in the cart file, so components stay simple and you can change the state shape later in one place.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// still in cartSlice.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">getCart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">cart</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">getTotalCartQuantity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">quantity</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">getTotalCartPrice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">totalPrice</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+
+<span class="c1">// a selector "factory": takes an id, returns a selector</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">getCurrentQuantityById</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">quantity</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-4-register-it-in-the-store">Step 4: register it in the store</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">configureStore</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">userReducer</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./features/user/userSlice"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">cartReducer</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./features/cart/cartSlice"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">reducer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="nx">userReducer</span><span class="p">,</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="nx">cartReducer</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">store</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-5-add-to-cart-on-each-menu-item">Step 5: "Add to cart" on each menu item</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">MenuItem</span><span class="p">({</span><span class="w"> </span><span class="nx">pizza</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">unitPrice</span><span class="p">,</span><span class="w"> </span><span class="nx">ingredients</span><span class="p">,</span><span class="w"> </span><span class="nx">soldOut</span><span class="p">,</span><span class="w"> </span><span class="nx">imageUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pizza</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">currentQuantity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">(</span><span class="nx">getCurrentQuantityById</span><span class="p">(</span><span class="nx">id</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">isInCart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">currentQuantity</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleAddToCart</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">newItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pizzaId</span><span class="o">:</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">quantity</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">unitPrice</span><span class="p">,</span><span class="w"> </span><span class="nx">totalPrice</span><span class="o">:</span><span class="w"> </span><span class="nx">unitPrice</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">};</span>
+<span class="w">    </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">addItem</span><span class="p">(</span><span class="nx">newItem</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex gap-4 py-2"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">imageUrl</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="p">{</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`h-24 </span><span class="si">${</span><span class="nx">soldOut</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"opacity-70 grayscale"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex grow flex-col pt-0.5"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"font-medium"</span><span class="p">&gt;{</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm capitalize italic text-stone-500"</span><span class="p">&gt;{</span><span class="nx">ingredients</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s2">", "</span><span class="p">)}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-auto flex items-center justify-between"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="o">!</span><span class="nx">soldOut</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm"</span><span class="p">&gt;{</span><span class="nx">formatCurrency</span><span class="p">(</span><span class="nx">unitPrice</span><span class="p">)}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm uppercase"</span><span class="p">&gt;</span><span class="nx">Sold</span><span class="w"> </span><span class="nx">out</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+
+<span class="w">          </span><span class="p">{</span><span class="nx">isInCart</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-3 sm:gap-8"</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">UpdateItemQuantity</span><span class="w"> </span><span class="na">pizzaId</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">currentQuantity</span><span class="o">=</span><span class="p">{</span><span class="nx">currentQuantity</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">DeleteItem</span><span class="w"> </span><span class="na">pizzaId</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">)}</span>
+
+<span class="w">          </span><span class="p">{</span><span class="o">!</span><span class="nx">soldOut</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">isInCart</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"small"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleAddToCart</span><span class="p">}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-6-small-reusable-cart-controls">Step 6: small reusable cart controls</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">UpdateItemQuantity</span><span class="p">({</span><span class="w"> </span><span class="nx">pizzaId</span><span class="p">,</span><span class="w"> </span><span class="nx">currentQuantity</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center gap-2 md:gap-3"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"round"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">decreaseItemQuantity</span><span class="p">(</span><span class="nx">pizzaId</span><span class="p">))}&gt;</span><span class="o">-</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm font-medium"</span><span class="p">&gt;{</span><span class="nx">currentQuantity</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"round"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">increaseItemQuantity</span><span class="p">(</span><span class="nx">pizzaId</span><span class="p">))}&gt;</span><span class="o">+</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">DeleteItem</span><span class="p">({</span><span class="w"> </span><span class="nx">pizzaId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"small"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">deleteItem</span><span class="p">(</span><span class="nx">pizzaId</span><span class="p">))}&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="redux-toolkit--step-7-the-cart-overview-bar-and-the-cart-page">Step 7: the cart overview bar and the cart page</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">CartOverview</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">totalCartQuantity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">(</span><span class="nx">getTotalCartQuantity</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">totalCartPrice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">(</span><span class="nx">getTotalCartPrice</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">totalCartQuantity</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between bg-stone-800 px-4 py-4 uppercase text-stone-200"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"space-x-4 font-semibold text-stone-300"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">totalCartQuantity</span><span class="p">}</span><span class="w"> </span><span class="nx">pizzas</span><span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">formatCurrency</span><span class="p">(</span><span class="nx">totalCartPrice</span><span class="p">)}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/cart"</span><span class="p">&gt;</span><span class="nx">Open</span><span class="w"> </span><span class="nx">cart</span><span class="w"> </span><span class="o">&amp;</span><span class="nx">rarr</span><span class="p">;&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Cart</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">username</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">(</span><span class="nx">getCart</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cart</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">EmptyCart</span><span class="w"> </span><span class="p">/&gt;;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"px-4 py-3"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h2</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-7 text-xl font-semibold"</span><span class="p">&gt;</span><span class="nx">Your</span><span class="w"> </span><span class="nx">cart</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="nx">username</span><span class="p">}&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-3 divide-y divide-stone-200 border-b"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">cart</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CartItem</span><span class="w"> </span><span class="na">item</span><span class="o">=</span><span class="p">{</span><span class="nx">item</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-6 space-x-2"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/order/new"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"primary"</span><span class="p">&gt;</span><span class="nx">Order</span><span class="w"> </span><span class="nx">pizzas</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"secondary"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">clearCart</span><span class="p">())}&gt;</span><span class="nx">Clear</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Look at how each component reads <strong>only</strong> what it needs, and the cart rules live in <strong>one</strong> file. This is what makes Redux code easy to maintain in a team.</p>
+<h2 id="redux-toolkit--a-user-slice">A user slice</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">userSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">username</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">updateName</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="c1">// CreateUser.jsx</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">CreateUser</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">username</span><span class="p">,</span><span class="w"> </span><span class="nx">setUsername</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w">   </span><span class="c1">// local until submitted</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useNavigate</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">username</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">updateName</span><span class="p">(</span><span class="nx">username</span><span class="p">));</span>
+<span class="w">    </span><span class="nx">navigate</span><span class="p">(</span><span class="s2">"/menu"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// ...</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="redux-toolkit--using-the-store-outside-components">Using the store outside components</h2>
+<p>Hooks only work in components. In a React Router <strong>action</strong> or any plain JS file, import the store directly:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../store"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">clearCart</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../cart/cartSlice"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">createOrderAction</span><span class="p">({</span><span class="w"> </span><span class="nx">request</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// ...create the order...</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">newOrder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">createOrder</span><span class="p">(</span><span class="nx">order</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">store</span><span class="p">.</span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">clearCart</span><span class="p">());</span><span class="w">        </span><span class="c1">// ← dispatch directly on the store</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">redirect</span><span class="p">(</span><span class="sb">`/order/</span><span class="si">${</span><span class="nx">newOrder</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Use this sparingly. It skips some optimisations, but it's fine for cases like this.</p>
+<h2 id="redux-toolkit--common-rtk-mistakes">Common RTK mistakes</h2>
+<ol>
+<li><strong>Mutating and returning</strong> in the same reducer: <code>state.x = 1; return state;</code> → pick one.</li>
+<li>Forgetting to <strong>export the actions</strong> or <strong>add the reducer to the store</strong> → "Cannot read properties of undefined".</li>
+<li>Writing <code>state = []</code> to clear an array. Reassigning the draft doesn't work! Write <code>state.cart = []</code>, or <code>return initialState</code>.</li>
+<li>Putting <strong>non-serialisable</strong> values in state (functions, Promises, class instances, <code>Date</code> objects). Store dates as ISO strings.</li>
+<li>Doing <strong>side effects</strong> in reducers (fetch, <code>Math.random()</code>, <code>Date.now()</code>). Use <code>prepare</code> or a thunk.</li>
+<li>Selecting too much: <code>useSelector(state =&gt; state)</code> re-renders on every change.</li>
+</ol>
+<div class="box try">
+<p class="box-t">Try it yourself: an expense tracker with RTK</p>
+<p>Create an <code>expenses</code> slice with state <code>{ items: [], budget: 0 }</code> and reducers <code>addExpense</code> (with a <code>prepare</code> that adds <code>id</code> and <code>date</code>), <code>removeExpense</code>, <code>editExpense</code>, <code>setBudget</code>. Write selectors <code>getTotalSpent</code> and <code>getRemaining</code>. Build three components (Form, List, Summary) that use only <code>useSelector</code>/<code>useDispatch</code>, with no props between them. Open Redux DevTools and time-travel through your actions.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Why can you write <code>state.balance += 100</code> inside a createSlice reducer?</p><div class="opts">
+<button class="opt" type="button" data-i="0">RTK reducers are allowed to mutate state</button>
+<button class="opt" type="button" data-i="1">Immer turns your changes on a draft into a new immutable state</button>
+<button class="opt" type="button" data-i="2">Because balance is a number</button>
+</div><p class="exp" hidden>The original state is never mutated; Immer produces a new object.</p></div>
+<div class="q" data-correct="1"><p class="qt"><code>createSlice({ name: "cart", reducers: { addItem(...) {} } })</code> — what is the type of the action <code>addItem(x)</code> creates?</p><div class="opts">
+<button class="opt" type="button" data-i="0">"addItem"</button>
+<button class="opt" type="button" data-i="1">"cart/addItem"</button>
+<button class="opt" type="button" data-i="2">"ADD_ITEM"</button>
+</div><p class="exp" hidden>Action types are generated as <code>"sliceName/reducerName"</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">How do you make an action creator accept two arguments, like <code>requestLoan(amount, purpose)</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">You can't</button>
+<button class="opt" type="button" data-i="1">Use a <code>prepare</code> function that returns <code>{ payload: {...} }</code></button>
+<button class="opt" type="button" data-i="2">Pass an array</button>
+</div><p class="exp" hidden>prepare(amount, purpose) { return { payload: { amount, purpose } }; }</p></div>
+<div class="q" data-correct="1"><p class="qt">How do you clear the cart array correctly inside a reducer?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>state = []</code></button>
+<button class="opt" type="button" data-i="1"><code>state.cart = []</code></button>
+<button class="opt" type="button" data-i="2"><code>state.cart.length = 0; return state;</code></button>
+</div><p class="exp" hidden>Reassigning the <code>state</code> variable itself does nothing. Change a property on the draft, or return a new object.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>RTK = the official way to write Redux. Less code, same ideas.</li>
+<li><code>createSlice</code> → reducer + action creators (<code>"name/reducer"</code> types).</li>
+<li>Immer lets you "mutate" drafts safely, <strong>only</strong> inside slice reducers.</li>
+<li><code>configureStore</code> → combines reducers + thunks + DevTools.</li>
+<li>Keep selectors in the slice file; select the smallest piece of state.</li>
+<li>Mutate <strong>or</strong> return, never both. Use <code>prepare</code> for multiple args or generated values.</li>
+</ul>
+</div>

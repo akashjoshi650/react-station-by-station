@@ -1,0 +1,787 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How the biggest course project is planned and structured</li>
+<li>styled-components from zero: props, variations, the <code>as</code> prop, global styles and dark mode</li>
+<li>Supabase from zero: tables, relationships, security rules, CRUD, file uploads</li>
+<li>React Hook Form: inputs, validation and error messages with very little code</li>
+<li>Login, sign-up, logout and protected routes, end to end</li>
+</ul>
+</div>
+<p><strong>The Wild Oasis</strong> is an internal dashboard for a small hotel with wooden cabins. Hotel staff use it to manage cabins, bookings and guests, check guests in and out, and see sales statistics. It's the closest thing in the course to a real company app, so treat this chapter as a template for your own portfolio projects.</p>
+<h2 id="wild-oasis--the-plan">The plan</h2>
+<h3 id="wild-oasis--features">Features</h3>
+<table>
+<thead>
+<tr>
+<th>Feature area</th>
+<th>What staff can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication</td>
+<td>Log in; only logged-in staff see the app. Create new staff users. Update name, avatar and password</td>
+</tr>
+<tr>
+<td>Cabins</td>
+<td>See all cabins in a table; create, edit, duplicate and delete cabins, with an image upload</td>
+</tr>
+<tr>
+<td>Bookings</td>
+<td>See all bookings; filter by status, sort by date or amount, paginate</td>
+</tr>
+<tr>
+<td>Check in / out</td>
+<td>Confirm payment, add breakfast, check a guest in; check out on departure</td>
+</tr>
+<tr>
+<td>Guests</td>
+<td>Guest data like name, nationality and national ID</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>Stats for the last 7/30/90 days: sales chart, stay-length chart, today's arrivals and departures</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td>Breakfast price, min/max nights, max guests per booking</td>
+</tr>
+<tr>
+<td>App-wide</td>
+<td>Dark mode</td>
+</tr>
+</tbody>
+</table>
+<h3 id="wild-oasis--pages">Pages</h3>
+<p><code>/dashboard</code>, <code>/bookings</code>, <code>/bookings/:bookingId</code>, <code>/checkin/:bookingId</code>, <code>/cabins</code>, <code>/users</code>, <code>/settings</code>, <code>/account</code>, <code>/login</code>.</p>
+<h3 id="wild-oasis--stack">Stack</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Tool</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routing</td>
+<td>React Router</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td>styled-components</td>
+<td>here</td>
+</tr>
+<tr>
+<td>Server state</td>
+<td>React Query</td>
+<td>19</td>
+</tr>
+<tr>
+<td>UI state</td>
+<td>Context API (dark mode)</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td>Supabase</td>
+<td>here</td>
+</tr>
+<tr>
+<td>Forms</td>
+<td>React Hook Form</td>
+<td>here (and 24)</td>
+</tr>
+<tr>
+<td>Extras</td>
+<td>react-icons, react-hot-toast, Recharts, date-fns</td>
+<td>here</td>
+</tr>
+</tbody>
+</table>
+<h2 id="wild-oasis--styled-components">styled-components</h2>
+<h3 id="wild-oasis--the-idea">The idea</h3>
+<p>styled-components lets you write <strong>real CSS inside your JavaScript files</strong>, and turns it into a React component with its own unique class name.</p>
+<div class="box analogy">
+<p class="box-t">Think of tailor-made clothes</p>
+<p>A global CSS file is like one-size-fits-all clothing everyone shares: change it for one person and it changes for everyone. A styled component is <strong>tailor-made</strong> for one component. Its styles can never accidentally change another component.</p>
+</div>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>styled-components
+</code></pre></div>
+
+<h3 id="wild-oasis--your-first-styled-component">Your first styled component</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">styled</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"styled-components"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">H1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">h1</span><span class="sb">`</span>
+<span class="sb">  font-size: 30px;</span>
+<span class="sb">  font-weight: 600;</span>
+<span class="sb">  background-color: yellow;</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Button</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">button</span><span class="sb">`</span>
+<span class="sb">  font-size: 1.4rem;</span>
+<span class="sb">  padding: 1.2rem 1.6rem;</span>
+<span class="sb">  font-weight: 500;</span>
+<span class="sb">  border: none;</span>
+<span class="sb">  border-radius: 7px;</span>
+<span class="sb">  background-color: purple;</span>
+<span class="sb">  color: white;</span>
+<span class="sb">  cursor: pointer;</span>
+
+<span class="sb">  &amp;:hover {                      /* &amp; means "this element", like in Sass */</span>
+<span class="sb">    background-color: darkviolet;</span>
+<span class="sb">  }</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">H1</span><span class="p">&gt;</span><span class="nx">The</span><span class="w"> </span><span class="nx">Wild</span><span class="w"> </span><span class="nx">Oasis</span><span class="p">&lt;/</span><span class="nt">H1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">alert</span><span class="p">(</span><span class="s2">"Check in"</span><span class="p">)}&gt;</span><span class="nx">Check</span><span class="w"> </span><span class="ow">in</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>styled.h1</code> creates an <code>h1</code> element; <code>styled.button</code> a <code>button</code>. They accept all normal props (<code>onClick</code>, <code>type</code>, <code>disabled</code>…).</p>
+<div class="box tip">
+<p class="box-t">Install the VS Code extension</p>
+<p>"vscode-styled-components" adds syntax highlighting and autocomplete for the CSS inside the backticks.</p>
+</div>
+<h3 id="wild-oasis--global-styles-and-css-variables">Global styles and CSS variables</h3>
+<p>Some styles apply to the whole app: fonts, resets and your colour palette. Put them in a <code>GlobalStyles</code> component:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// styles/GlobalStyles.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createGlobalStyle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"styled-components"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">GlobalStyles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createGlobalStyle</span><span class="sb">`</span>
+<span class="sb">  :root {</span>
+<span class="sb">    --color-brand-600: #4f46e5;</span>
+<span class="sb">    --color-brand-700: #4338ca;</span>
+<span class="sb">    --color-grey-0: #fff;</span>
+<span class="sb">    --color-grey-50: #f9fafb;</span>
+<span class="sb">    --color-grey-700: #374151;</span>
+<span class="sb">    --border-radius-sm: 5px;</span>
+<span class="sb">    --shadow-md: 0px 0.6rem 2.4rem rgba(0, 0, 0, 0.06);</span>
+<span class="sb">  }</span>
+
+<span class="sb">  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }</span>
+
+<span class="sb">  body {</span>
+<span class="sb">    font-family: "Poppins", sans-serif;</span>
+<span class="sb">    color: var(--color-grey-700);</span>
+<span class="sb">    background-color: var(--color-grey-50);</span>
+<span class="sb">  }</span>
+<span class="sb">`</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">GlobalStyles</span><span class="p">;</span>
+
+<span class="c1">// App.jsx</span>
+<span class="p">&lt;&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">GlobalStyles</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">BrowserRouter</span><span class="p">&gt;...&lt;/</span><span class="nt">BrowserRouter</span><span class="p">&gt;</span>
+<span class="p">&lt;/&gt;</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--props-one-component-many-looks">Props: one component, many looks</h3>
+<p>Inside the backticks you can write a function that receives the component's <strong>props</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">styled</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">css</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"styled-components"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Heading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">h1</span><span class="sb">`</span>
+<span class="sb">  line-height: 1.4;</span>
+
+<span class="sb">  </span><span class="si">${</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="kr">as</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"h1"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    font-size: 3rem;</span>
+<span class="sb">    font-weight: 600;</span>
+<span class="sb">  `</span><span class="si">}</span>
+<span class="sb">  </span><span class="si">${</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="kr">as</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"h2"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    font-size: 2rem;</span>
+<span class="sb">    font-weight: 600;</span>
+<span class="sb">  `</span><span class="si">}</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nt">Heading</span><span class="w"> </span><span class="na">as</span><span class="o">=</span><span class="s">"h1"</span><span class="p">&gt;</span><span class="nx">The</span><span class="w"> </span><span class="nx">Wild</span><span class="w"> </span><span class="nx">Oasis</span><span class="p">&lt;/</span><span class="nt">Heading</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Heading</span><span class="w"> </span><span class="na">as</span><span class="o">=</span><span class="s">"h2"</span><span class="p">&gt;</span><span class="nx">Check</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nx">and</span><span class="w"> </span><span class="nx">out</span><span class="p">&lt;/</span><span class="nt">Heading</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>The special <strong><code>as</code></strong> prop changes the HTML element that's rendered: <code>&lt;Heading as="h2"&gt;</code> renders a real <code>&lt;h2&gt;</code>, which is good for accessibility and SEO.</p>
+<h3 id="wild-oasis--variations-with-objects-the-button">Variations with objects (the Button)</h3>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">sizes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">small</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    font-size: 1.2rem;</span>
+<span class="sb">    padding: 0.4rem 0.8rem;</span>
+<span class="sb">    text-transform: uppercase;</span>
+<span class="sb">    font-weight: 600;</span>
+<span class="sb">    text-align: center;</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">medium</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    font-size: 1.4rem;</span>
+<span class="sb">    padding: 1.2rem 1.6rem;</span>
+<span class="sb">    font-weight: 500;</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">large</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    font-size: 1.6rem;</span>
+<span class="sb">    padding: 1.2rem 2.4rem;</span>
+<span class="sb">    font-weight: 500;</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">variations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">primary</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    color: var(--color-brand-50);</span>
+<span class="sb">    background-color: var(--color-brand-600);</span>
+<span class="sb">    &amp;:hover { background-color: var(--color-brand-700); }</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">secondary</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    color: var(--color-grey-600);</span>
+<span class="sb">    background: var(--color-grey-0);</span>
+<span class="sb">    border: 1px solid var(--color-grey-200);</span>
+<span class="sb">    &amp;:hover { background-color: var(--color-grey-50); }</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">danger</span><span class="o">:</span><span class="w"> </span><span class="nx">css</span><span class="sb">`</span>
+<span class="sb">    color: var(--color-red-100);</span>
+<span class="sb">    background-color: var(--color-red-700);</span>
+<span class="sb">    &amp;:hover { background-color: var(--color-red-800); }</span>
+<span class="sb">  `</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Button</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">button</span><span class="sb">`</span>
+<span class="sb">  border: none;</span>
+<span class="sb">  border-radius: var(--border-radius-sm);</span>
+<span class="sb">  box-shadow: var(--shadow-sm);</span>
+
+<span class="sb">  </span><span class="si">${</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sizes</span><span class="p">[</span><span class="nx">props</span><span class="p">.</span><span class="nx">$size</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"medium"</span><span class="p">]</span><span class="si">}</span>
+<span class="sb">  </span><span class="si">${</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">variations</span><span class="p">[</span><span class="nx">props</span><span class="p">.</span><span class="nx">$variation</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"primary"</span><span class="p">]</span><span class="si">}</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="err">$</span><span class="na">variation</span><span class="o">=</span><span class="s">"danger"</span><span class="w"> </span><span class="err">$</span><span class="na">size</span><span class="o">=</span><span class="s">"small"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDelete</span><span class="p">}&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">Why the `$` in `$variation`?</p>
+<p>Props starting with <code>$</code> are <strong>transient props</strong>: styled-components uses them for styling and does <strong>not</strong> pass them on to the real HTML element. Without the <code>$</code>, React warns "unknown prop <code>variation</code> on button". The course videos use <code>variation</code>; <code>$variation</code> is the modern, warning-free version. (Older code also used <code>Button.defaultProps</code>, which React 19 no longer supports on function components, so default inside the CSS like above.)</p>
+</div>
+<h3 id="wild-oasis--styling-other-components-and-layout">Styling other components and layout</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// Style a React Router NavLink — styled() wraps ANY component that accepts className</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">StyledNavLink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">(</span><span class="nx">NavLink</span><span class="p">)</span><span class="sb">`</span>
+<span class="sb">  display: flex;</span>
+<span class="sb">  align-items: center;</span>
+<span class="sb">  gap: 1.2rem;</span>
+<span class="sb">  padding: 1.2rem 2.4rem;</span>
+<span class="sb">  color: var(--color-grey-600);</span>
+
+<span class="sb">  &amp;:hover, &amp;.active {          /* NavLink adds the "active" class */</span>
+<span class="sb">    color: var(--color-grey-800);</span>
+<span class="sb">    background-color: var(--color-grey-50);</span>
+<span class="sb">  }</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="c1">// A page layout with CSS grid</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">StyledAppLayout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">div</span><span class="sb">`</span>
+<span class="sb">  display: grid;</span>
+<span class="sb">  grid-template-columns: 26rem 1fr;</span>
+<span class="sb">  grid-template-rows: auto 1fr;</span>
+<span class="sb">  height: 100vh;</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Main</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">styled</span><span class="p">.</span><span class="nx">main</span><span class="sb">`</span>
+<span class="sb">  background-color: var(--color-grey-50);</span>
+<span class="sb">  padding: 4rem 4.8rem 6.4rem;</span>
+<span class="sb">  overflow: scroll;</span>
+<span class="sb">`</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">AppLayout</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">StyledAppLayout</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Header</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Sidebar</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Main</span><span class="p">&gt;&lt;</span><span class="nt">Outlet</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Main</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">StyledAppLayout</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--dark-mode-with-context-css-variables">Dark mode with Context + CSS variables</h3>
+<p>Dark mode is just <strong>a second set of values for the same CSS variables</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// GlobalStyles.js</span>
+<span class="o">:</span><span class="nx">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="o">&amp;</span><span class="p">.</span><span class="nx">light</span><span class="o">-</span><span class="nx">mode</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">--</span><span class="nx">color</span><span class="o">-</span><span class="nx">grey</span><span class="o">-</span><span class="mf">0</span><span class="o">:</span><span class="w"> </span><span class="n">#fff</span><span class="p">;</span><span class="w">    </span><span class="o">--</span><span class="nx">color</span><span class="o">-</span><span class="nx">grey</span><span class="o">-</span><span class="mf">900</span><span class="o">:</span><span class="w"> </span><span class="err">#</span><span class="mf">111827</span><span class="p">;</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">&amp;</span><span class="p">.</span><span class="nx">dark</span><span class="o">-</span><span class="nx">mode</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="o">--</span><span class="nx">color</span><span class="o">-</span><span class="nx">grey</span><span class="o">-</span><span class="mf">0</span><span class="o">:</span><span class="w"> </span><span class="err">#</span><span class="mf">18212</span><span class="nx">f</span><span class="p">;</span><span class="w"> </span><span class="o">--</span><span class="nx">color</span><span class="o">-</span><span class="nx">grey</span><span class="o">-</span><span class="mf">900</span><span class="o">:</span><span class="w"> </span><span class="n">#f3f4f6</span><span class="p">;</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// context/DarkModeContext.jsx</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">DarkModeContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">();</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">DarkModeProvider</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isDarkMode</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsDarkMode</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useLocalStorageState</span><span class="p">(</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">matchMedia</span><span class="p">(</span><span class="s2">"(prefers-color-scheme: dark)"</span><span class="p">).</span><span class="nx">matches</span><span class="p">,</span><span class="w">   </span><span class="c1">// start with the system setting</span>
+<span class="w">    </span><span class="s2">"isDarkMode"</span>
+<span class="w">  </span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">documentElement</span><span class="p">.</span><span class="nx">classList</span><span class="p">.</span><span class="nx">toggle</span><span class="p">(</span><span class="s2">"dark-mode"</span><span class="p">,</span><span class="w"> </span><span class="nx">isDarkMode</span><span class="p">);</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">documentElement</span><span class="p">.</span><span class="nx">classList</span><span class="p">.</span><span class="nx">toggle</span><span class="p">(</span><span class="s2">"light-mode"</span><span class="p">,</span><span class="w"> </span><span class="o">!</span><span class="nx">isDarkMode</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">isDarkMode</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">toggleDarkMode</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setIsDarkMode</span><span class="p">((</span><span class="nx">isDark</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">isDark</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">DarkModeContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">isDarkMode</span><span class="p">,</span><span class="w"> </span><span class="nx">toggleDarkMode</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">DarkModeContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">useDarkMode</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">DarkModeContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">context</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">undefined</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"DarkModeContext was used outside of DarkModeProvider"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">context</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// A toggle button anywhere</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">DarkModeToggle</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isDarkMode</span><span class="p">,</span><span class="w"> </span><span class="nx">toggleDarkMode</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDarkMode</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ButtonIcon</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">toggleDarkMode</span><span class="p">}&gt;{</span><span class="nx">isDarkMode</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">HiOutlineSun</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">HiOutlineMoon</span><span class="w"> </span><span class="p">/&gt;}&lt;/</span><span class="nt">ButtonIcon</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Every component that uses the variables updates automatically. No component needs to know about dark mode.</p>
+<h2 id="wild-oasis--supabase-a-backend-without-writing-a-backend">Supabase: a backend without writing a backend</h2>
+<h3 id="wild-oasis--what-is-supabase">What is Supabase?</h3>
+<p>A real app needs a <strong>backend</strong>: a database to store data, an API to read and change it, a login system, and file storage. Building that yourself takes weeks. <strong>Supabase</strong> gives you all of it, ready to use, with a free tier.</p>
+<div class="box analogy">
+<p class="box-t">Think of renting a fully equipped kitchen</p>
+<p>Building your own backend is like building a restaurant kitchen from bare walls. Supabase is a kitchen you rent with the stoves, fridges and gas already installed. You just cook (write your React app).</p>
+</div>
+<p>What you get:</p>
+<ul>
+<li>A <strong>Postgres database</strong> (a real SQL database) with a spreadsheet-like editor.</li>
+<li>An <strong>automatic API</strong>: every table can be queried from JavaScript straight away.</li>
+<li><strong>Authentication</strong>: sign-up, login, sessions.</li>
+<li><strong>Storage</strong>: upload images and files.</li>
+<li><strong>Row Level Security (RLS)</strong>: rules that decide who may read or change each row.</li>
+</ul>
+<h3 id="wild-oasis--tables-and-how-they-connect">Tables and how they connect</h3>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Important columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cabins</code></td>
+<td>id, name, maxCapacity, regularPrice, discount, description, image</td>
+</tr>
+<tr>
+<td><code>guests</code></td>
+<td>id, fullName, email, nationalID, nationality, countryFlag</td>
+</tr>
+<tr>
+<td><code>bookings</code></td>
+<td>id, startDate, endDate, numNights, numGuests, cabinPrice, extrasPrice, totalPrice, status, hasBreakfast, isPaid, observations, <strong>cabinId</strong>, <strong>guestId</strong></td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>minBookingLength, maxBookingLength, maxGuestsPerBooking, breakfastPrice</td>
+</tr>
+</tbody>
+</table>
+<p><code>cabinId</code> and <code>guestId</code> are <strong>foreign keys</strong>: they point to a row in another table. One booking belongs to one cabin and one guest. This lets you fetch a booking <strong>together with</strong> its cabin and guest in one query.</p>
+<h3 id="wild-oasis--connecting-from-react">Connecting from React</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@supabase/supabase-js
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// services/supabase.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createClient</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@supabase/supabase-js"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">supabaseUrl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_SUPABASE_URL</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">supabaseKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_SUPABASE_KEY</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createClient</span><span class="p">(</span><span class="nx">supabaseUrl</span><span class="p">,</span><span class="w"> </span><span class="nx">supabaseKey</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">supabase</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1"># .env.local   (add .env.local to .gitignore!)</span>
+<span class="nv">VITE_SUPABASE_URL</span><span class="o">=</span>https://your-project.supabase.co
+<span class="nv">VITE_SUPABASE_KEY</span><span class="o">=</span>your-anon-public-key
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">Security: the two rules you must never break</p>
+<ol>
+<li>The <strong>anon (public) key</strong> is safe in the browser <strong>only if Row Level Security is ON</strong> with sensible policies. Without RLS, anyone with your key can read and delete everything.</li>
+<li><strong>Never</strong> put the <code>service_role</code> key in front-end code. It bypasses all security. Anything with the <code>VITE_</code> prefix ends up in the browser and is visible to anyone.</li>
+</ol>
+</div>
+<h3 id="wild-oasis--crud-create-read-update-delete">CRUD: Create, Read, Update, Delete</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// services/apiCabins.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">supabase</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">supabaseUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./supabase"</span><span class="p">;</span>
+
+<span class="c1">// READ</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabins"</span><span class="p">).</span><span class="nx">select</span><span class="p">(</span><span class="s2">"*"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">error</span><span class="p">);</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Cabins could not be loaded"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// DELETE</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabins"</span><span class="p">).</span><span class="ow">delete</span><span class="p">().</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Cabin could not be deleted"</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// CREATE or UPDATE (with an image upload)</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">createEditCabin</span><span class="p">(</span><span class="nx">newCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hasImagePath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">newCabin</span><span class="p">.</span><span class="nx">image</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">newCabin</span><span class="p">.</span><span class="nx">image</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="nx">supabaseUrl</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">imageName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="si">}</span><span class="sb">-</span><span class="si">${</span><span class="nx">newCabin</span><span class="p">.</span><span class="nx">image</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb">`</span><span class="p">.</span><span class="nx">replaceAll</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span><span class="w"> </span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">imagePath</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">hasImagePath</span>
+<span class="w">    </span><span class="o">?</span><span class="w"> </span><span class="nx">newCabin</span><span class="p">.</span><span class="nx">image</span>
+<span class="w">    </span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">supabaseUrl</span><span class="si">}</span><span class="sb">/storage/v1/object/public/cabin-images/</span><span class="si">${</span><span class="nx">imageName</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+
+<span class="w">  </span><span class="c1">// 1. create or update the row</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabins"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">insert</span><span class="p">([{</span><span class="w"> </span><span class="p">...</span><span class="nx">newCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">image</span><span class="o">:</span><span class="w"> </span><span class="nx">imagePath</span><span class="w"> </span><span class="p">}]);</span><span class="w">        </span><span class="c1">// create</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">update</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">newCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">image</span><span class="o">:</span><span class="w"> </span><span class="nx">imagePath</span><span class="w"> </span><span class="p">}).</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span><span class="w">   </span><span class="c1">// update</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">select</span><span class="p">().</span><span class="nx">single</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Cabin could not be saved"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 2. upload the image (only if it's a new file)</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">hasImagePath</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="nx">storageError</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">storage</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabin-images"</span><span class="p">).</span><span class="nx">upload</span><span class="p">(</span><span class="nx">imageName</span><span class="p">,</span><span class="w"> </span><span class="nx">newCabin</span><span class="p">.</span><span class="nx">image</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// 3. if the upload failed, remove the cabin we just created</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">storageError</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabins"</span><span class="p">).</span><span class="ow">delete</span><span class="p">().</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Cabin image could not be uploaded, so the cabin was not created"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--queries-with-joins-filters-sorting-and-pagination">Queries with joins, filters, sorting and pagination</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getBookings</span><span class="p">({</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">supabase</span>
+<span class="w">    </span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"bookings"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">select</span><span class="p">(</span><span class="s2">"id, startDate, endDate, numNights, numGuests, status, totalPrice, cabins(name), guests(fullName, email)"</span><span class="p">,</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">count</span><span class="o">:</span><span class="w"> </span><span class="s2">"exact"</span><span class="w"> </span><span class="p">});</span><span class="w">                        </span><span class="c1">// also return how many rows match</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="p">)</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">[</span><span class="nx">filter</span><span class="p">.</span><span class="nx">method</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"eq"</span><span class="p">](</span><span class="nx">filter</span><span class="p">.</span><span class="nx">field</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span><span class="w">   </span><span class="c1">// e.g. .eq("status", "unconfirmed")</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">sortBy</span><span class="p">)</span><span class="w"> </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">order</span><span class="p">(</span><span class="nx">sortBy</span><span class="p">.</span><span class="nx">field</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ascending</span><span class="o">:</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">.</span><span class="nx">direction</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"asc"</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">page</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">page</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">PAGE_SIZE</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">PAGE_SIZE</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">query</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">query</span><span class="p">.</span><span class="nx">range</span><span class="p">(</span><span class="kr">from</span><span class="p">,</span><span class="w"> </span><span class="nx">to</span><span class="p">);</span><span class="w">                 </span><span class="c1">// only rows 0–9, 10–19, …</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">query</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Bookings could not be loaded"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>cabins(name)</code> inside <code>select</code> is a <strong>join</strong>: Supabase follows the <code>cabinId</code> foreign key and adds the cabin's name to each booking. One request instead of two.</p>
+<h2 id="wild-oasis--forms-with-react-hook-form">Forms with React Hook Form</h2>
+<p>Building forms with one <code>useState</code> per field gets long fast. <strong>React Hook Form</strong> handles values, validation, errors and submission for you.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>react-hook-form
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useForm</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">CreateCabinForm</span><span class="p">({</span><span class="w"> </span><span class="nx">cabinToEdit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nx">onCloseModal</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">editId</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">editValues</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cabinToEdit</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">isEditSession</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Boolean</span><span class="p">(</span><span class="nx">editId</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">register</span><span class="p">,</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="p">,</span><span class="w"> </span><span class="nx">reset</span><span class="p">,</span><span class="w"> </span><span class="nx">getValues</span><span class="p">,</span><span class="w"> </span><span class="nx">formState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">defaultValues</span><span class="o">:</span><span class="w"> </span><span class="nx">isEditSession</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">editValues</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">errors</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">formState</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">onSubmit</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">image</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">image</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">image</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">image</span><span class="p">[</span><span class="mf">0</span><span class="p">];</span>
+<span class="w">    </span><span class="c1">// ...call the create or edit mutation (React Query, next chapter)</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">onError</span><span class="p">(</span><span class="nx">errors</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">errors</span><span class="p">);</span><span class="w">        </span><span class="c1">// e.g. log which fields failed</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">onSubmit</span><span class="p">,</span><span class="w"> </span><span class="nx">onError</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRow</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Cabin name"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="o">?</span><span class="p">.</span><span class="nx">name</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"name"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">name</span><span class="err">",</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">This</span><span class="w"> </span><span class="na">field</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="err">)</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRow</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Maximum capacity"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="o">?</span><span class="p">.</span><span class="nx">maxCapacity</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Input</span>
+<span class="w">          </span><span class="na">type</span><span class="o">=</span><span class="s">"number"</span>
+<span class="w">          </span><span class="na">id</span><span class="o">=</span><span class="s">"maxCapacity"</span>
+<span class="w">          </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">maxCapacity</span><span class="err">",</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">This</span><span class="w"> </span><span class="na">field</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">",</span>
+<span class="w">            </span><span class="na">min</span><span class="err">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">value</span><span class="err">:</span><span class="w"> </span><span class="na">1</span><span class="err">,</span><span class="w"> </span><span class="na">message</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">Capacity</span><span class="w"> </span><span class="na">should</span><span class="w"> </span><span class="na">be</span><span class="w"> </span><span class="na">at</span><span class="w"> </span><span class="na">least</span><span class="w"> </span><span class="na">1</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="err">,</span>
+<span class="w">          </span><span class="p">}</span><span class="err">)</span><span class="p">}</span>
+<span class="w">        </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRow</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Discount"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="o">?</span><span class="p">.</span><span class="nx">discount</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Input</span>
+<span class="w">          </span><span class="na">type</span><span class="o">=</span><span class="s">"number"</span>
+<span class="w">          </span><span class="na">id</span><span class="o">=</span><span class="s">"discount"</span>
+<span class="w">          </span><span class="na">defaultValue</span><span class="o">=</span><span class="p">{</span><span class="mf">0</span><span class="p">}</span>
+<span class="w">          </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">discount</span><span class="err">",</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">This</span><span class="w"> </span><span class="na">field</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">",</span>
+<span class="w">            </span><span class="na">validate</span><span class="err">:</span><span class="w"> </span><span class="err">(</span><span class="na">value</span><span class="err">)</span><span class="w"> </span><span class="err">=</span><span class="p">&gt;</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">getValues</span><span class="p">().</span><span class="nx">regularPrice</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Discount should be less than the regular price"</span><span class="p">,</span>
+<span class="w">          </span><span class="p">})}</span>
+<span class="w">        </span><span class="o">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRow</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Cabin photo"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">FileInput</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"image"</span><span class="w"> </span><span class="na">accept</span><span class="o">=</span><span class="s">"image/*"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">image</span><span class="err">",</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="na">isEditSession</span><span class="w"> </span><span class="err">?</span><span class="w"> </span><span class="na">false</span><span class="w"> </span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">This</span><span class="w"> </span><span class="na">field</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="err">)</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="err">$</span><span class="na">variation</span><span class="o">=</span><span class="s">"secondary"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"reset"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onCloseModal</span><span class="o">?</span><span class="p">.()}&gt;</span><span class="nx">Cancel</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="p">&gt;{</span><span class="nx">isEditSession</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Edit cabin"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Create new cabin"</span><span class="p">}&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRow</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>What's happening:</p>
+<ul>
+<li><strong><code>register("name", rules)</code></strong> connects an input to the form and returns the props it needs (<code>name</code>, <code>onChange</code>, <code>onBlur</code>, <code>ref</code>). That's why we spread it: <code>{...register("name")}</code>.</li>
+<li><strong><code>handleSubmit(onSubmit)</code></strong> validates first, and only calls <code>onSubmit(data)</code> if everything is valid.</li>
+<li><strong><code>formState.errors</code></strong> holds the error message for each invalid field.</li>
+<li><strong><code>getValues()</code></strong> reads other fields, useful for rules like "discount &lt; price".</li>
+<li><strong><code>reset()</code></strong> clears the form after a successful save.</li>
+</ul>
+<p>A small reusable <code>FormRow</code> keeps every field consistent:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">FormRow</span><span class="p">({</span><span class="w"> </span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">StyledFormRow</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">label</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="p">{</span><span class="nx">children</span><span class="p">.</span><span class="nx">props</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">label</span><span class="p">}&lt;/</span><span class="nt">Label</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">children</span><span class="p">}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Error</span><span class="p">&gt;{</span><span class="nx">error</span><span class="p">}&lt;/</span><span class="nt">Error</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">StyledFormRow</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">Why is React Hook Form fast?</p>
+<p>It uses <strong>uncontrolled inputs</strong> (the DOM remembers the value; React Hook Form reads it through refs). Typing doesn't re-render your whole form on every key press. Chapter 24 adds Zod schemas for even cleaner validation.</p>
+</div>
+<h2 id="wild-oasis--authentication">Authentication</h2>
+<h3 id="wild-oasis--how-login-works-end-to-end">How login works, end to end</h3>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 260" width="680" height="260"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="20" width="140" height="62" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="85.0" y="48.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0b4f66">&lt;LoginForm /&gt;</text><text x="85.0" y="64.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#0b4f66" opacity="0.85">email + password</text><rect x="185" y="20" width="140" height="62" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="255.0" y="48.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#7c2d12">useLogin()</text><text x="255.0" y="64.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#7c2d12" opacity="0.85">useMutation</text><rect x="355" y="20" width="150" height="62" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="430.0" y="48.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Supabase Auth</text><text x="430.0" y="64.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#334155" opacity="0.85">signInWithPassword</text><rect x="535" y="20" width="130" height="62" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="600.0" y="48.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Session saved</text><text x="600.0" y="64.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#065f46" opacity="0.85">in localStorage</text><path d="M155.0,51.0 L185.0,51.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M325.0,51.0 L355.0,51.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M505.0,51.0 L535.0,51.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="455" y="150" width="210" height="62" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="560.0" y="171.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#7c2d12">onSuccess:</text><text x="560.0" y="186.8" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#7c2d12" opacity="0.85">setQueryData([&#x27;user&#x27;], user)</text><text x="560.0" y="200.2" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#7c2d12" opacity="0.85">navigate(&#x27;/dashboard&#x27;)</text><path d="M600.0,82.0 L602.0,150.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="200" y="150" width="190" height="62" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="295.0" y="178.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">&lt;ProtectedRoute&gt;</text><text x="295.0" y="194.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#ffffff" opacity="0.85">useUser() → isAuthenticated?</text><path d="M455.0,181.0 L390.0,181.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="15" y="135" width="140" height="40" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="85.0" y="158.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">YES → render app</text><rect x="15" y="195" width="140" height="40" rx="8" fill="#fef2f2" stroke="#ef4444" stroke-width="1.6"/><text x="85.0" y="218.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#7f1d1d">NO → /login</text><path d="M200.0,168.6 L155.0,155.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><path d="M200.0,196.5 L155.0,215.0" fill="none" stroke="#ef4444" stroke-width="1.6" marker-end="url(#a5)"/></svg></div><figcaption>Login with Supabase, React Query and a protected route.</figcaption></figure>
+
+<ol>
+<li>The user submits email and password.</li>
+<li>Supabase checks them and returns a <strong>session</strong> (a token proving who you are). Supabase saves it in localStorage.</li>
+<li>We put the user in the React Query cache under the key <code>["user"]</code>.</li>
+<li>Every protected page asks: "is there an authenticated user?" If not, it redirects to <code>/login</code>.</li>
+</ol>
+<h3 id="wild-oasis--the-api-functions">The API functions</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// services/apiAuth.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">signup</span><span class="p">({</span><span class="w"> </span><span class="nx">fullName</span><span class="p">,</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">signUp</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">email</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">password</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">options</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fullName</span><span class="p">,</span><span class="w"> </span><span class="nx">avatar</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span><span class="w">     </span><span class="c1">// extra user info</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">login</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">signInWithPassword</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getCurrentUser</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">getSession</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">session</span><span class="p">.</span><span class="nx">session</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w">                 </span><span class="c1">// nobody logged in</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">getUser</span><span class="p">();</span><span class="w">   </span><span class="c1">// re-check with the server</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="o">?</span><span class="p">.</span><span class="nx">user</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">logout</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">signOut</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">updateCurrentUser</span><span class="p">({</span><span class="w"> </span><span class="nx">password</span><span class="p">,</span><span class="w"> </span><span class="nx">fullName</span><span class="p">,</span><span class="w"> </span><span class="nx">avatar</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// 1. update the password OR the name</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">updateData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fullName</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">updateUser</span><span class="p">(</span><span class="nx">updateData</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">avatar</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+
+<span class="w">  </span><span class="c1">// 2. upload the avatar image, then 3. save its URL on the user</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">fileName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`avatar-</span><span class="si">${</span><span class="nx">data</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">-</span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="nx">storageError</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">storage</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"avatars"</span><span class="p">).</span><span class="nx">upload</span><span class="p">(</span><span class="nx">fileName</span><span class="p">,</span><span class="w"> </span><span class="nx">avatar</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">storageError</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">storageError</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">updatedUser</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="nx">error2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">updateUser</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">avatar</span><span class="o">:</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">supabaseUrl</span><span class="si">}</span><span class="sb">/storage/v1/object/public/avatars/</span><span class="si">${</span><span class="nx">fileName</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error2</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">error2</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">updatedUser</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--custom-hooks-around-them-with-react-query">Custom hooks around them (with React Query)</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// features/authentication/useLogin.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useLogin</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useNavigate</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mutate</span><span class="o">:</span><span class="w"> </span><span class="nx">login</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">loginApi</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">user</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">setQueryData</span><span class="p">([</span><span class="s2">"user"</span><span class="p">],</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">user</span><span class="p">);</span><span class="w">   </span><span class="c1">// put the user in the cache right away</span>
+<span class="w">      </span><span class="nx">navigate</span><span class="p">(</span><span class="s2">"/dashboard"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">replace</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">onError</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s2">"Provided email or password are incorrect"</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">login</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// features/authentication/useUser.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useUser</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"user"</span><span class="p">],</span><span class="w"> </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="nx">getCurrentUser</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">isAuthenticated</span><span class="o">:</span><span class="w"> </span><span class="nx">user</span><span class="o">?</span><span class="p">.</span><span class="nx">role</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"authenticated"</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// features/authentication/useLogout.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useLogout</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useNavigate</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mutate</span><span class="o">:</span><span class="w"> </span><span class="nx">logout</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="nx">logoutApi</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">removeQueries</span><span class="p">();</span><span class="w">                  </span><span class="c1">// forget ALL cached data from this user</span>
+<span class="w">      </span><span class="nx">navigate</span><span class="p">(</span><span class="s2">"/login"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">replace</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">logout</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--the-login-form">The login form</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">LoginForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">setEmail</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">password</span><span class="p">,</span><span class="w"> </span><span class="nx">setPassword</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">login</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useLogin</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">email</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">password</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">login</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onSettled</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setEmail</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w"> </span><span class="nx">setPassword</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRowVertical</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Email address"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="na">autoComplete</span><span class="o">=</span><span class="s">"username"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">email</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setEmail</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRowVertical</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">FormRowVertical</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Password"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"password"</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"password"</span><span class="w"> </span><span class="na">autoComplete</span><span class="o">=</span><span class="s">"current-password"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">password</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setPassword</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">FormRowVertical</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="err">$</span><span class="na">size</span><span class="o">=</span><span class="s">"large"</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isPending</span><span class="p">}&gt;{</span><span class="nx">isPending</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">SpinnerMini</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Log in"</span><span class="p">}&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="wild-oasis--protecting-routes">Protecting routes</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">ProtectedRoute</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">navigate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useNavigate</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">isAuthenticated</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useUser</span><span class="p">();</span>
+
+<span class="w">  </span><span class="c1">// 1. if there's no authenticated user, go to /login</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">isAuthenticated</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">isPending</span><span class="p">)</span><span class="w"> </span><span class="nx">navigate</span><span class="p">(</span><span class="s2">"/login"</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">isAuthenticated</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">navigate</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="c1">// 2. while checking, show a spinner</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isPending</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">FullPage</span><span class="p">&gt;&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">FullPage</span><span class="p">&gt;;</span>
+
+<span class="w">  </span><span class="c1">// 3. if there IS a user, render the app</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isAuthenticated</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">children</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// App.jsx — wrap the whole app layout</span>
+<span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">ProtectedRoute</span><span class="p">&gt;&lt;</span><span class="nt">AppLayout</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">ProtectedRoute</span><span class="p">&gt;}&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">index</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Navigate</span><span class="w"> </span><span class="na">replace</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"dashboard"</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">path</span><span class="o">=</span><span class="s">"dashboard"</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Dashboard</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="cm">/* ... */</span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">Route</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">path</span><span class="o">=</span><span class="s">"login"</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Login</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">Front-end protection is only for user experience</p>
+<p>A <code>ProtectedRoute</code> stops honest users from seeing pages they can't use. It does <strong>not</strong> protect data: anyone can open DevTools and call your API. Real protection is <strong>on the server</strong>: Supabase RLS policies like "only authenticated users can read bookings".</p>
+</div>
+<h2 id="wild-oasis--dashboard-features-worth-copying-into-your-portfolio">Dashboard features worth copying into your portfolio</h2>
+<ul>
+<li><strong>URL-based filters and sorting</strong>: <code>?status=checked-in&amp;sortBy=startDate-desc</code>, so views can be shared and bookmarked (chapter 19 shows the code).</li>
+<li><strong>Server-side pagination</strong> with <code>.range()</code> and the page number in the URL.</li>
+<li><strong>Charts</strong> with Recharts: an area chart of daily sales, a pie chart of stay lengths.</li>
+<li><strong>Dates</strong> with date-fns: <code>format(new Date(startDate), "MMM dd yyyy")</code>, <code>formatDistance</code>, <code>subDays</code>, <code>isToday</code>.</li>
+<li><strong>Toasts</strong> with react-hot-toast: <code>toast.success("Cabin created")</code>, <code>toast.error(err.message)</code>.</li>
+<li><strong>Icons</strong> with react-icons: <code>import { HiOutlineHome } from "react-icons/hi2";</code>.</li>
+<li><strong>Deploy</strong> to Netlify or Vercel, and add a redirect rule so every URL serves <code>index.html</code> (chapter 28).</li>
+</ul>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Create a free Supabase project with a <code>products</code> table (name, price, image). Turn on RLS with a policy that lets anyone read.</li>
+<li>Build a page that lists products using <code>getProducts()</code>, and a React Hook Form that creates a product with an image upload.</li>
+<li>Style everything with styled-components, including a <code>Button</code> with <code>$variation</code> and <code>$size</code>, and add a dark mode toggle with CSS variables.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does <code>&lt;Heading as="h2"&gt;</code> do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Changes the styles to h2 styles only</button>
+<button class="opt" type="button" data-i="1">Renders a real h2 element while using the Heading component's styles</button>
+<button class="opt" type="button" data-i="2">Nothing, <code>as</code> is ignored</button>
+</div><p class="exp" hidden>The <code>as</code> prop swaps the underlying HTML element.</p></div>
+<div class="q" data-correct="1"><p class="qt">Why write <code>$variation</code> instead of <code>variation</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's faster</button>
+<button class="opt" type="button" data-i="1">Transient <code>$</code> props are used for styling but not passed to the HTML element, avoiding React warnings</button>
+<button class="opt" type="button" data-i="2">Supabase requires it</button>
+</div><p class="exp" hidden>Transient props stay inside styled-components.</p></div>
+<div class="q" data-correct="2"><p class="qt">Is the Supabase anon key safe in your front-end code?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Always</button>
+<button class="opt" type="button" data-i="1">Never</button>
+<button class="opt" type="button" data-i="2">Yes, but only if Row Level Security is enabled with proper policies</button>
+</div><p class="exp" hidden>RLS decides what that public key can do. The service_role key must never be in the browser.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does <code>{...register("email", { required: "Required" })}</code> give the input?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Only a value</button>
+<button class="opt" type="button" data-i="1">The name, onChange, onBlur and ref React Hook Form needs to track and validate it</button>
+<button class="opt" type="button" data-i="2">A styled-component</button>
+</div><p class="exp" hidden>register returns the props that connect the input to the form.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>styled-components = real CSS scoped to a component; use props/<code>css</code> for variations and <code>$transient</code> props.</li>
+<li>Global styles + CSS variables make themes and dark mode simple.</li>
+<li>Supabase = database + API + auth + storage. Always enable Row Level Security; never expose <code>service_role</code>.</li>
+<li>Keep API code in <code>services/</code>; use joins, filters, <code>order()</code> and <code>range()</code> for real data screens.</li>
+<li>React Hook Form: <code>register</code>, <code>handleSubmit</code>, <code>formState.errors</code>, <code>reset</code>.</li>
+<li>Auth: session from Supabase, user in React Query, <code>ProtectedRoute</code> for UX, RLS for real security.</li>
+</ul>
+</div>

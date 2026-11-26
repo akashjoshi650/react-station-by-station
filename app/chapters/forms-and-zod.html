@@ -1,0 +1,430 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Controlled vs uncontrolled inputs, and why big forms need a library</li>
+<li>React Hook Form in depth: register, errors, watch, reset, Controller, dynamic field lists</li>
+<li>Zod: describing what valid data looks like, once, for both validation and TypeScript</li>
+<li>Showing errors accessibly, and handling errors from the server</li>
+<li>Multi-step forms</li>
+</ul>
+</div>
+<p>Forms are in almost every app: login, sign-up, checkout, settings, search. They look simple but hide a lot of work: tracking values, validating, showing errors at the right moment, disabling the button while saving, handling server errors. This chapter gives you a recipe that scales.</p>
+<h2 id="forms-and-zod--controlled-vs-uncontrolled-again">Controlled vs uncontrolled, again</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Controlled</th>
+<th>Uncontrolled</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Who remembers the value</td>
+<td>React state</td>
+<td>The DOM (the input itself)</td>
+</tr>
+<tr>
+<td>How you read it</td>
+<td>From state</td>
+<td>Through a ref, or the form data on submit</td>
+</tr>
+<tr>
+<td>Re-renders on every key press</td>
+<td>Yes</td>
+<td>No</td>
+</tr>
+<tr>
+<td>Good for</td>
+<td>Small forms, live features (search-as-you-type)</td>
+<td>Big forms, performance</td>
+</tr>
+</tbody>
+</table>
+<p>React Hook Form uses <strong>uncontrolled</strong> inputs under the hood, so a 30-field form doesn't re-render 30 times per keystroke.</p>
+<h2 id="forms-and-zod--try-it-validation-you-can-see">Try it: validation you can see</h2>
+<p>Type into the fields below. Errors appear after you leave a field, and the button only works when everything is valid. This is exactly how a React Hook Form + Zod form behaves:</p>
+<div class="demo" data-demo="formval"></div>
+
+<h2 id="forms-and-zod--react-hook-form-basics">React Hook Form basics</h2>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>react-hook-form
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useForm</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">SignupForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">register</span><span class="p">,</span><span class="w">          </span><span class="c1">// connects an input</span>
+<span class="w">    </span><span class="nx">handleSubmit</span><span class="p">,</span><span class="w">      </span><span class="c1">// validates, then calls your onSubmit</span>
+<span class="w">    </span><span class="nx">formState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="nx">isSubmitting</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">reset</span><span class="p">,</span><span class="w">             </span><span class="c1">// clear the form</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">({</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s2">"onBlur"</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// validate when a field loses focus</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">onSubmit</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">createAccount</span><span class="p">(</span><span class="nx">data</span><span class="p">);</span><span class="w">      </span><span class="c1">// data = { fullName, email, password }</span>
+<span class="w">    </span><span class="nx">reset</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">onSubmit</span><span class="p">)}</span><span class="w"> </span><span class="na">noValidate</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="s">"fullName"</span><span class="p">&gt;</span><span class="nx">Full</span><span class="w"> </span><span class="nx">name</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"fullName"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">fullName</span><span class="err">",</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">Please</span><span class="w"> </span><span class="na">enter</span><span class="w"> </span><span class="na">your</span><span class="w"> </span><span class="na">name</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="err">)</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">fullName</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">fullName</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="s">"email"</span><span class="p">&gt;</span><span class="nx">Email</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span>
+<span class="w">        </span><span class="na">id</span><span class="o">=</span><span class="s">"email"</span>
+<span class="w">        </span><span class="na">type</span><span class="o">=</span><span class="s">"email"</span>
+<span class="w">        </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">email</span><span class="err">",</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">Email</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">",</span>
+<span class="w">          </span><span class="na">pattern</span><span class="err">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">value</span><span class="err">:</span><span class="w"> </span><span class="err">/\</span><span class="na">S</span><span class="err">+@\</span><span class="na">S</span><span class="err">+\</span><span class="na">.</span><span class="err">\</span><span class="na">S</span><span class="err">+/,</span><span class="w"> </span><span class="na">message</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">Please</span><span class="w"> </span><span class="na">enter</span><span class="w"> </span><span class="na">a</span><span class="w"> </span><span class="na">valid</span><span class="w"> </span><span class="na">email</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="err">,</span>
+<span class="w">        </span><span class="p">}</span><span class="err">)</span><span class="p">}</span>
+<span class="w">      </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">email</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">email</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="s">"password"</span><span class="p">&gt;</span><span class="nx">Password</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span>
+<span class="w">        </span><span class="na">id</span><span class="o">=</span><span class="s">"password"</span>
+<span class="w">        </span><span class="na">type</span><span class="o">=</span><span class="s">"password"</span>
+<span class="w">        </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">password</span><span class="err">",</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">required</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">Password</span><span class="w"> </span><span class="na">is</span><span class="w"> </span><span class="na">required</span><span class="err">",</span><span class="w"> </span><span class="na">minLength</span><span class="err">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="na">value</span><span class="err">:</span><span class="w"> </span><span class="na">8</span><span class="err">,</span><span class="w"> </span><span class="na">message</span><span class="err">:</span><span class="w"> </span><span class="err">"</span><span class="na">At</span><span class="w"> </span><span class="na">least</span><span class="w"> </span><span class="na">8</span><span class="w"> </span><span class="na">characters</span><span class="err">"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="err">)</span><span class="p">}</span>
+<span class="w">      </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">password</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">password</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isSubmitting</span><span class="p">}&gt;{</span><span class="nx">isSubmitting</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Creating..."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Create account"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="forms-and-zod--built-in-rules">Built-in rules</h3>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>required</code></td>
+<td><code>required: "This field is required"</code></td>
+</tr>
+<tr>
+<td><code>minLength</code> / <code>maxLength</code></td>
+<td><code>minLength: { value: 8, message: "Too short" }</code></td>
+</tr>
+<tr>
+<td><code>min</code> / <code>max</code> (numbers)</td>
+<td><code>min: { value: 1, message: "At least 1" }</code></td>
+</tr>
+<tr>
+<td><code>pattern</code></td>
+<td><code>pattern: { value: /^\d{10}$/, message: "10 digits" }</code></td>
+</tr>
+<tr>
+<td><code>validate</code></td>
+<td><code>validate: (v) =&gt; v === getValues("password") || "Passwords must match"</code></td>
+</tr>
+<tr>
+<td><code>valueAsNumber</code></td>
+<td>turns the input's string into a number</td>
+</tr>
+</tbody>
+</table>
+<h3 id="forms-and-zod--validation-modes">Validation modes</h3>
+<table>
+<thead>
+<tr>
+<th><code>mode</code></th>
+<th>Validates…</th>
+<th>Feels like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"onSubmit"</code> (default)</td>
+<td>only when submitting</td>
+<td>quiet, then a list of errors</td>
+</tr>
+<tr>
+<td><code>"onBlur"</code></td>
+<td>when leaving a field</td>
+<td>friendly (recommended)</td>
+</tr>
+<tr>
+<td><code>"onChange"</code></td>
+<td>on every key press</td>
+<td>strict, can feel naggy</td>
+</tr>
+<tr>
+<td><code>"onTouched"</code></td>
+<td>first on blur, then on every change</td>
+<td>a nice mix</td>
+</tr>
+</tbody>
+</table>
+<h3 id="forms-and-zod--more-tools-from-useform">More tools from useForm</h3>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">watch</span><span class="p">,</span><span class="w"> </span><span class="nx">setValue</span><span class="p">,</span><span class="w"> </span><span class="nx">getValues</span><span class="p">,</span><span class="w"> </span><span class="nx">setError</span><span class="p">,</span><span class="w"> </span><span class="nx">setFocus</span><span class="p">,</span><span class="w"> </span><span class="nx">reset</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">defaultValues</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">country</span><span class="o">:</span><span class="w"> </span><span class="s2">"IN"</span><span class="p">,</span><span class="w"> </span><span class="nx">newsletter</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">country</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">watch</span><span class="p">(</span><span class="s2">"country"</span><span class="p">);</span><span class="w">                 </span><span class="c1">// re-render when "country" changes; show extra fields</span>
+<span class="nx">setValue</span><span class="p">(</span><span class="s2">"city"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Pune"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">shouldValidate</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// set a value from code</span>
+<span class="nx">reset</span><span class="p">(</span><span class="nx">userFromServer</span><span class="p">);</span><span class="w">                             </span><span class="c1">// fill the form with loaded data (edit forms)</span>
+<span class="nx">setFocus</span><span class="p">(</span><span class="s2">"email"</span><span class="p">);</span><span class="w">                                 </span><span class="c1">// move focus to a field</span>
+</code></pre></div>
+
+<h2 id="forms-and-zod--zod-describe-valid-data-once">Zod: describe valid data once</h2>
+<p>Writing rules inside every <code>register</code> call spreads validation everywhere. <strong>Zod</strong> lets you describe the <strong>shape of valid data</strong> in one place, a <strong>schema</strong>, and reuse it for:</p>
+<ul>
+<li>validating the form in the browser,</li>
+<li>validating the same data again on the server,</li>
+<li>generating the TypeScript type for free.</li>
+</ul>
+<div class="box analogy">
+<p class="box-t">Think of a form at the passport office</p>
+<p>The office has one official checklist: "name required, date of birth must be a real date, photo must be 35×45mm". The clerk at the counter checks it, and the officer in the back office checks the <em>same</em> list again. A Zod schema is that checklist, shared by your browser and your server.</p>
+</div>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>zod<span class="w"> </span>@hookform/resolvers
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"zod"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">signupSchema</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">object</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">fullName</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="s2">"Please enter your full name"</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">email</span><span class="p">(</span><span class="s2">"Please enter a valid email"</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="kt">z.coerce.number</span><span class="p">().</span><span class="kr">int</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">18</span><span class="p">,</span><span class="w"> </span><span class="s2">"You must be 18 or older"</span><span class="p">),</span><span class="w">   </span><span class="c1">// coerce: "25" → 25</span>
+<span class="w">    </span><span class="nx">password</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="s2">"At least 8 characters"</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">confirmPassword</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span>
+<span class="w">    </span><span class="nx">terms</span><span class="o">:</span><span class="w"> </span><span class="kt">z.boolean</span><span class="p">().</span><span class="nx">refine</span><span class="p">((</span><span class="nx">v</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">v</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="s2">"You must accept the terms"</span><span class="p">),</span>
+<span class="w">  </span><span class="p">})</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">refine</span><span class="p">((</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">password</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">confirmPassword</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s2">"Passwords don't match"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"confirmPassword"</span><span class="p">],</span><span class="w">             </span><span class="c1">// show the error on this field</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">SignupData</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">infer</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">signupSchema</span><span class="o">&gt;</span><span class="p">;</span><span class="w">   </span><span class="c1">// the TypeScript type, for free</span>
+</code></pre></div>
+
+<h3 id="forms-and-zod--connecting-zod-to-react-hook-form">Connecting Zod to React Hook Form</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useForm</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">zodResolver</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@hookform/resolvers/zod"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signupSchema</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">SignupData</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./schema"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">SignupForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">register</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">handleSubmit</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">formState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">errors</span><span class="p">,</span><span class="w"> </span><span class="nx">isSubmitting</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">&lt;</span><span class="nt">SignupData</span><span class="p">&gt;({</span><span class="w"> </span><span class="nx">resolver</span><span class="o">:</span><span class="w"> </span><span class="kt">zodResolver</span><span class="p">(</span><span class="nx">signupSchema</span><span class="p">),</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s2">"onTouched"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">onSubmit</span><span class="p">(</span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="kt">SignupData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">createAccount</span><span class="p">(</span><span class="nx">data</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">onSubmit</span><span class="p">)}</span><span class="w"> </span><span class="na">noValidate</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Field</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Full name"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">fullName</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"fullName"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">fullName</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Field</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Field</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Email"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">email</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">email</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Field</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Field</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Age"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">age</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"age"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"number"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">age</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Field</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Field</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Password"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">password</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"password"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"password"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">password</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Field</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Field</span><span class="w"> </span><span class="na">label</span><span class="o">=</span><span class="s">"Confirm password"</span><span class="w"> </span><span class="na">error</span><span class="o">=</span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">confirmPassword</span><span class="o">?</span><span class="p">.</span><span class="nx">message</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"confirmPassword"</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"password"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">confirmPassword</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Field</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"checkbox"</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">("</span><span class="na">terms</span><span class="err">")</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="nx">I</span><span class="w"> </span><span class="nx">accept</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">terms</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">terms</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">terms</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isSubmitting</span><span class="p">}&gt;</span><span class="nx">Create</span><span class="w"> </span><span class="nx">account</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>No rules in the JSX at all: the schema holds them.</p>
+<h3 id="forms-and-zod--common-zod-building-blocks">Common Zod building blocks</h3>
+<div class="hl"><pre><span></span><code><span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="s2">"Required"</span><span class="p">)</span><span class="w">              </span><span class="c1">// non-empty string</span>
+<span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">().</span><span class="nx">email</span><span class="p">()</span><span class="w">                         </span><span class="c1">// email</span>
+<span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">().</span><span class="nx">url</span><span class="p">()</span><span class="w">                           </span><span class="c1">// URL</span>
+<span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">().</span><span class="nx">regex</span><span class="p">(</span><span class="sr">/^\d{10}$/</span><span class="p">,</span><span class="w"> </span><span class="s2">"10 digits"</span><span class="p">)</span><span class="w">  </span><span class="c1">// phone number</span>
+<span class="nx">z</span><span class="p">.</span><span class="nx">coerce</span><span class="p">.</span><span class="kt">number</span><span class="p">().</span><span class="nx">positive</span><span class="p">()</span><span class="w">               </span><span class="c1">// numbers from inputs</span>
+<span class="nx">z</span><span class="p">.</span><span class="nx">coerce</span><span class="p">.</span><span class="nx">date</span><span class="p">()</span><span class="w">                            </span><span class="c1">// dates from inputs</span>
+<span class="nx">z</span><span class="p">.</span><span class="kd">enum</span><span class="p">([</span><span class="s2">"small"</span><span class="p">,</span><span class="w"> </span><span class="s2">"medium"</span><span class="p">,</span><span class="w"> </span><span class="s2">"large"</span><span class="p">])</span><span class="w">       </span><span class="c1">// one of a list</span>
+<span class="nx">z</span><span class="p">.</span><span class="kt">boolean</span><span class="p">()</span>
+<span class="nx">z</span><span class="p">.</span><span class="nx">array</span><span class="p">(</span><span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">()).</span><span class="nx">min</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="s2">"Pick at least one"</span><span class="p">)</span>
+<span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span><span class="w"> </span><span class="nx">street</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span><span class="w"> </span><span class="nx">city</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">()</span><span class="w"> </span><span class="p">})</span><span class="w">   </span><span class="c1">// nested objects</span>
+<span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">().</span><span class="nx">optional</span><span class="p">()</span><span class="w">                       </span><span class="c1">// may be undefined</span>
+<span class="nx">schema</span><span class="p">.</span><span class="nx">partial</span><span class="p">()</span><span class="w">                            </span><span class="c1">// every field optional (e.g. for "edit" forms)</span>
+</code></pre></div>
+
+<h2 id="forms-and-zod--an-accessible-field-component">An accessible Field component</h2>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Field</span><span class="p">({</span><span class="w"> </span><span class="nx">label</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">children</span><span class="p">.</span><span class="nx">props</span><span class="p">.</span><span class="nx">id</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">errorId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">-error`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"field"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">label</span><span class="p">}&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">cloneElement</span><span class="p">(</span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="s2">"aria-invalid"</span><span class="o">:</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"true"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"false"</span><span class="p">,</span><span class="w">              </span><span class="c1">// screen readers announce "invalid"</span>
+<span class="w">        </span><span class="s2">"aria-describedby"</span><span class="o">:</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">errorId</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span><span class="w">       </span><span class="c1">// and read the error text</span>
+<span class="w">      </span><span class="p">})}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">errorId</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"error"</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">error</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Every input has a <code>&lt;label&gt;</code>, the error is linked to its input, and <code>role="alert"</code> makes screen readers announce new errors. More on accessibility in chapter 27.</p>
+<h2 id="forms-and-zod--custom-inputs-controller">Custom inputs: Controller</h2>
+<p>Some inputs (date pickers, fancy selects, sliders from UI libraries) don't work with <code>register</code> because they don't expose a normal <code>ref</code>/<code>onChange</code>. Wrap them with <code>Controller</code>:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Controller</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">DatePicker</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-datepicker"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nt">Controller</span>
+<span class="w">  </span><span class="na">control</span><span class="o">=</span><span class="p">{</span><span class="nx">control</span><span class="p">}</span>
+<span class="w">  </span><span class="na">name</span><span class="o">=</span><span class="s">"startDate"</span>
+<span class="w">  </span><span class="na">rules</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pick a date"</span><span class="w"> </span><span class="p">}}</span>
+<span class="w">  </span><span class="na">render</span><span class="o">=</span><span class="p">{({</span><span class="w"> </span><span class="nx">field</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">DatePicker</span><span class="w"> </span><span class="na">selected</span><span class="o">=</span><span class="p">{</span><span class="nx">field</span><span class="p">.</span><span class="nx">value</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{</span><span class="nx">field</span><span class="p">.</span><span class="nx">onChange</span><span class="p">}</span><span class="w"> </span><span class="na">onBlur</span><span class="o">=</span><span class="p">{</span><span class="nx">field</span><span class="p">.</span><span class="nx">onBlur</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">)}</span>
+<span class="p">/&gt;</span>
+</code></pre></div>
+
+<h2 id="forms-and-zod--dynamic-lists-of-fields-usefieldarray">Dynamic lists of fields: useFieldArray</h2>
+<p>For "add another guest", "add another skill" forms:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useFieldArray</span><span class="p">,</span><span class="w"> </span><span class="nx">useForm</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">GuestsForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">register</span><span class="p">,</span><span class="w"> </span><span class="nx">control</span><span class="p">,</span><span class="w"> </span><span class="nx">handleSubmit</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">({</span><span class="w"> </span><span class="nx">defaultValues</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">guests</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fields</span><span class="p">,</span><span class="w"> </span><span class="nx">append</span><span class="p">,</span><span class="w"> </span><span class="nx">remove</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFieldArray</span><span class="p">({</span><span class="w"> </span><span class="nx">control</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"guests"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">fields</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">field</span><span class="p">,</span><span class="w"> </span><span class="nx">index</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">field</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;</span><span class="w">                 </span><span class="p">{</span><span class="cm">/* use field.id as key, not index */</span><span class="p">}</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="p">{</span><span class="na">...register</span><span class="err">(`</span><span class="na">guests.</span><span class="err">$</span><span class="p">{</span><span class="na">index</span><span class="p">}</span><span class="na">.name</span><span class="err">`)</span><span class="p">}</span><span class="w"> </span><span class="na">placeholder</span><span class="o">=</span><span class="p">{</span><span class="sb">`Guest </span><span class="si">${</span><span class="nx">index</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">remove</span><span class="p">(</span><span class="nx">index</span><span class="p">)}&gt;</span><span class="nx">Remove</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">append</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="w"> </span><span class="p">})}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">guest</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Save</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Zod schema for it: <code>z.object({ guests: z.array(z.object({ name: z.string().min(1, "Name required") })).min(1) })</code>.</p>
+<h2 id="forms-and-zod--errors-from-the-server">Errors from the server</h2>
+<p>Some errors only the server knows ("this email is already registered"). Show them on the right field with <code>setError</code>:</p>
+<div class="hl"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">onSubmit</span><span class="p">(</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">createAccount</span><span class="p">(</span><span class="nx">data</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">code</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"email_taken"</span><span class="p">)</span><span class="w"> </span><span class="nx">setError</span><span class="p">(</span><span class="s2">"email"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s2">"This email is already registered"</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nx">setError</span><span class="p">(</span><span class="s2">"root"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s2">"Something went wrong. Please try again."</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="p">{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">root</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">errors</span><span class="p">.</span><span class="nx">root</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+</code></pre></div>
+
+<p>And <strong>always validate again on the server</strong> with the same schema. Browser checks can be bypassed:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Next.js Server Action or API route</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">signupSchema</span><span class="p">.</span><span class="nx">safeParse</span><span class="p">(</span><span class="nb">Object</span><span class="p">.</span><span class="nx">fromEntries</span><span class="p">(</span><span class="nx">formData</span><span class="p">));</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">result</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">errors</span><span class="o">:</span><span class="w"> </span><span class="kt">result.error.flatten</span><span class="p">().</span><span class="nx">fieldErrors</span><span class="w"> </span><span class="p">};</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">createAccount</span><span class="p">(</span><span class="nx">result</span><span class="p">.</span><span class="nx">data</span><span class="p">);</span><span class="w">       </span><span class="c1">// result.data is fully typed and validated</span>
+</code></pre></div>
+
+<h2 id="forms-and-zod--multi-step-forms">Multi-step forms</h2>
+<p>Split a long form into steps, but keep <strong>one</strong> form state:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">steps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Your details"</span><span class="p">,</span><span class="w"> </span><span class="nx">fields</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"fullName"</span><span class="p">,</span><span class="w"> </span><span class="s2">"email"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Your stay"</span><span class="p">,</span><span class="w"> </span><span class="nx">fields</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"startDate"</span><span class="p">,</span><span class="w"> </span><span class="s2">"numGuests"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Confirm"</span><span class="p">,</span><span class="w"> </span><span class="nx">fields</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">BookingWizard</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">step</span><span class="p">,</span><span class="w"> </span><span class="nx">setStep</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">methods</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useForm</span><span class="p">({</span><span class="w"> </span><span class="nx">resolver</span><span class="o">:</span><span class="w"> </span><span class="nx">zodResolver</span><span class="p">(</span><span class="nx">bookingSchema</span><span class="p">),</span><span class="w"> </span><span class="nx">mode</span><span class="o">:</span><span class="w"> </span><span class="s2">"onTouched"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">next</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">methods</span><span class="p">.</span><span class="nx">trigger</span><span class="p">(</span><span class="nx">steps</span><span class="p">[</span><span class="nx">step</span><span class="p">].</span><span class="nx">fields</span><span class="p">);</span><span class="w">   </span><span class="c1">// validate only this step's fields</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="nx">setStep</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">FormProvider</span><span class="w"> </span><span class="p">{</span><span class="na">...methods</span><span class="p">}&gt;</span><span class="w">      </span><span class="p">{</span><span class="cm">/* lets nested step components call useFormContext() */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">methods</span><span class="p">.</span><span class="nx">handleSubmit</span><span class="p">(</span><span class="nx">submitBooking</span><span class="p">)}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span><span class="nx">Step</span><span class="w"> </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">}</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">{</span><span class="nx">steps</span><span class="p">.</span><span class="nx">length</span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">steps</span><span class="p">[</span><span class="nx">step</span><span class="p">].</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">DetailsStep</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">StayStep</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ConfirmStep</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setStep</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span><span class="nx">Back</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;}</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">step</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">steps</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">next</span><span class="p">}&gt;</span><span class="nx">Next</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Book</span><span class="w"> </span><span class="nx">now</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">FormProvider</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="forms-and-zod--form-ux-checklist">Form UX checklist</h2>
+<ul>
+<li>Every input has a visible <strong>label</strong> (not just a placeholder).</li>
+<li>Use the right <strong>input type</strong>: <code>email</code>, <code>tel</code>, <code>number</code>, <code>date</code>, <code>password</code>. Phones show the right keyboard.</li>
+<li>Add <strong><code>autoComplete</code></strong> (<code>name</code>, <code>email</code>, <code>current-password</code>, <code>new-password</code>, <code>street-address</code>) so browsers can autofill.</li>
+<li>Validate <strong>on blur</strong>, not on every key press.</li>
+<li><strong>Disable the submit button</strong> while submitting, and show progress.</li>
+<li>After an error, <strong>move focus</strong> to the first invalid field (React Hook Form does this by default).</li>
+<li>Keep what the user typed if submission fails.</li>
+<li>Show a clear <strong>success</strong> message or redirect afterwards.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Build a checkout form with a Zod schema: name, email, phone (10 digits), address (nested object), delivery date (not in the past), and a "priority" checkbox.</li>
+<li>Add a dynamic list of "extra toppings" with <code>useFieldArray</code>.</li>
+<li>Split it into a 3-step wizard with <code>trigger()</code> per step.</li>
+<li>Make it pass a keyboard-only test: can you fill and submit it without a mouse?</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Why does React Hook Form scale well for big forms?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It uses Redux</button>
+<button class="opt" type="button" data-i="1">It uses uncontrolled inputs, so typing doesn't re-render the whole form</button>
+<button class="opt" type="button" data-i="2">It skips validation</button>
+</div><p class="exp" hidden>Values live in the DOM and are read through refs.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does <code>z.infer&lt;typeof schema&gt;</code> give you?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A validation function</button>
+<button class="opt" type="button" data-i="1">The TypeScript type of valid data, generated from the schema</button>
+<button class="opt" type="button" data-i="2">A form component</button>
+</div><p class="exp" hidden>One schema → runtime validation + static types.</p></div>
+<div class="q" data-correct="1"><p class="qt">A date picker from a library doesn't work with <code>register</code>. What do you use?</p><div class="opts">
+<button class="opt" type="button" data-i="0">useState</button>
+<button class="opt" type="button" data-i="1">Controller</button>
+<button class="opt" type="button" data-i="2">useFieldArray</button>
+</div><p class="exp" hidden>Controller connects inputs that don't expose a normal ref/onChange.</p></div>
+<div class="q" data-correct="1"><p class="qt">Should you validate again on the server if the browser already validated?</p><div class="opts">
+<button class="opt" type="button" data-i="0">No, once is enough</button>
+<button class="opt" type="button" data-i="1">Yes, browser validation can be bypassed</button>
+</div><p class="exp" hidden>Reuse the same Zod schema on the server with safeParse.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Big forms → React Hook Form (<code>register</code>, <code>handleSubmit</code>, <code>formState.errors</code>, <code>reset</code>).</li>
+<li>Validation rules live in one <strong>Zod schema</strong>; connect it with <code>zodResolver</code>; get types with <code>z.infer</code>.</li>
+<li><code>Controller</code> for custom inputs, <code>useFieldArray</code> for dynamic lists, <code>trigger()</code> for multi-step forms.</li>
+<li>Server errors → <code>setError</code>; always re-validate on the server.</li>
+<li>Accessible forms: labels, <code>aria-invalid</code>, <code>aria-describedby</code>, <code>role="alert"</code>, right input types, <code>autoComplete</code>.</li>
+</ul>
+</div>

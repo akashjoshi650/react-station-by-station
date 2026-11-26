@@ -1,0 +1,321 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What hooks are, and the two rules you must never break</li>
+<li>Every built-in hook you'll meet, each with an analogy, code, and when to use it</li>
+<li>How to make your own custom hooks</li>
+</ul>
+</div>
+<h2 id="hooks-toolbox--what-is-a-hook">What is a hook?</h2>
+<p>A <strong>hook</strong> is a special function whose name starts with <code>use</code>. Hooks let your component <strong>plug into React's powers</strong>: memory (state), side effects, references to page elements, shared data and more.</p>
+<div class="box analogy">
+<p class="box-t">Think of hooks as plug sockets</p>
+<p>Your component is a room. React is the building's power supply. Each hook is a socket: one gives you memory, one gives you effects, one connects to shared data. You plug in only what you need.</p>
+</div>
+<h2 id="hooks-toolbox--the-two-rules-of-hooks">The two rules of hooks</h2>
+<ol>
+<li><strong>Only call hooks at the top level</strong> of your component. Never inside <code>if</code>, loops, nested functions, or after an early <code>return</code>.</li>
+<li><strong>Only call hooks inside React components or custom hooks.</strong></li>
+</ol>
+<p><strong>Why?</strong> React doesn't know your hooks by name. It remembers them <strong>by their order</strong>: "the 1st hook is the <code>step</code> state, the 2nd is the <code>isOpen</code> state…". If an <code>if</code> skips a hook on one render, everything after it shifts, and React gives the wrong data to the wrong hook.</p>
+<div class="box analogy">
+<p class="box-t">Think of a row of school lockers</p>
+<p>React gives your component a row of numbered lockers: hook #1 uses locker 1, hook #2 uses locker 2. If one day you skip hook #1, hook #2 opens locker 1 and finds someone else's stuff.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ breaks the order</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">rating</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">8</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isTop</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsTop</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// ✅ always call it, or just calculate the value</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">isTop</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">rating</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">8</span><span class="p">;</span>
+</code></pre></div>
+
+<h2 id="hooks-toolbox--the-hooks-map">The hooks map</h2>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>One-line job</th>
+<th>Chapter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>useState</code></td>
+<td>Remember a value; re-render when it changes</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>useEffect</code></td>
+<td>Run side effects after rendering</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>useRef</code></td>
+<td>Remember a value <em>without</em> re-rendering; grab DOM elements</td>
+<td>here</td>
+</tr>
+<tr>
+<td><code>useReducer</code></td>
+<td>Manage complex state with actions</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>useContext</code></td>
+<td>Read shared data from a Provider</td>
+<td>11</td>
+</tr>
+<tr>
+<td><code>useMemo</code></td>
+<td>Remember the result of a slow calculation</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>useCallback</code></td>
+<td>Remember a function between renders</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>useTransition</code></td>
+<td>Mark an update as "not urgent"</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>useDeferredValue</code></td>
+<td>Get a slightly delayed copy of a value</td>
+<td>12</td>
+</tr>
+<tr>
+<td><code>useLayoutEffect</code></td>
+<td>Effect that runs <em>before</em> the browser paints</td>
+<td>here</td>
+</tr>
+<tr>
+<td><code>useId</code></td>
+<td>Create unique IDs for form labels</td>
+<td>here</td>
+</tr>
+<tr>
+<td><code>useOptimistic</code></td>
+<td>Show a change before the server confirms (React 19)</td>
+<td>22</td>
+</tr>
+<tr>
+<td><code>useActionState</code></td>
+<td>Form state from a server action (React 19)</td>
+<td>22</td>
+</tr>
+<tr>
+<td><code>useFormStatus</code></td>
+<td>Is the parent form submitting? (React 19)</td>
+<td>22</td>
+</tr>
+<tr>
+<td><code>use</code></td>
+<td>Read a Promise or context (React 19)</td>
+<td>here</td>
+</tr>
+</tbody>
+</table>
+<h2 id="hooks-toolbox--usestate-extra-tricks">useState, extra tricks</h2>
+<p>You know <code>useState</code> from chapter 3. Two more things:</p>
+<p><strong>Lazy initial state.</strong> If the starting value is expensive (like reading localStorage), pass a <strong>function</strong>. React calls it only on the first render.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ reads localStorage on EVERY render (result is ignored after the first)</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">watched</span><span class="p">,</span><span class="w"> </span><span class="nx">setWatched</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">getItem</span><span class="p">(</span><span class="s2">"watched"</span><span class="p">)));</span>
+
+<span class="c1">// ✅ reads it once</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">watched</span><span class="p">,</span><span class="w"> </span><span class="nx">setWatched</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">getItem</span><span class="p">(</span><span class="s2">"watched"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">stored</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">[];</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p><strong>The initial value is used only once.</strong> If a prop changes later, state built from it won't update by itself. Either calculate the value (derived state) or reset the component with a <code>key</code>.</p>
+<h2 id="hooks-toolbox--useref-a-box-react-doesn-t-watch">useRef: a box React doesn't watch</h2>
+<p><code>useRef</code> gives you a box with a <code>.current</code> property. You can put anything in it. It <strong>survives re-renders</strong> like state, but <strong>changing it doesn't re-render</strong> the component.</p>
+<div class="box analogy">
+<p class="box-t">Think of a sticky note in your pocket</p>
+<p>State is the whiteboard at the front of class: when it changes, everyone looks. A ref is a sticky note in your pocket: you can read and change it whenever you like, but nobody else notices, so nothing gets redrawn.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>State</th>
+<th>Ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remembers between renders</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Changing it re-renders</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>How you change it</td>
+<td><code>setX(new)</code></td>
+<td><code>ref.current = new</code></td>
+</tr>
+<tr>
+<td>Read it while rendering JSX?</td>
+<td>✅</td>
+<td>❌ (only in effects/handlers)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="hooks-toolbox--use-1-grabbing-a-dom-element">Use 1: grabbing a DOM element</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Search</span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">setQuery</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">inputEl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">inputEl</span><span class="p">.</span><span class="nx">current</span><span class="p">.</span><span class="nx">focus</span><span class="p">();</span><span class="w">     </span><span class="c1">// focus the input when the app loads</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">inputEl</span><span class="p">}</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">query</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="hooks-toolbox--use-2-remembering-something-quietly">Use 2: remembering something quietly</h3>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">countRef</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">userRating</span><span class="p">)</span><span class="w"> </span><span class="nx">countRef</span><span class="p">.</span><span class="nx">current</span><span class="o">++</span><span class="p">;</span><span class="w">   </span><span class="c1">// how many times did they change their rating?</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">userRating</span><span class="p">]);</span>
+</code></pre></div>
+
+<p>Other good uses: a timer ID, the previous value of some state, "is this the first render?".</p>
+<h2 id="hooks-toolbox--usecontext-preview">useContext (preview)</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">ThemeContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">(</span><span class="s2">"light"</span><span class="p">);</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Button</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">theme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">ThemeContext</span><span class="p">);</span><span class="w">    </span><span class="c1">// read the nearest Provider's value</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="nx">theme</span><span class="p">}&gt;</span><span class="nx">Click</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Full chapter: 11.</p>
+<h2 id="hooks-toolbox--usememo-and-usecallback-preview">useMemo and useCallback (preview)</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">sortedList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">slowSort</span><span class="p">(</span><span class="nx">items</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="nx">items</span><span class="p">]);</span><span class="w">   </span><span class="c1">// remember a RESULT</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">handleAdd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useCallback</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setItems</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">i</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">]),</span><span class="w"> </span><span class="p">[]);</span><span class="w">   </span><span class="c1">// remember a FUNCTION</span>
+</code></pre></div>
+
+<p>They're performance tools. Full chapter: 12.</p>
+<h2 id="hooks-toolbox--uselayouteffect">useLayoutEffect</h2>
+<p>Same as <code>useEffect</code>, but it runs <strong>after React updates the page and before the browser paints</strong>. Use it only when you need to <strong>measure</strong> something (like an element's height) and adjust before the user sees a flicker. 99% of the time, use <code>useEffect</code>.</p>
+<h2 id="hooks-toolbox--useid">useId</h2>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">EmailField</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useId</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}&gt;</span><span class="nx">Email</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"email"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Each instance gets a unique ID, so using <code>&lt;EmailField /&gt;</code> twice won't clash.</p>
+<h2 id="hooks-toolbox--use-react-19">use (React 19)</h2>
+<p><code>use</code> can read a context or a Promise. Unlike other hooks, it <strong>can</strong> be called inside <code>if</code> statements.</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Comments</span><span class="p">({</span><span class="w"> </span><span class="nx">commentsPromise</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="nx">commentsPromise</span><span class="p">);</span><span class="w">   </span><span class="c1">// waits (suspends) until the promise is done</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">comments</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">c</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">c</span><span class="p">.</span><span class="nx">text</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="hooks-toolbox--custom-hooks-make-your-own">Custom hooks: make your own</h2>
+<p>When two components need the <strong>same stateful logic</strong>, pull it into your own hook. A custom hook is just <strong>a function whose name starts with <code>use</code> and that uses other hooks inside</strong>.</p>
+<div class="box analogy">
+<p class="box-t">Think of a recipe card</p>
+<p>Components share <em>UI</em> by reusing components. Custom hooks share <em>logic</em> the same way you share a recipe card. Two cooks using the same recipe still cook their own separate dishes: <strong>each component gets its own separate state</strong>.</p>
+</div>
+<h3 id="hooks-toolbox--uselocalstoragestate">useLocalStorageState</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useLocalStorageState</span><span class="p">(</span><span class="nx">initialState</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">setValue</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">getItem</span><span class="p">(</span><span class="nx">key</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">stored</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">stored</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">initialState</span><span class="p">;</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">setItem</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">value</span><span class="p">));</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">setValue</span><span class="p">];</span>
+<span class="p">}</span>
+
+<span class="c1">// Use it exactly like useState — but it survives a page refresh</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">watched</span><span class="p">,</span><span class="w"> </span><span class="nx">setWatched</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useLocalStorageState</span><span class="p">([],</span><span class="w"> </span><span class="s2">"watched"</span><span class="p">);</span>
+</code></pre></div>
+
+<h3 id="hooks-toolbox--usekey">useKey</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useKey</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">function</span><span class="w"> </span><span class="nx">callback</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">code</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">()</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">key</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">())</span><span class="w"> </span><span class="nx">action</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">callback</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">callback</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">action</span><span class="p">,</span><span class="w"> </span><span class="nx">key</span><span class="p">]);</span>
+<span class="p">}</span>
+
+<span class="nx">useKey</span><span class="p">(</span><span class="s2">"Escape"</span><span class="p">,</span><span class="w"> </span><span class="nx">onCloseMovie</span><span class="p">);</span>
+<span class="nx">useKey</span><span class="p">(</span><span class="s2">"Enter"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">inputEl</span><span class="p">.</span><span class="nx">current</span><span class="p">.</span><span class="nx">focus</span><span class="p">());</span>
+</code></pre></div>
+
+<h3 id="hooks-toolbox--usemovies-moving-a-whole-fetch-out-of-app">useMovies (moving a whole fetch out of App)</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useMovies</span><span class="p">(</span><span class="nx">query</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsLoading</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">setError</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// ...the same fetch logic from chapter 7...</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">query</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// App becomes much shorter</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMovies</span><span class="p">(</span><span class="nx">query</span><span class="p">);</span>
+</code></pre></div>
+
+<div class="box try">
+<p class="box-t">Try it yourself: useToggle and useWindowWidth</p>
+<ol>
+<li>Write <code>useToggle(initial)</code> that returns <code>[value, toggle]</code>.</li>
+<li>Write <code>useWindowWidth()</code> that returns <code>window.innerWidth</code> and updates on resize (don't forget cleanup!). Use both in one component.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Why can't you call a hook inside an <code>if</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's slower</button>
+<button class="opt" type="button" data-i="1">React tracks hooks by their call order; skipping one shifts all the others</button>
+<button class="opt" type="button" data-i="2">Hooks only work in class components</button>
+</div><p class="exp" hidden>The order must be identical on every render.</p></div>
+<div class="q" data-correct="1"><p class="qt">You want to remember a timer ID without re-rendering. Which hook?</p><div class="opts">
+<button class="opt" type="button" data-i="0">useState</button>
+<button class="opt" type="button" data-i="1">useRef</button>
+<button class="opt" type="button" data-i="2">useMemo</button>
+</div><p class="exp" hidden>A ref keeps the value between renders and doesn't trigger a re-render when changed.</p></div>
+<div class="q" data-correct="1"><p class="qt">Two components use the same custom hook <code>useCounter()</code>. Do they share one count?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Yes, custom hooks share state</button>
+<button class="opt" type="button" data-i="1">No, each component gets its own independent state</button>
+</div><p class="exp" hidden>Custom hooks share logic, not data. To share data, use Context or a store.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Hooks start with <code>use</code> and plug components into React's powers.</li>
+<li>Call hooks at the top level only, in components or custom hooks.</li>
+<li><code>useRef</code> = remember without re-rendering, or grab a DOM element.</li>
+<li>Lazy init: <code>useState(() =&gt; expensive())</code>.</li>
+<li>Custom hooks reuse logic; each user gets its own state.</li>
+</ul>
+</div>

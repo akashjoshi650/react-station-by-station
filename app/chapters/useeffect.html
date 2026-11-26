@@ -1,0 +1,202 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What a "side effect" is, and why it can't go in the component body</li>
+<li>How <code>useEffect</code> and its dependency array work</li>
+<li>How to fetch data properly: loading, errors, and cancelling old requests</li>
+<li>Cleanup functions, and when you <em>don't</em> need an effect</li>
+</ul>
+</div>
+<h2 id="useeffect--the-life-of-a-component">The life of a component</h2>
+<p>Every component instance goes through three stages:</p>
+<ol>
+<li><strong>Mount</strong>: it appears on screen for the first time.</li>
+<li><strong>Update</strong> (re-render): its state, props or parent changed.</li>
+<li><strong>Unmount</strong>: it disappears, and its state is thrown away.</li>
+</ol>
+<h2 id="useeffect--why-you-can-t-fetch-in-the-component-body">Why you can't fetch in the component body</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ NEVER do this</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">url</span><span class="p">).</span><span class="nx">then</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">()).</span><span class="nx">then</span><span class="p">((</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">Search</span><span class="p">));</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">MovieList</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>What happens: render → fetch → <code>setMovies</code> → re-render → fetch again → <code>setMovies</code> → re-render… <strong>forever</strong>. Fetching is a <strong>side effect</strong>: something that reaches outside of React (the network, a timer, the page title, localStorage). Side effects can't happen during render.</p>
+<h2 id="useeffect--useeffect-run-this-after-you-ve-shown-the-screen">useEffect: "run this after you've shown the screen"</h2>
+<div class="hl"><pre><span></span><code><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// your side effect here — runs AFTER the screen updates</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// optional cleanup — runs before the next effect, and when the component unmounts</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">dependencies</span><span class="p">]);</span>
+</code></pre></div>
+
+<div class="box analogy">
+<p class="box-t">Think of a shopkeeper&#x27;s evening routine</p>
+<p>The shop opens and serves customers (rendering). <strong>After</strong> the shop is set up, the shopkeeper does side jobs: turns on the sign board (effect). Before changing the sign to a new offer, they switch off the old one (cleanup). When the shop closes for good, the sign is switched off one last time (cleanup on unmount).</p>
+</div>
+<h3 id="useeffect--the-dependency-array-decides-when-it-runs">The dependency array decides WHEN it runs</h3>
+<table>
+<thead>
+<tr>
+<th>You write</th>
+<th>It runs…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>useEffect(fn, [])</code></td>
+<td>once, after the first render (mount)</td>
+</tr>
+<tr>
+<td><code>useEffect(fn, [query])</code></td>
+<td>after the first render, and again whenever <code>query</code> changes</td>
+</tr>
+<tr>
+<td><code>useEffect(fn)</code></td>
+<td>after <strong>every</strong> render (rarely what you want)</td>
+</tr>
+</tbody>
+</table>
+<p>Click the buttons to watch the order things happen in:</p>
+<div class="demo" data-demo="effect"></div>
+
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" height="250"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="10" y="20" width="105" height="52" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="62.5" y="50.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">MOUNT</text><rect x="130" y="26" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="170.0" y="50.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">render</text><rect x="224" y="26" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="264.0" y="50.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">commit</text><path d="M210.0,46.0 L224.0,46.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="318" y="26" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="358.0" y="50.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">paint</text><path d="M304.0,46.0 L318.0,46.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="412" y="26" width="110" height="40" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="467.0" y="50.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#065f46">effect runs</text><path d="M398.0,46.0 L412.0,46.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="10" y="95" width="105" height="52" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="62.5" y="118.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">UPDATE</text><text x="62.5" y="134.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.2" font-weight="400" fill="#ffffff" opacity="0.85">deps changed</text><rect x="130" y="101" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="170.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">render</text><rect x="224" y="101" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="264.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">commit</text><path d="M210.0,121.0 L224.0,121.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="318" y="101" width="80" height="40" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="358.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">paint</text><path d="M304.0,121.0 L318.0,121.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="412" y="101" width="110" height="40" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="467.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#7c2d12">cleanup (old)</text><path d="M398.0,121.0 L412.0,121.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="536" y="101" width="110" height="40" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="591.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#065f46">effect (new)</text><path d="M522.0,121.0 L536.0,121.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="10" y="170" width="105" height="52" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="62.5" y="200.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">UNMOUNT</text><rect x="130" y="176" width="110" height="40" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="185.0" y="200.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#7c2d12">cleanup</text><text x="340" y="242" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="400" fill="#64748b" font-style="italic">Effects run AFTER the browser paints, so they never block the UI from showing</text></svg></div><figcaption>When effects and their cleanups run.</figcaption></figure>
+
+<div class="box key">
+<p class="box-t">The rule for dependencies</p>
+<p>Every <strong>state, prop or function from the component</strong> that you use inside the effect must be listed in the dependency array. Install the ESLint plugin <code>eslint-plugin-react-hooks</code>; it warns you when you forget one.</p>
+</div>
+<h2 id="useeffect--fetching-data-the-right-way-usepopcorn">Fetching data the right way (usePopcorn)</h2>
+<p>A real fetch needs three pieces of state: the <strong>data</strong>, an <strong>isLoading</strong> flag, and an <strong>error</strong> message.</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">KEY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"your-omdb-key"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsLoading</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">setError</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">controller</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">AbortController</span><span class="p">();</span><span class="w">     </span><span class="c1">// lets us cancel the request</span>
+
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">fetchMovies</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">setIsLoading</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">        </span><span class="nx">setError</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`https://www.omdbapi.com/?apikey=</span><span class="si">${</span><span class="nx">KEY</span><span class="si">}</span><span class="sb">&amp;s=</span><span class="si">${</span><span class="nx">query</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="nx">controller</span><span class="p">.</span><span class="nx">signal</span><span class="p">,</span>
+<span class="w">        </span><span class="p">});</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Something went wrong with fetching movies"</span><span class="p">);</span>
+
+<span class="w">        </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">Response</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"False"</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Movie not found"</span><span class="p">);</span>
+<span class="w">        </span><span class="nx">setMovies</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">Search</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"AbortError"</span><span class="p">)</span><span class="w"> </span><span class="nx">setError</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">setIsLoading</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">query</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">3</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="c1">// don't search for 1–2 letters</span>
+<span class="w">      </span><span class="nx">setMovies</span><span class="p">([]);</span>
+<span class="w">      </span><span class="nx">setError</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">      </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="nx">fetchMovies</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">controller</span><span class="p">.</span><span class="nx">abort</span><span class="p">();</span><span class="w">   </span><span class="c1">// cleanup: cancel the previous request</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">query</span><span class="p">]);</span><span class="w">                          </span><span class="c1">// re-run when the search text changes</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">isLoading</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Loader</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="o">!</span><span class="nx">isLoading</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">MovieList</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ErrorMessage</span><span class="w"> </span><span class="na">message</span><span class="o">=</span><span class="p">{</span><span class="nx">error</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">The effect function can&#x27;t be async</p>
+<p><code>useEffect(async () =&gt; ...)</code> is not allowed, because an async function returns a Promise, and React expects either nothing or a cleanup function. Create an async function <strong>inside</strong> the effect and call it.</p>
+</div>
+<h3 id="useeffect--why-cancel-old-requests">Why cancel old requests?</h3>
+<p>You type "batman" quickly. That's 6 requests: "b", "ba", "bat"… They can come back <strong>in any order</strong>. If the slow "bat" request arrives last, it overwrites the correct "batman" results. This bug is called a <strong>race condition</strong>.</p>
+<div class="box analogy">
+<p class="box-t">Think of calling three shops to ask for a price</p>
+<p>You call shop A, then change your mind and call B, then C. If shop A calls back last, you might act on its old answer. Hanging up on A when you dial B (abort) fixes it.</p>
+</div>
+<h2 id="useeffect--more-cleanup-examples">More cleanup examples</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// Change the browser tab title while a movie is open</span>
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">title</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`Movie | </span><span class="si">${</span><span class="nx">title</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"usePopcorn"</span><span class="p">);</span><span class="w">   </span><span class="c1">// put it back when closed</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">title</span><span class="p">]);</span>
+
+<span class="c1">// Listen for the Escape key</span>
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">callback</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">code</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"Escape"</span><span class="p">)</span><span class="w"> </span><span class="nx">onCloseMovie</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">callback</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s2">"keydown"</span><span class="p">,</span><span class="w"> </span><span class="nx">callback</span><span class="p">);</span><span class="w">   </span><span class="c1">// or listeners pile up!</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">onCloseMovie</span><span class="p">]);</span>
+
+<span class="c1">// A timer</span>
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setInterval</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"tick"</span><span class="p">),</span><span class="w"> </span><span class="mf">1000</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">clearInterval</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+</code></pre></div>
+
+<p>If you add a listener or timer, <strong>always clean it up</strong>. Otherwise every re-render adds another one, and they keep running even after the component is gone.</p>
+<h2 id="useeffect--effects-vs-event-handlers">Effects vs event handlers</h2>
+<ul>
+<li>Something happens <strong>because the user did something</strong> (clicked submit)? → put it in the <strong>event handler</strong>.</li>
+<li>Something must happen <strong>because the component is on screen with certain data</strong> (load movies for this query)? → <strong>effect</strong>.</li>
+</ul>
+<div class="box warn">
+<p class="box-t">You might not need an effect</p>
+<p>Don't use an effect to calculate values from state. <code>useEffect(() =&gt; setFullName(first + " " + last), [first, last])</code> causes an extra render for nothing. Just write <code>const fullName = first + " " + last;</code>.</p>
+</div>
+<h2 id="useeffect--stale-closures">Stale closures</h2>
+<p>An effect "remembers" the values from the render it was created in. If you use <code>count</code> inside the effect but forget to list it in the dependencies, the effect keeps seeing the <strong>old</strong> <code>count</code>. That's called a <strong>stale closure</strong>. The fix is almost always: add the missing dependency.</p>
+<div class="box try">
+<p class="box-t">Try it yourself: a live clock</p>
+<p>Build a <code>Clock</code> component that shows the current time and updates every second. Use <code>useState</code> for the time, <code>useEffect</code> with <code>setInterval</code>, and clean it up with <code>clearInterval</code>. Then add a button that hides the clock, and check in the console that the interval really stops.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">When does <code>useEffect(fn, [])</code> run?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Before the first render</button>
+<button class="opt" type="button" data-i="1">Once, after the first render</button>
+<button class="opt" type="button" data-i="2">After every render</button>
+</div><p class="exp" hidden>An empty array means "no dependencies can change", so it runs only on mount.</p></div>
+<div class="q" data-correct="1"><p class="qt">When does the cleanup function run?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Only when the app closes</button>
+<button class="opt" type="button" data-i="1">Before the effect runs again, and when the component unmounts</button>
+<button class="opt" type="button" data-i="2">Right after the effect runs</button>
+</div><p class="exp" hidden>It cleans up the previous effect before the next one starts, and once more on unmount.</p></div>
+<div class="q" data-correct="1"><p class="qt">You need to show <code>fullName</code> from <code>firstName</code> and <code>lastName</code> state. What's best?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A useEffect that sets fullName state</button>
+<button class="opt" type="button" data-i="1">Calculate it during render: <code>const fullName = firstName + " " + lastName</code></button>
+<button class="opt" type="button" data-i="2">Store it in a ref</button>
+</div><p class="exp" hidden>Derived values don't need effects or state.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Side effects (fetching, timers, listeners, document title) go in <code>useEffect</code> or event handlers, never the render body.</li>
+<li>Dependency array: <code>[]</code> = on mount, <code>[x]</code> = when x changes, none = every render.</li>
+<li>Fetch with loading + error state, and abort old requests in the cleanup.</li>
+<li>Always clean up timers and listeners.</li>
+<li>Don't use effects for values you can calculate.</li>
+</ul>
+</div>

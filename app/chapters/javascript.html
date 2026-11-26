@@ -1,0 +1,222 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>The 8 modern JavaScript features React uses every single day</li>
+<li>How to add, remove and update items in arrays without changing the original</li>
+<li>How <code>async/await</code> and <code>fetch</code> work</li>
+</ul>
+</div>
+<p>Here's a secret: <strong>most "React problems" beginners have are actually JavaScript problems.</strong> If this chapter feels comfortable, React will feel much easier.</p>
+<h2 id="javascript--1-destructuring-unpacking-values">1. Destructuring: unpacking values</h2>
+<p>Destructuring means <strong>taking values out of an object or array and putting them into variables</strong>, in one line.</p>
+<div class="box analogy">
+<p class="box-t">Think of it like unpacking a tiffin box</p>
+<p>Instead of saying "take the box, open it, take out the roti, put it on a plate", you just say "give me the roti and the dal". Destructuring lets you grab exactly the pieces you want.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">book</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Dune"</span><span class="p">,</span><span class="w"> </span><span class="nx">author</span><span class="o">:</span><span class="w"> </span><span class="s2">"Frank Herbert"</span><span class="p">,</span><span class="w"> </span><span class="nx">pages</span><span class="o">:</span><span class="w"> </span><span class="mf">412</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// Without destructuring</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">book</span><span class="p">.</span><span class="nx">title</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">author</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">book</span><span class="p">.</span><span class="nx">author</span><span class="p">;</span>
+
+<span class="c1">// With destructuring — same result, one line</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">author</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">book</span><span class="p">;</span>
+
+<span class="c1">// Rename while unpacking</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pages</span><span class="o">:</span><span class="w"> </span><span class="nx">pageCount</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">book</span><span class="p">;</span><span class="w">   </span><span class="c1">// pageCount = 412</span>
+</code></pre></div>
+
+<p>Arrays work the same way, but <strong>position</strong> matters instead of names:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">colors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"red"</span><span class="p">,</span><span class="w"> </span><span class="s2">"green"</span><span class="p">,</span><span class="w"> </span><span class="s2">"blue"</span><span class="p">];</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">first</span><span class="p">,</span><span class="w"> </span><span class="nx">second</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">colors</span><span class="p">;</span><span class="w">   </span><span class="c1">// first = "red", second = "green"</span>
+</code></pre></div>
+
+<p><strong>Why you care:</strong> you'll use both kinds all the time in React.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Array destructuring — this is how useState works</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+
+<span class="c1">// Object destructuring — this is how components read props</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Book</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">author</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h2 id="javascript--2-spread-copying-and-combining">2. Spread <code>...</code>: copying and combining</h2>
+<p>The spread operator <code>...</code> <strong>copies everything out of an array or object</strong> into a new one.</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">fruits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"apple"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mango"</span><span class="p">];</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">moreFruits</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">fruits</span><span class="p">,</span><span class="w"> </span><span class="s2">"banana"</span><span class="p">];</span><span class="w">        </span><span class="c1">// ["apple", "mango", "banana"]</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Asha"</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="mf">25</span><span class="w"> </span><span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">olderUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="mf">26</span><span class="w"> </span><span class="p">};</span><span class="w">          </span><span class="c1">// { name: "Asha", age: 26 }</span>
+</code></pre></div>
+
+<p>Notice the last line: we copied <code>user</code> and then <strong>overwrote</strong> <code>age</code>. Later keys win.</p>
+<div class="box key">
+<p class="box-t">Why this matters so much in React</p>
+<p>React wants you to <strong>never change (mutate) data directly</strong>. Instead, you make a <em>new copy</em> with the change. Spread is the tool for that. You'll see <code>{ ...state, something: newValue }</code> hundreds of times.</p>
+</div>
+<p><strong>Rest</strong> uses the same <code>...</code> but <em>collects</em> the leftovers:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">first</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">others</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="mf">4</span><span class="p">];</span><span class="w">   </span><span class="c1">// first = 1, others = [2, 3, 4]</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">rest</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">book</span><span class="p">;</span><span class="w">           </span><span class="c1">// rest = { author, pages }</span>
+</code></pre></div>
+
+<h2 id="javascript--3-template-literals">3. Template literals</h2>
+<p>Backticks let you put variables inside strings with <code>${}</code>.</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Ravi"</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`Hello </span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb">, you have </span><span class="si">${</span><span class="mf">3</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">2</span><span class="si">}</span><span class="sb"> new messages`</span><span class="p">;</span>
+</code></pre></div>
+
+<h2 id="javascript--4-ternary-an-if-else-in-one-line">4. Ternary: an if/else in one line</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">20</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">age</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">18</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"adult"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"minor"</span><span class="p">;</span>
+<span class="c1">//            condition ?  if true  : if false</span>
+</code></pre></div>
+
+<p><strong>Why you care:</strong> inside JSX you can't write <code>if</code> statements, so the ternary is how you choose between two things to show.</p>
+<h2 id="javascript--5-arrow-functions">5. Arrow functions</h2>
+<p>A shorter way to write functions.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Normal function</span>
+<span class="kd">function</span><span class="w"> </span><span class="kr">double</span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// Arrow function — same thing</span>
+<span class="kd">const</span><span class="w"> </span><span class="kr">double</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span><span class="w">     </span><span class="c1">// no {} means "return this automatically"</span>
+
+<span class="c1">// With a body: you need {} and return</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">greet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">msg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`Hi </span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">msg</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="c1">// Returning an object? Wrap it in ()</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">makeUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">active</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h2 id="javascript--6-and">6. <code>&amp;&amp;</code>, <code>||</code>, <code>??</code> and <code>?.</code></h2>
+<p>These four little operators save you a lot of <code>if</code> statements.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// &amp;&amp; : "if the first is true, give me the second"</span>
+<span class="kc">true</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">;</span><span class="w">     </span><span class="c1">// "Hello"</span>
+<span class="kc">false</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="s2">"Hello"</span><span class="p">;</span><span class="w">    </span><span class="c1">// false</span>
+
+<span class="c1">// || : "use the first, unless it's falsy, then use the second"</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userInput</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"Guest"</span><span class="p">;</span>
+
+<span class="c1">// ?? : like ||, but only for null or undefined (keeps 0 and "")</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">savedScore</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+
+<span class="c1">// ?. : "only continue if this exists" — avoids crashes</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">city</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">address</span><span class="o">?</span><span class="p">.</span><span class="nx">city</span><span class="p">;</span><span class="w">   </span><span class="c1">// undefined instead of an error</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">The famous &quot;0 on the screen&quot; bug</p>
+<p><code>{cart.length &amp;&amp; &lt;Cart /&gt;}</code> shows a <strong>0</strong> on the page when the cart is empty, because <code>0 &amp;&amp; anything</code> gives back <code>0</code>, and React prints numbers. Write <code>{cart.length &gt; 0 &amp;&amp; &lt;Cart /&gt;}</code> instead.</p>
+</div>
+<h2 id="javascript--7-array-methods-map-filter-reduce">7. Array methods: map, filter, reduce</h2>
+<p>These are the most important JavaScript tools for React. They all <strong>return a new array</strong> and leave the original alone.</p>
+<div class="box analogy">
+<p class="box-t">Think of a sabzi seller&#x27;s basket</p>
+<ul>
+<li><strong>map</strong> = do something to <em>every</em> vegetable (wash each one) → same number of items.</li>
+<li><strong>filter</strong> = keep only some (only the tomatoes) → fewer items.</li>
+<li><strong>reduce</strong> = turn the whole basket into <em>one</em> thing (the total weight).</li>
+</ul>
+</div>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Pen"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="nx">inStock</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Book"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">250</span><span class="p">,</span><span class="w"> </span><span class="nx">inStock</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Bag"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">900</span><span class="p">,</span><span class="w"> </span><span class="nx">inStock</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">names</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">name</span><span class="p">);</span><span class="w">              </span><span class="c1">// ["Pen", "Book", "Bag"]</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">available</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">products</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">inStock</span><span class="p">);</span><span class="w">    </span><span class="c1">// Pen and Bag</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">products</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">price</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span><span class="w">   </span><span class="c1">// 1160</span>
+</code></pre></div>
+
+<p><code>sort</code> is the odd one out: it <strong>changes the original array</strong>. Copy first:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">cheapestFirst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">products</span><span class="p">.</span><span class="nx">slice</span><span class="p">().</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">price</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">price</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">cheapestFirst2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">products</span><span class="p">.</span><span class="nx">toSorted</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">price</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">price</span><span class="p">);</span><span class="w">  </span><span class="c1">// newer, no copy needed</span>
+</code></pre></div>
+
+<h2 id="javascript--8-the-three-magic-lines-add-delete-update">8. The three magic lines: add, delete, update</h2>
+<p>You will write these in almost every React app. Learn them by heart.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ADD an item → spread + new item</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">added</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">todos</span><span class="p">,</span><span class="w"> </span><span class="nx">newTodo</span><span class="p">];</span>
+
+<span class="c1">// DELETE an item → filter it out</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">removed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">todos</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">idToDelete</span><span class="p">);</span>
+
+<span class="c1">// UPDATE an item → map, change only the matching one</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">todos</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">idToUpdate</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">done</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">t</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<p>In your browser console, create an array of 3 students <code>{ id, name, marks }</code>. Then: add a fourth student, remove the student with id 2, and give student 1 ten extra marks, all without changing the original array. Log both arrays to check.</p>
+</div>
+<h2 id="javascript--9-promises-and-async-await">9. Promises and async/await</h2>
+<p>Some things take time: loading data from a server, for example. JavaScript doesn't wait around. It gives you a <strong>Promise</strong>: an IOU that says "I'll give you the value later".</p>
+<div class="box analogy">
+<p class="box-t">Think of ordering food at a counter</p>
+<p>You order, and they give you a token (the Promise). You don't stand frozen at the counter; you go sit down. When the food is ready, your token number is called (the Promise <strong>resolves</strong>). If they ran out, they tell you (the Promise <strong>rejects</strong>).</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// async/await: write waiting code that reads top to bottom</span>
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getUsers</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"https://jsonplaceholder.typicode.com/users"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Could not load users"</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">data</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li><code>await</code> means "wait here until this Promise is done".</li>
+<li>You can only use <code>await</code> inside an <code>async</code> function.</li>
+<li><code>try/catch</code> handles errors.</li>
+</ul>
+<div class="box warn">
+<p class="box-t">fetch doesn&#x27;t fail on 404</p>
+<p><code>fetch</code> only throws if the network fails. A "404 Not Found" still counts as success! That's why we check <code>res.ok</code> ourselves.</p>
+</div>
+<h2 id="javascript--10-import-and-export">10. Import and export</h2>
+<p>Each file is a <strong>module</strong>. You export things from one file and import them in another.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// math.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">add</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">     </span><span class="c1">// named export</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span><span class="w">          </span><span class="c1">// default export (one per file)</span>
+
+<span class="c1">// App.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">App</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./math"</span><span class="p">;</span><span class="w">        </span><span class="c1">// default: name it anything</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">add</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./math"</span><span class="p">;</span><span class="w">    </span><span class="c1">// named: use the exact name, in {}</span>
+</code></pre></div>
+
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does <code>[...items, newItem]</code> do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Changes <code>items</code> by pushing <code>newItem</code> into it</button>
+<button class="opt" type="button" data-i="1">Creates a new array with all of <code>items</code> plus <code>newItem</code></button>
+<button class="opt" type="button" data-i="2">Removes <code>newItem</code> from <code>items</code></button>
+</div><p class="exp" hidden>Spread copies everything into a brand-new array; the original <code>items</code> is untouched. That's exactly what React wants.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which method should you use to remove the item with id 3 from an array?</p><div class="opts">
+<button class="opt" type="button" data-i="0">map</button>
+<button class="opt" type="button" data-i="1">filter</button>
+<button class="opt" type="button" data-i="2">reduce</button>
+</div><p class="exp" hidden>filter keeps only the items that pass the test: <code>items.filter(i =&gt; i.id !== 3)</code>.</p></div>
+<div class="q" data-correct="2"><p class="qt">What does <code>user?.address?.city</code> give you if <code>user.address</code> doesn't exist?</p><div class="opts">
+<button class="opt" type="button" data-i="0">An error that crashes the app</button>
+<button class="opt" type="button" data-i="1">An empty string</button>
+<button class="opt" type="button" data-i="2">undefined</button>
+</div><p class="exp" hidden>Optional chaining <code>?.</code> stops and returns undefined instead of crashing.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Destructuring unpacks values: <code>const { a } = obj</code>, <code>const [x, y] = arr</code>.</li>
+<li>Spread <code>...</code> makes copies. React loves copies, and hates mutation.</li>
+<li>map = transform all, filter = keep some, reduce = combine into one.</li>
+<li>Add with spread, delete with filter, update with map.</li>
+<li><code>async/await</code> + <code>fetch</code> load data; always check <code>res.ok</code>.</li>
+</ul>
+</div>

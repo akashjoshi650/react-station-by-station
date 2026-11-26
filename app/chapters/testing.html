@@ -1,0 +1,440 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Why developers write tests, and the three kinds of tests</li>
+<li>Setting up Vitest and React Testing Library</li>
+<li>Finding elements the way users do, and simulating clicks and typing</li>
+<li>Testing forms, async data (with mocked APIs), custom hooks, reducers and Redux</li>
+<li>End-to-end tests with Playwright, and what's actually worth testing</li>
+</ul>
+</div>
+<h2 id="testing--why-test">Why test?</h2>
+<p>Every time you change code, something else might break. Clicking through the whole app by hand after every change is slow and you'll miss things. <strong>Automated tests</strong> click through it for you, in seconds, every time.</p>
+<div class="box analogy">
+<p class="box-t">Think of a car&#x27;s quality checks</p>
+<p>A car factory doesn't wait until a customer drives off to see if the brakes work. It tests each bolt (unit tests), then checks that the brake system works as a whole (integration tests), then a test driver takes the finished car around the track (end-to-end tests).</p>
+</div>
+<p>Tests also give you <strong>confidence to refactor</strong>, act as <strong>documentation</strong> of how things should behave, and are expected in most professional teams. Interviewers often ask "how would you test this?".</p>
+<h2 id="testing--the-three-kinds-of-tests">The three kinds of tests</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Tests</th>
+<th>Tools</th>
+<th>Speed</th>
+<th>How many</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Unit</strong></td>
+<td>One function or hook alone (a reducer, <code>formatCurrency</code>)</td>
+<td>Vitest</td>
+<td>Very fast</td>
+<td>Many</td>
+</tr>
+<tr>
+<td><strong>Integration / component</strong></td>
+<td>A component with its children, as a user uses it</td>
+<td>Vitest + React Testing Library</td>
+<td>Fast</td>
+<td>Most of your effort</td>
+</tr>
+<tr>
+<td><strong>End-to-end (E2E)</strong></td>
+<td>The real app in a real browser, full user journeys</td>
+<td>Playwright or Cypress</td>
+<td>Slow</td>
+<td>A few key flows</td>
+</tr>
+</tbody>
+</table>
+<div class="box key">
+<p class="box-t">The golden rule of React Testing Library</p>
+<p><strong>Test what the user sees and does, not how the code works inside.</strong> Don't check state variables or which hook was called. Check "when I click Add, the item appears in the list". Then you can refactor freely, and the tests still pass.</p>
+</div>
+<h2 id="testing--setup-vitest-react-testing-library">Setup: Vitest + React Testing Library</h2>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>vitest<span class="w"> </span>jsdom<span class="w"> </span>@testing-library/react<span class="w"> </span>@testing-library/user-event<span class="w"> </span>@testing-library/jest-dom
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// vite.config.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">()],</span>
+<span class="w">  </span><span class="nx">test</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">environment</span><span class="o">:</span><span class="w"> </span><span class="s2">"jsdom"</span><span class="p">,</span><span class="w">            </span><span class="c1">// a fake browser DOM inside Node</span>
+<span class="w">    </span><span class="nx">globals</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">                    </span><span class="c1">// use describe/it/expect without importing</span>
+<span class="w">    </span><span class="nx">setupFiles</span><span class="o">:</span><span class="w"> </span><span class="s2">"./src/test/setup.js"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// src/test/setup.js</span>
+<span class="k">import</span><span class="w"> </span><span class="s2">"@testing-library/jest-dom/vitest"</span><span class="p">;</span><span class="w">   </span><span class="c1">// adds matchers like toBeInTheDocument()</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// package.json</span>
+<span class="nt">"scripts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"test"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vitest"</span><span class="p">,</span><span class="w"> </span><span class="nt">"test:run"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vitest run"</span><span class="p">,</span><span class="w"> </span><span class="nt">"coverage"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vitest run --coverage"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>Test files live next to the code: <code>Counter.jsx</code> → <code>Counter.test.jsx</code>. Run <code>npm test</code> and Vitest re-runs tests whenever you save.</p>
+<h2 id="testing--your-first-test">Your first test</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// Counter.jsx</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Count</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">count</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span><span class="nx">Increase</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Counter.test.jsx</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">render</span><span class="p">,</span><span class="w"> </span><span class="nx">screen</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@testing-library/react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">userEvent</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@testing-library/user-event"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Counter</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Counter"</span><span class="p">;</span>
+
+<span class="nx">describe</span><span class="p">(</span><span class="s2">"Counter"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s2">"starts at 0"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">Counter</span><span class="w"> </span><span class="p">/&gt;);</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s2">"Count: 0"</span><span class="p">)).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s2">"increases when the button is clicked"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userEvent</span><span class="p">.</span><span class="nx">setup</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">Counter</span><span class="w"> </span><span class="p">/&gt;);</span>
+
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">click</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/increase/i</span><span class="w"> </span><span class="p">}));</span>
+
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s2">"Count: 1"</span><span class="p">)).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p>Every test has the same three steps, often called <strong>Arrange, Act, Assert</strong>:</p>
+<ol>
+<li><strong>Arrange</strong>: render the component (and set up data).</li>
+<li><strong>Act</strong>: do what a user would do (click, type).</li>
+<li><strong>Assert</strong>: check what's on the screen.</li>
+</ol>
+<h2 id="testing--finding-elements-like-a-user">Finding elements like a user</h2>
+<p><code>screen</code> has many ways to find elements. Use them in <strong>this order of preference</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Finds by</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getByRole</code></td>
+<td>Accessible role + name (best!)</td>
+<td><code>getByRole("button", { name: /save/i })</code></td>
+</tr>
+<tr>
+<td><code>getByLabelText</code></td>
+<td>The label of a form field</td>
+<td><code>getByLabelText(/email/i)</code></td>
+</tr>
+<tr>
+<td><code>getByPlaceholderText</code></td>
+<td>Placeholder</td>
+<td><code>getByPlaceholderText("Search...")</code></td>
+</tr>
+<tr>
+<td><code>getByText</code></td>
+<td>Visible text</td>
+<td><code>getByText(/no items yet/i)</code></td>
+</tr>
+<tr>
+<td><code>getByDisplayValue</code></td>
+<td>Current value of an input</td>
+<td><code>getByDisplayValue("Pune")</code></td>
+</tr>
+<tr>
+<td><code>getByAltText</code></td>
+<td>Image alt text</td>
+<td><code>getByAltText("Cabin 001")</code></td>
+</tr>
+<tr>
+<td><code>getByTestId</code></td>
+<td><code>data-testid</code> attribute (last resort)</td>
+<td><code>getByTestId("chart")</code></td>
+</tr>
+</tbody>
+</table>
+<p>Common roles: <code>button</code>, <code>link</code>, <code>heading</code>, <code>textbox</code>, <code>checkbox</code>, <code>combobox</code> (select), <code>listitem</code>, <code>dialog</code>, <code>alert</code>, <code>img</code>.</p>
+<div class="box tip">
+<p class="box-t">getByRole doubles as an accessibility check</p>
+<p>If <code>getByRole("button", { name: "Delete" })</code> can't find your delete button, a screen reader user probably can't either (maybe it's a <code>&lt;div&gt;</code> or an icon without a label). Good tests push you towards accessible code.</p>
+</div>
+<h3 id="testing--getby-vs-queryby-vs-findby">getBy vs queryBy vs findBy</h3>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>If not found</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getBy…</code></td>
+<td>throws an error</td>
+<td>things that <strong>should</strong> be there now</td>
+</tr>
+<tr>
+<td><code>queryBy…</code></td>
+<td>returns <code>null</code></td>
+<td>checking something is <strong>not</strong> there: <code>expect(screen.queryByText("Error")).not.toBeInTheDocument()</code></td>
+</tr>
+<tr>
+<td><code>findBy…</code></td>
+<td>waits (async), then throws</td>
+<td>things that <strong>appear later</strong> (after fetching)</td>
+</tr>
+</tbody>
+</table>
+<p>Add <code>All</code> for several matches: <code>getAllByRole("listitem")</code>.</p>
+<h3 id="testing--useful-matchers-from-jest-dom">Useful matchers (from jest-dom)</h3>
+<div class="hl"><pre><span></span><code><span class="nx">expect</span><span class="p">(</span><span class="nx">el</span><span class="p">).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">el</span><span class="p">).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">button</span><span class="p">).</span><span class="nx">toBeDisabled</span><span class="p">();</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">input</span><span class="p">).</span><span class="nx">toHaveValue</span><span class="p">(</span><span class="s2">"Asha"</span><span class="p">);</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">checkbox</span><span class="p">).</span><span class="nx">toBeChecked</span><span class="p">();</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">el</span><span class="p">).</span><span class="nx">toHaveTextContent</span><span class="p">(</span><span class="sr">/total: \$32/i</span><span class="p">);</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">el</span><span class="p">).</span><span class="nx">toHaveClass</span><span class="p">(</span><span class="s2">"sold-out"</span><span class="p">);</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">input</span><span class="p">).</span><span class="nx">toHaveFocus</span><span class="p">();</span>
+<span class="nx">expect</span><span class="p">(</span><span class="nx">list</span><span class="p">.</span><span class="nx">children</span><span class="p">).</span><span class="nx">toHaveLength</span><span class="p">(</span><span class="mf">3</span><span class="p">);</span>
+</code></pre></div>
+
+<h2 id="testing--testing-a-form">Testing a form</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// PackingForm.test.jsx</span>
+<span class="nx">it</span><span class="p">(</span><span class="s2">"adds an item and clears the input"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userEvent</span><span class="p">.</span><span class="nx">setup</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">onAddItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="p">();</span><span class="w">                          </span><span class="c1">// a fake function that records its calls</span>
+<span class="w">  </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">Form</span><span class="w"> </span><span class="na">onAddItem</span><span class="o">=</span><span class="p">{</span><span class="nx">onAddItem</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;);</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">selectOptions</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"combobox"</span><span class="p">),</span><span class="w"> </span><span class="s2">"3"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">type</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByPlaceholderText</span><span class="p">(</span><span class="sr">/item/i</span><span class="p">),</span><span class="w"> </span><span class="s2">"Socks"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">click</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/add/i</span><span class="w"> </span><span class="p">}));</span>
+
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">onAddItem</span><span class="p">).</span><span class="nx">toHaveBeenCalledTimes</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">onAddItem</span><span class="p">).</span><span class="nx">toHaveBeenCalledWith</span><span class="p">(</span><span class="nx">expect</span><span class="p">.</span><span class="nx">objectContaining</span><span class="p">({</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Socks"</span><span class="p">,</span><span class="w"> </span><span class="nx">quantity</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">packed</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByPlaceholderText</span><span class="p">(</span><span class="sr">/item/i</span><span class="p">)).</span><span class="nx">toHaveValue</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"does not add an empty item"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userEvent</span><span class="p">.</span><span class="nx">setup</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">onAddItem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">Form</span><span class="w"> </span><span class="na">onAddItem</span><span class="o">=</span><span class="p">{</span><span class="nx">onAddItem</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;);</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">click</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/add/i</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">onAddItem</span><span class="p">).</span><span class="nx">not</span><span class="p">.</span><span class="nx">toHaveBeenCalled</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p><code>vi.fn()</code> creates a <strong>mock function</strong>: a pretend function that remembers how it was called. Perfect for testing callback props.</p>
+<h3 id="testing--a-validation-error-appears">A validation error appears</h3>
+<div class="hl"><pre><span></span><code><span class="nx">it</span><span class="p">(</span><span class="s2">"shows an error for an invalid email"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userEvent</span><span class="p">.</span><span class="nx">setup</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">SignupForm</span><span class="w"> </span><span class="p">/&gt;);</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">type</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByLabelText</span><span class="p">(</span><span class="sr">/email/i</span><span class="p">),</span><span class="w"> </span><span class="s2">"not-an-email"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">tab</span><span class="p">();</span><span class="w">                                   </span><span class="c1">// leave the field → onBlur validation</span>
+
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">screen</span><span class="p">.</span><span class="nx">findByRole</span><span class="p">(</span><span class="s2">"alert"</span><span class="p">)).</span><span class="nx">toHaveTextContent</span><span class="p">(</span><span class="sr">/valid email/i</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<h2 id="testing--testing-async-data-with-a-mocked-api">Testing async data with a mocked API</h2>
+<p>Tests shouldn't call real servers (slow, flaky, and they might change real data). <strong>MSW (Mock Service Worker)</strong> intercepts network requests in tests and returns fake responses.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>msw
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// src/test/server.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">http</span><span class="p">,</span><span class="w"> </span><span class="nx">HttpResponse</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"msw"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setupServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"msw/node"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">handlers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="nx">http</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"https://api.example.com/cabins"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">HttpResponse</span><span class="p">.</span><span class="nx">json</span><span class="p">([{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"001"</span><span class="p">,</span><span class="w"> </span><span class="nx">maxCapacity</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">regularPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">250</span><span class="w"> </span><span class="p">}])</span>
+<span class="w">  </span><span class="p">),</span>
+<span class="p">];</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setupServer</span><span class="p">(...</span><span class="nx">handlers</span><span class="p">);</span>
+
+<span class="c1">// src/test/setup.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./server"</span><span class="p">;</span>
+<span class="nx">beforeAll</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">listen</span><span class="p">());</span>
+<span class="nx">afterEach</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">resetHandlers</span><span class="p">());</span>
+<span class="nx">afterAll</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">server</span><span class="p">.</span><span class="nx">close</span><span class="p">());</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="nx">it</span><span class="p">(</span><span class="s2">"shows cabins after loading"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">CabinTable</span><span class="w"> </span><span class="p">/&gt;,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">wrapper</span><span class="o">:</span><span class="w"> </span><span class="nx">AllProviders</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">screen</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span><span class="w">          </span><span class="c1">// spinner first (if it has role="status")</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">screen</span><span class="p">.</span><span class="nx">findByText</span><span class="p">(</span><span class="s2">"001"</span><span class="p">)).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span><span class="w">      </span><span class="c1">// then the data</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"shows an error when the request fails"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">server</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">http</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"https://api.example.com/cabins"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">HttpResponse</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="mf">500</span><span class="w"> </span><span class="p">})));</span>
+<span class="w">  </span><span class="nx">render</span><span class="p">(&lt;</span><span class="nt">CabinTable</span><span class="w"> </span><span class="p">/&gt;,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">wrapper</span><span class="o">:</span><span class="w"> </span><span class="nx">AllProviders</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">screen</span><span class="p">.</span><span class="nx">findByText</span><span class="p">(</span><span class="sr">/could not be loaded/i</span><span class="p">)).</span><span class="nx">toBeInTheDocument</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<h2 id="testing--components-that-need-providers">Components that need providers</h2>
+<p>Components that use React Query, Redux, the Router or Context need those providers in tests too. Make one wrapper and reuse it:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// src/test/utils.jsx</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">AllProviders</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">QueryClient</span><span class="p">({</span><span class="w"> </span><span class="nx">defaultOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">queries</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">retry</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">  </span><span class="c1">// no retries in tests</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">QueryClientProvider</span><span class="w"> </span><span class="na">client</span><span class="o">=</span><span class="p">{</span><span class="nx">queryClient</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Provider</span><span class="w"> </span><span class="na">store</span><span class="o">=</span><span class="p">{</span><span class="nx">makeStore</span><span class="p">()}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">MemoryRouter</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">MemoryRouter</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Provider</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">QueryClientProvider</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">renderWithProviders</span><span class="p">(</span><span class="nx">ui</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">render</span><span class="p">(</span><span class="nx">ui</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">wrapper</span><span class="o">:</span><span class="w"> </span><span class="nx">AllProviders</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>MemoryRouter</code> is a router that keeps its history in memory, made for tests. Use <code>initialEntries={["/cabins/1"]}</code> to start on a specific URL.</p>
+<h2 id="testing--testing-reducers-and-redux-slices">Testing reducers and Redux slices</h2>
+<p>Reducers are <strong>pure functions</strong>, the easiest thing in the world to test:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">cartReducer</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">addItem</span><span class="p">,</span><span class="w"> </span><span class="nx">deleteItem</span><span class="p">,</span><span class="w"> </span><span class="nx">getTotalCartPrice</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./cartSlice"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">pizza</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pizzaId</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Margherita"</span><span class="p">,</span><span class="w"> </span><span class="nx">quantity</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">unitPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="nx">totalPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">10</span><span class="w"> </span><span class="p">};</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"adds an item"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cartReducer</span><span class="p">({</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">addItem</span><span class="p">(</span><span class="nx">pizza</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">).</span><span class="nx">toEqual</span><span class="p">([</span><span class="nx">pizza</span><span class="p">]);</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"deletes an item"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cartReducer</span><span class="p">({</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">pizza</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">deleteItem</span><span class="p">(</span><span class="mf">1</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">).</span><span class="nx">toHaveLength</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"calculates the total price"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">getTotalCartPrice</span><span class="p">({</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">pizza</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">pizza</span><span class="p">,</span><span class="w"> </span><span class="nx">pizzaId</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">totalPrice</span><span class="o">:</span><span class="w"> </span><span class="mf">24</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">})).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">34</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<h2 id="testing--testing-custom-hooks">Testing custom hooks</h2>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">renderHook</span><span class="p">,</span><span class="w"> </span><span class="nx">act</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@testing-library/react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useToggle</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./useToggle"</span><span class="p">;</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s2">"toggles"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">renderHook</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">useToggle</span><span class="p">(</span><span class="kc">false</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">result</span><span class="p">.</span><span class="nx">current</span><span class="p">[</span><span class="mf">0</span><span class="p">]).</span><span class="nx">toBe</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">act</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">result</span><span class="p">.</span><span class="nx">current</span><span class="p">[</span><span class="mf">1</span><span class="p">]());</span><span class="w">          </span><span class="c1">// act = "let React finish updating"</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">result</span><span class="p">.</span><span class="nx">current</span><span class="p">[</span><span class="mf">0</span><span class="p">]).</span><span class="nx">toBe</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<h2 id="testing--mocking-timers-and-modules">Mocking timers and modules</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// fake timers: test debounces and intervals without waiting</span>
+<span class="nx">vi</span><span class="p">.</span><span class="nx">useFakeTimers</span><span class="p">();</span>
+<span class="nx">act</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">1000</span><span class="p">));</span>
+<span class="nx">vi</span><span class="p">.</span><span class="nx">useRealTimers</span><span class="p">();</span>
+
+<span class="c1">// replace a whole module</span>
+<span class="nx">vi</span><span class="p">.</span><span class="nx">mock</span><span class="p">(</span><span class="s2">"../services/apiCabins"</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">getCabins</span><span class="o">:</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="p">().</span><span class="nx">mockResolvedValue</span><span class="p">([{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"001"</span><span class="w"> </span><span class="p">}])</span><span class="w"> </span><span class="p">}));</span>
+</code></pre></div>
+
+<h2 id="testing--end-to-end-tests-with-playwright">End-to-end tests with Playwright</h2>
+<p>E2E tests drive a <strong>real browser</strong> through your <strong>real app</strong>. Use them for the few flows that must never break: sign up, log in, checkout.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>init<span class="w"> </span>playwright@latest
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// e2e/order.spec.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@playwright/test"</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s2">"a user can order a pizza"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s2">"http://localhost:5173/"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByPlaceholder</span><span class="p">(</span><span class="s2">"Your full name"</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s2">"Asha"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/start ordering/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/add to cart/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">first</span><span class="p">().</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"link"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/open cart/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"link"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/order pizzas/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="sr">/phone/i</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s2">"9876543210"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="sr">/address/i</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s2">"MG Road, Pune"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"button"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/order now/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="sr">/order #/i</span><span class="p">)).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p>Run with <code>npx playwright test</code>, or <code>npx playwright test --ui</code> to watch it click through your app.</p>
+<h2 id="testing--what-to-test-and-what-not-to">What to test (and what not to)</h2>
+<p><strong>Test:</strong></p>
+<ul>
+<li>Things users do: add, delete, filter, submit, log in.</li>
+<li>Different states: loading, empty, error, success.</li>
+<li>Edge cases: empty input, very long text, zero items, a failing API.</li>
+<li>Business logic: reducers, selectors, price calculations, validation schemas.</li>
+<li>Bugs you fixed: write a test that fails without the fix, so the bug never returns.</li>
+</ul>
+<p><strong>Don't test:</strong></p>
+<ul>
+<li>React itself ("does useState work?") or third-party libraries.</li>
+<li>Implementation details: state variable names, how many times a function was called internally.</li>
+<li>Styles and exact markup (snapshot tests break on every small change and are rarely read).</li>
+</ul>
+<div class="box tip">
+<p class="box-t">Coverage is a guide, not a goal</p>
+<p><code>npm run coverage</code> shows which lines your tests run. Aim to cover important logic and user flows. 100% coverage of trivial code isn't the goal; confidence is.</p>
+</div>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Write tests for the Far Away app: adding an item, packing it (checkbox), deleting it, and the stats text at 0%, 50% and 100%.</li>
+<li>Test your useReducer bank account reducer: every action, and that loans can't be taken twice.</li>
+<li>Mock the OMDB API with MSW and test usePopcorn's search: loading, results, "Movie not found".</li>
+<li>Write one Playwright test for a full flow in one of your projects.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Which query should you prefer to find a button?</p><div class="opts">
+<button class="opt" type="button" data-i="0">getByTestId</button>
+<button class="opt" type="button" data-i="1">getByRole("button", { name: ... })</button>
+<button class="opt" type="button" data-i="2">querySelector(".btn")</button>
+</div><p class="exp" hidden>getByRole finds elements the way users and screen readers do.</p></div>
+<div class="q" data-correct="2"><p class="qt">The data appears after a fetch. Which query do you use?</p><div class="opts">
+<button class="opt" type="button" data-i="0">getByText</button>
+<button class="opt" type="button" data-i="1">queryByText</button>
+<button class="opt" type="button" data-i="2">findByText (it waits)</button>
+</div><p class="exp" hidden>findBy queries return a Promise that resolves when the element appears.</p></div>
+<div class="q" data-correct="1"><p class="qt">How do you check that an error message is NOT on screen?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>expect(screen.getByText("Error")).toBeNull()</code></button>
+<button class="opt" type="button" data-i="1"><code>expect(screen.queryByText("Error")).not.toBeInTheDocument()</code></button>
+</div><p class="exp" hidden>getBy throws when nothing is found; queryBy returns null.</p></div>
+<div class="q" data-correct="1"><p class="qt">Why mock the API with MSW in tests?</p><div class="opts">
+<button class="opt" type="button" data-i="0">To make the app faster in production</button>
+<button class="opt" type="button" data-i="1">So tests are fast, reliable and don't depend on or change a real server</button>
+</div><p class="exp" hidden>Real network calls make tests slow and flaky.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Unit (functions, reducers) → integration (components with RTL) → a few E2E (Playwright).</li>
+<li>Test what users see and do, not internal state.</li>
+<li>Arrange → Act → Assert. Use <code>userEvent</code> for clicks and typing.</li>
+<li>Prefer <code>getByRole</code> and <code>getByLabelText</code>; <code>queryBy</code> for "not there"; <code>findBy</code> for "appears later".</li>
+<li>Mock the network with MSW; wrap components in the providers they need.</li>
+<li>Reducers and selectors are pure functions: test them directly.</li>
+</ul>
+</div>

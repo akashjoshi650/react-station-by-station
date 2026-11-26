@@ -1,0 +1,485 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Why data from a server needs different tools than UI state</li>
+<li>The core ideas: queries, mutations, query keys, the cache, fresh vs stale</li>
+<li>Reading data with <code>useQuery</code> and changing it with <code>useMutation</code>, wrapped in custom hooks</li>
+<li>Filters, sorting, pagination and prefetching driven by the URL</li>
+<li>Optimistic updates: making the UI feel instant</li>
+</ul>
+</div>
+<p><strong>TanStack Query</strong> (everyone still calls it <strong>React Query</strong>) is one of the most useful libraries in the React world. Once you use it, you'll never go back to fetching in <code>useEffect</code>.</p>
+<h2 id="react-query--why-server-data-is-different">Why server data is different</h2>
+<p>UI state (is the menu open?) lives in your app and only changes when <strong>you</strong> change it. <strong>Server state</strong> (the list of cabins) lives on a server:</p>
+<ul>
+<li>it's <strong>asynchronous</strong>: loading takes time and can fail,</li>
+<li>it's <strong>shared</strong>: other users can change it while you're looking at it,</li>
+<li>your copy can become <strong>out of date</strong> without you knowing.</li>
+</ul>
+<p>Doing this properly with <code>useEffect</code> + <code>useState</code> means writing, for <strong>every</strong> request: loading state, error state, cancelling old requests, avoiding duplicate requests, caching, refetching when data changes… That's a lot of code, and it's easy to get wrong.</p>
+<div class="box analogy">
+<p class="box-t">Think of a fridge and the market</p>
+<p>The <strong>server</strong> is the market: that's where the real, fresh food is. React Query keeps a copy in your <strong>fridge</strong> (the cache) so you can use it instantly without going to the market each time.
+- It knows when food gets <strong>old</strong> (stale) and quietly buys fresh groceries in the background.
+- If two people in the house want milk at the same time, it makes <strong>one</strong> trip, not two (deduplication).
+- When you buy something new or throw something out (a <strong>mutation</strong>), it marks the old stock as <strong>expired</strong> (invalidation) and restocks.</p>
+</div>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="20" width="175" height="56" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="102.5" y="45.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">&lt;CabinTable /&gt;</text><text x="102.5" y="60.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#0b4f66" opacity="0.85">useQuery([&#x27;cabins&#x27;])</text><rect x="15" y="96" width="175" height="56" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="102.5" y="121.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">&lt;Dashboard /&gt;</text><text x="102.5" y="136.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#0b4f66" opacity="0.85">useQuery([&#x27;cabins&#x27;])</text><rect x="15" y="200" width="175" height="66" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="102.5" y="230.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#7c2d12">&lt;DeleteButton /&gt;</text><text x="102.5" y="245.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#7c2d12" opacity="0.85">useMutation(deleteCabin)</text><rect x="265" y="20" width="190" height="160" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="360" y="42" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">QUERY CACHE</text><rect x="280" y="55" width="160" height="48" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="360.0" y="76.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#065f46">[&#x27;cabins&#x27;]</text><text x="360.0" y="91.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.2" font-weight="400" fill="#065f46" opacity="0.85">fresh → serve from cache</text><rect x="280" y="115" width="160" height="48" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="360.0" y="136.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#7c2d12">[&#x27;bookings&#x27;, &#x27;all&#x27;, 1]</text><text x="360.0" y="151.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.2" font-weight="400" fill="#7c2d12" opacity="0.85">stale → refetch in bg</text><rect x="525" y="60" width="140" height="80" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="595.0" y="97.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Server</text><text x="595.0" y="113.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#334155" opacity="0.85">Supabase / API</text><path d="M190.0,48.0 L265.0,60.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M190.0,124.0 L265.0,108.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M455.0,76.0 L525.0,84.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a6)"/><rect x="448.4" y="64.0" width="83.2" height="32" rx="4" fill="#ffffff" opacity="0.95"/><text x="490.0" y="76.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">fetch once,</text><text x="490.0" y="91.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">deduplicated</text><path d="M525.0,120.0 L455.0,116.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="472.8" y="109.5" width="34.4" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="490.0" y="121.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#10b981">data</text><path d="M190.0,219.8 L595.0,219.8 L595.0,140.0" fill="none" stroke="#f97316" stroke-width="1.6" marker-end="url(#a2)"/><rect x="473.9" y="211.3" width="77.1" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="512.5" y="223.3" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#f97316">1. mutate()</text><path d="M190.0,252.8 L360.0,252.8 L360.0,180.0" fill="none" stroke="#f97316" stroke-width="1.6" marker-end="url(#a2)"/><rect x="175.8" y="260.3" width="278.4" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="315.0" y="272.3" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#f97316">2. onSuccess → invalidateQueries([&#x27;cabins&#x27;])</text></svg></div><figcaption>React Query sits between your components and the server. Components read from the cache; React Query decides when to fetch.</figcaption></figure>
+
+<h2 id="react-query--what-react-query-does-for-you">What React Query does for you</h2>
+<ul>
+<li><strong>Caching</strong>: revisit a page and the data shows instantly.</li>
+<li><strong>Deduplication</strong>: ten components asking for <code>["cabins"]</code> → one request.</li>
+<li><strong>Background refetching</strong> when data is stale: on window focus, reconnect, or a timer.</li>
+<li><strong>Loading and error states</strong> out of the box.</li>
+<li><strong>Retries</strong> failed requests automatically (3 times by default).</li>
+<li><strong>Mutations</strong> with easy cache updates.</li>
+<li><strong>Pagination, infinite scroll, prefetching, optimistic updates.</strong></li>
+<li><strong>DevTools</strong> to see everything in the cache.</li>
+</ul>
+<h2 id="react-query--setup">Setup</h2>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>@tanstack/react-query<span class="w"> </span>@tanstack/react-query-devtools
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// App.jsx</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">QueryClient</span><span class="p">,</span><span class="w"> </span><span class="nx">QueryClientProvider</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tanstack/react-query"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ReactQueryDevtools</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tanstack/react-query-devtools"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">QueryClient</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">defaultOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">queries</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">staleTime</span><span class="o">:</span><span class="w"> </span><span class="mf">60</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1000</span><span class="p">,</span><span class="w">   </span><span class="c1">// data stays "fresh" for 60 seconds</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">QueryClientProvider</span><span class="w"> </span><span class="na">client</span><span class="o">=</span><span class="p">{</span><span class="nx">queryClient</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ReactQueryDevtools</span><span class="w"> </span><span class="na">initialIsOpen</span><span class="o">=</span><span class="p">{</span><span class="kc">false</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">GlobalStyles</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">BrowserRouter</span><span class="p">&gt;{</span><span class="cm">/* routes */</span><span class="p">}&lt;/</span><span class="nt">BrowserRouter</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Toaster</span><span class="w"> </span><span class="na">position</span><span class="o">=</span><span class="s">"top-center"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">QueryClientProvider</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The <strong>QueryClient</strong> holds the cache. The <strong>Provider</strong> makes it available to every component, like a Context.</p>
+<h2 id="react-query--reading-data-usequery">Reading data: useQuery</h2>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useQuery</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tanstack/react-query"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getCabins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiCabins"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">CabinTable</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">cabins</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">],</span><span class="w">     </span><span class="c1">// the name of this data in the cache</span>
+<span class="w">    </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">,</span><span class="w">       </span><span class="c1">// a function that returns a Promise</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isPending</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ErrorMessage</span><span class="w"> </span><span class="na">message</span><span class="o">=</span><span class="p">{</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CabinRow</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>That's it. No <code>useEffect</code>, no <code>useState</code>, no AbortController.</p>
+<h3 id="react-query--the-query-key">The query key</h3>
+<p>The <strong>query key</strong> is the label on the box in the fridge. It identifies the data in the cache.</p>
+<ul>
+<li>It's always an <strong>array</strong>: <code>["cabins"]</code>, <code>["booking", 42]</code>, <code>["bookings", filter, sortBy, page]</code>.</li>
+<li><strong>Every variable the query depends on goes in the key.</strong> When any part changes, React Query treats it as different data, fetches it, and caches it separately.</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="c1">// ✅ the id is in the key — booking 42 and booking 43 are cached separately</span>
+<span class="nx">useQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"booking"</span><span class="p">,</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">],</span><span class="w"> </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBooking</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// ❌ bug: every booking shares one cache entry, so you'll see the wrong booking</span>
+<span class="nx">useQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"booking"</span><span class="p">],</span><span class="w"> </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBooking</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h3 id="react-query--ispending-vs-isfetching">isPending vs isFetching</h3>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>True when</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isPending</code></td>
+<td>there's <strong>no data yet</strong> (first load)</td>
+<td>full-page spinner</td>
+</tr>
+<tr>
+<td><code>isFetching</code></td>
+<td><strong>any</strong> request is running, including background refetches</td>
+<td>a small "updating…" indicator</td>
+</tr>
+<tr>
+<td><code>isError</code> / <code>error</code></td>
+<td>the request failed (after retries)</td>
+<td>error message</td>
+</tr>
+</tbody>
+</table>
+<div class="box tip">
+<p class="box-t">Version note</p>
+<p>In React Query v5 (current), the first-load flag is <code>isPending</code>. Older code and the course videos use <code>isLoading</code>, which in v5 means "pending <strong>and</strong> fetching". For the first-load spinner, either works.</p>
+</div>
+<h3 id="react-query--fresh-stale-and-garbage-collection">Fresh, stale, and garbage collection</h3>
+<p>Try it. Press the buttons and watch what React Query does with the cache:</p>
+<div class="demo" data-demo="rq"></div>
+
+<ul>
+<li><strong>Fresh</strong>: data younger than <code>staleTime</code>. React Query serves it from the cache and <strong>doesn't refetch</strong>.</li>
+<li><strong>Stale</strong>: older than <code>staleTime</code>. React Query still <strong>shows it instantly</strong>, but refetches in the background on triggers: a component mounting, the window regaining focus, or the network reconnecting.</li>
+<li><strong>Inactive</strong>: no component uses it anymore. After <code>gcTime</code> (default 5 minutes) it's deleted.</li>
+</ul>
+<p>The default <code>staleTime</code> is <strong>0</strong>: data is stale immediately. That's why you often see a refetch when you come back to the browser tab.</p>
+<h2 id="react-query--the-custom-hook-pattern">The custom-hook pattern</h2>
+<p>Don't scatter <code>useQuery</code> calls everywhere. Wrap each in a small custom hook inside its feature folder:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// features/cabins/useCabins.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useCabins</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">cabins</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">cabins</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// features/bookings/useBooking.js — reading the id from the URL</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useBooking</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">bookingId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useParams</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">booking</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"booking"</span><span class="p">,</span><span class="w"> </span><span class="nx">bookingId</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBooking</span><span class="p">(</span><span class="nx">bookingId</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">retry</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w">                  </span><span class="c1">// a missing booking won't appear on retry</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">booking</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Components become one line: <code>const { isPending, cabins } = useCabins();</code>.</p>
+<h2 id="react-query--changing-data-usemutation">Changing data: useMutation</h2>
+<p>A <strong>mutation</strong> is any create, update or delete. After it succeeds, you <strong>invalidate</strong> the related queries so they refetch.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// features/cabins/useDeleteCabin.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">,</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tanstack/react-query"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">toast</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hot-toast"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">deleteCabinApi</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiCabins"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useDeleteCabin</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="o">:</span><span class="w"> </span><span class="nx">isDeleting</span><span class="p">,</span><span class="w"> </span><span class="nx">mutate</span><span class="o">:</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="nx">deleteCabinApi</span><span class="p">,</span><span class="w">          </span><span class="c1">// receives whatever you pass to mutate()</span>
+<span class="w">    </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">toast</span><span class="p">.</span><span class="nx">success</span><span class="p">(</span><span class="s2">"Cabin successfully deleted"</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">invalidateQueries</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// mark stale → refetch</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">onError</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isDeleting</span><span class="p">,</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// in CabinRow</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isDeleting</span><span class="p">,</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDeleteCabin</span><span class="p">();</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="p">(</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">)}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isDeleting</span><span class="p">}&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">You never update lists by hand</p>
+<p>After creating, editing or deleting, you don't write <code>setCabins(...)</code>. You just say "the cabins are out of date", and React Query refetches, and <strong>every</strong> component showing cabins updates by itself.</p>
+</div>
+<h3 id="react-query--create-and-edit">Create and edit</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useCreateCabin</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mutate</span><span class="o">:</span><span class="w"> </span><span class="nx">createCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="o">:</span><span class="w"> </span><span class="nx">isCreating</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="nx">createEditCabin</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">toast</span><span class="p">.</span><span class="nx">success</span><span class="p">(</span><span class="s2">"New cabin successfully created"</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">invalidateQueries</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">onError</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isCreating</span><span class="p">,</span><span class="w"> </span><span class="nx">createCabin</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useEditCabin</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mutate</span><span class="o">:</span><span class="w"> </span><span class="nx">editCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">isPending</span><span class="o">:</span><span class="w"> </span><span class="nx">isEditing</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="c1">// mutationFn takes ONE argument, so pass an object</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">newCabinData</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">createEditCabin</span><span class="p">(</span><span class="nx">newCabinData</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">toast</span><span class="p">.</span><span class="nx">success</span><span class="p">(</span><span class="s2">"Cabin successfully edited"</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">invalidateQueries</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">onError</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isEditing</span><span class="p">,</span><span class="w"> </span><span class="nx">editCabin</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// in the form: per-call callbacks run in addition to the hook's own</span>
+<span class="nx">editCabin</span><span class="p">({</span><span class="w"> </span><span class="nx">newCabinData</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">image</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">editId</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">reset</span><span class="p">();</span><span class="w"> </span><span class="nx">onCloseModal</span><span class="o">?</span><span class="p">.();</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h3 id="react-query--updating-the-cache-directly">Updating the cache directly</h3>
+<p>Sometimes you already <strong>have</strong> the new data, so there's no need to refetch:</p>
+<div class="hl"><pre><span></span><code><span class="nx">onSuccess</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">user</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">setQueryData</span><span class="p">([</span><span class="s2">"user"</span><span class="p">],</span><span class="w"> </span><span class="nx">user</span><span class="p">);</span><span class="w">     </span><span class="c1">// put it straight into the cache</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="react-query--filters-sorting-and-pagination-from-the-url">Filters, sorting and pagination from the URL</h2>
+<p>Putting these in the URL (<code>?status=checked-in&amp;sortBy=startDate-desc&amp;page=2</code>) makes views shareable. The hook reads the URL and builds the query key from it:</p>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useBookings</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">searchParams</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSearchParams</span><span class="p">();</span>
+
+<span class="w">  </span><span class="c1">// FILTER</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">filterValue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="nx">filterValue</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">filterValue</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"all"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">field</span><span class="o">:</span><span class="w"> </span><span class="s2">"status"</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="nx">filterValue</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="c1">// SORT</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sortByRaw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"sortBy"</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s2">"startDate-desc"</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">field</span><span class="p">,</span><span class="w"> </span><span class="nx">direction</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">sortByRaw</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s2">"-"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sortBy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">field</span><span class="p">,</span><span class="w"> </span><span class="nx">direction</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="c1">// PAGINATION</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">!</span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"page"</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nb">Number</span><span class="p">(</span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"page"</span><span class="p">));</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">bookings</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"bookings"</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBookings</span><span class="p">({</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="c1">// PRE-FETCH the next and previous pages so clicking feels instant</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">pageCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">ceil</span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">PAGE_SIZE</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">page</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">pageCount</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">prefetchQuery</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"bookings"</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">],</span>
+<span class="w">      </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBookings</span><span class="p">({</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="o">:</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">page</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span>
+<span class="w">    </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">prefetchQuery</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"bookings"</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">],</span>
+<span class="w">      </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getBookings</span><span class="p">({</span><span class="w"> </span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">sortBy</span><span class="p">,</span><span class="w"> </span><span class="nx">page</span><span class="o">:</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">bookings</span><span class="p">,</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The UI controls just change the URL:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Filter</span><span class="p">({</span><span class="w"> </span><span class="nx">filterField</span><span class="p">,</span><span class="w"> </span><span class="nx">options</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">searchParams</span><span class="p">,</span><span class="w"> </span><span class="nx">setSearchParams</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSearchParams</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">filterField</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">options</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">value</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">filterField</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"page"</span><span class="p">))</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"page"</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span><span class="w">   </span><span class="c1">// reset to page 1 on a new filter</span>
+<span class="w">    </span><span class="nx">setSearchParams</span><span class="p">(</span><span class="nx">searchParams</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">StyledFilter</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">options</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">FilterButton</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">o</span><span class="p">.</span><span class="nx">value</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">(</span><span class="nx">o</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="err">$</span><span class="na">active</span><span class="o">=</span><span class="p">{</span><span class="nx">o</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">current</span><span class="p">}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">o</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">current</span><span class="p">}&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">o</span><span class="p">.</span><span class="nx">label</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">FilterButton</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">StyledFilter</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="p">&lt;</span><span class="nt">Filter</span><span class="w"> </span><span class="na">filterField</span><span class="o">=</span><span class="s">"status"</span><span class="w"> </span><span class="na">options</span><span class="o">=</span><span class="p">{[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"all"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"All"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"checked-out"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Checked out"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"checked-in"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Checked in"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="s2">"unconfirmed"</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Unconfirmed"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">]}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<h2 id="react-query--dependent-queries-wait-for-something-first">Dependent queries: wait for something first</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useUser</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">settings</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQuery</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"settings"</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="o">?</span><span class="p">.</span><span class="nx">id</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">queryFn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getSettings</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">enabled</span><span class="o">:</span><span class="w"> </span><span class="o">!!</span><span class="nx">user</span><span class="p">,</span><span class="w">       </span><span class="c1">// don't run until we have a user</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<h2 id="react-query--optimistic-updates-instant-ui">Optimistic updates: instant UI</h2>
+<p>For small actions (like, toggle, check a box) you can update the screen <strong>before</strong> the server answers, and roll back if it fails.</p>
+<div class="box analogy">
+<p class="box-t">Think of a confident waiter</p>
+<p>You ask for more water, and the waiter writes "water ✓" on your table's list before even walking to the kitchen, because it almost always works. If the kitchen says "we're out", the waiter crosses it off and apologises.</p>
+</div>
+<p>Click the heart. It turns red <strong>instantly</strong>. Tick "make the server fail" to see the rollback:</p>
+<div class="demo" data-demo="optimistic"></div>
+
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useToggleFavourite</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">queryClient</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useQueryClient</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">useMutation</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">mutationFn</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">isFav</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">updateCabin</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isFav</span><span class="w"> </span><span class="p">}),</span>
+
+<span class="w">    </span><span class="nx">onMutate</span><span class="o">:</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">isFav</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">cancelQueries</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">]</span><span class="w"> </span><span class="p">});</span><span class="w">        </span><span class="c1">// stop refetches overwriting us</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">previous</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">getQueryData</span><span class="p">([</span><span class="s2">"cabins"</span><span class="p">]);</span><span class="w">             </span><span class="c1">// remember the old data</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">setQueryData</span><span class="p">([</span><span class="s2">"cabins"</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="nx">old</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">        </span><span class="nx">old</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">c</span><span class="p">,</span><span class="w"> </span><span class="nx">isFav</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">c</span><span class="p">))</span><span class="w">              </span><span class="c1">// change the cache now</span>
+<span class="w">      </span><span class="p">);</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">previous</span><span class="w"> </span><span class="p">};</span><span class="w">                                              </span><span class="c1">// passed to onError</span>
+<span class="w">    </span><span class="p">},</span>
+
+<span class="w">    </span><span class="nx">onError</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">,</span><span class="w"> </span><span class="nx">vars</span><span class="p">,</span><span class="w"> </span><span class="nx">context</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">setQueryData</span><span class="p">([</span><span class="s2">"cabins"</span><span class="p">],</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">previous</span><span class="p">);</span><span class="w">            </span><span class="c1">// roll back</span>
+<span class="w">      </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s2">"Couldn't update"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">},</span>
+
+<span class="w">    </span><span class="nx">onSettled</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">queryClient</span><span class="p">.</span><span class="nx">invalidateQueries</span><span class="p">({</span><span class="w"> </span><span class="nx">queryKey</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cabins"</span><span class="p">]</span><span class="w"> </span><span class="p">}),</span><span class="w">   </span><span class="c1">// sync with the server</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="react-query--useful-options">Useful options</h2>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>What it does</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>staleTime</code></td>
+<td>How long data counts as fresh</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>gcTime</code></td>
+<td>How long unused data stays in the cache</td>
+<td>5 minutes</td>
+</tr>
+<tr>
+<td><code>retry</code></td>
+<td>How many times to retry a failed query</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td><code>false</code> = don't run yet</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>refetchOnWindowFocus</code></td>
+<td>Refetch when you come back to the tab (if stale)</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>refetchInterval</code></td>
+<td>Poll every N ms (e.g. live dashboards)</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>placeholderData: keepPreviousData</code></td>
+<td>Keep showing the old page while the next one loads</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>select</code></td>
+<td>Transform/pick part of the data for this component</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="react-query--react-query-devtools">React Query DevTools</h2>
+<p>The floating flower icon opens the DevTools. You'll see every query key, its status (fresh, fetching, stale, inactive), the data inside, and buttons to refetch, invalidate or reset. Use it whenever something doesn't refresh as expected.</p>
+<h2 id="react-query--react-query-vs-redux-vs-context">React Query vs Redux vs Context</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Holds</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>React Query</td>
+<td><strong>Server state</strong>: anything from an API</td>
+<td>cabins, bookings, user</td>
+</tr>
+<tr>
+<td>Redux / Zustand</td>
+<td>Complex <strong>global UI state</strong></td>
+<td>a big editor, a cart before checkout</td>
+</tr>
+<tr>
+<td>Context</td>
+<td>Small, rarely-changing <strong>UI state</strong></td>
+<td>dark mode, current language</td>
+</tr>
+<tr>
+<td>useState</td>
+<td><strong>Local</strong> UI state</td>
+<td>is this dropdown open</td>
+</tr>
+</tbody>
+</table>
+<p>Most modern apps use <strong>React Query + a little Context/useState</strong>, and need Redux only for heavy client-side logic.</p>
+<h2 id="react-query--common-mistakes">Common mistakes</h2>
+<ol>
+<li>Forgetting a variable in the <strong>query key</strong>, so different data shares one cache entry.</li>
+<li>Calling <code>useQuery</code> conditionally (it's a hook!). Use <code>enabled</code> instead.</li>
+<li>Copying query data into <code>useState</code>. Just use <code>data</code> directly; it stays in sync.</li>
+<li>Forgetting to <strong>invalidate</strong> after a mutation, so the list looks stale.</li>
+<li>Passing two arguments to <code>mutate(a, b)</code>. The second argument is for options; pass one object instead.</li>
+<li>Setting a huge <code>staleTime</code> everywhere, so users see old data. Choose per query.</li>
+</ol>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<p>Use the free API <code>https://dummyjson.com/products</code>:
+1. A <code>useProducts()</code> hook with <code>useQuery</code> and a loading/error UI.
+2. Search: put the search text in the URL and in the query key (<code>/products/search?q=</code>).
+3. Pagination with <code>?page=</code> and <code>limit/skip</code>, prefetching the next page.
+4. A delete button with <code>useMutation</code> + invalidation, then convert it to an optimistic update.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What is the queryKey for?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Authentication</button>
+<button class="opt" type="button" data-i="1">Identifying the data in the cache; different keys are cached separately</button>
+<button class="opt" type="button" data-i="2">Choosing the HTTP method</button>
+</div><p class="exp" hidden>Put every variable the query depends on into the key.</p></div>
+<div class="q" data-correct="1"><p class="qt">After deleting a cabin, how should the list update?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Reload the page</button>
+<button class="opt" type="button" data-i="1"><code>queryClient.invalidateQueries({ queryKey: ["cabins"] })</code> in onSuccess</button>
+<button class="opt" type="button" data-i="2">Remove it with useState</button>
+</div><p class="exp" hidden>Invalidation marks the cached cabins stale, and every component showing them refetches.</p></div>
+<div class="q" data-correct="1"><p class="qt">Data is stale. What does React Query show?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A spinner until the new data arrives</button>
+<button class="opt" type="button" data-i="1">The cached (stale) data immediately, while refetching in the background</button>
+<button class="opt" type="button" data-i="2">Nothing</button>
+</div><p class="exp" hidden>Stale data is still shown; it's just refreshed when a trigger happens.</p></div>
+<div class="q" data-correct="1"><p class="qt">How do you stop a query from running until you have a userId?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Wrap useQuery in an if statement</button>
+<button class="opt" type="button" data-i="1">Pass <code>enabled: !!userId</code></button>
+<button class="opt" type="button" data-i="2">Use useEffect</button>
+</div><p class="exp" hidden>Hooks can't be conditional; <code>enabled</code> pauses the query.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Server state is async, shared and can go stale; React Query manages it for you.</li>
+<li><code>useQuery({ queryKey, queryFn })</code> reads; put every dependency in the key.</li>
+<li><code>useMutation({ mutationFn, onSuccess })</code> writes; invalidate related queries after.</li>
+<li>Fresh = served from cache; stale = shown and refreshed in the background.</li>
+<li>Wrap queries and mutations in feature custom hooks.</li>
+<li>Prefetch for instant pagination; use optimistic updates for instant small actions.</li>
+</ul>
+</div>

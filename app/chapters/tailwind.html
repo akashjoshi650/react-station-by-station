@@ -1,0 +1,576 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>How professionals plan an app before writing a single line of code</li>
+<li>A feature-based folder structure that stays tidy as the app grows</li>
+<li>Tailwind CSS from zero: how utility classes work, colours, spacing, layout, responsive design</li>
+<li>How to make reusable styled components with Tailwind, and keep class lists readable</li>
+<li>Updating data without leaving the page using <code>useFetcher</code></li>
+</ul>
+</div>
+<p>This chapter follows the <strong>Fast React Pizza Co.</strong> project. It's the first time in the course you build an app the way a real team would: plan first, then structure, then style.</p>
+<h2 id="tailwind--step-1-plan-before-you-code">Step 1: plan before you code</h2>
+<p>Beginners open the editor and start typing. Professionals spend the first hour planning. It saves days later.</p>
+<div class="box analogy">
+<p class="box-t">Think of building a house</p>
+<p>Nobody pours concrete before the architect draws the plan. You decide the rooms (pages), what goes in each room (features), and where the water and electricity run (data flow) first. Changing a drawing is cheap; moving a wall is expensive.</p>
+</div>
+<p>The course uses five planning steps:</p>
+<ol>
+<li><strong>Gather requirements.</strong> Write the business needs as plain sentences.</li>
+<li><strong>Divide into pages.</strong> Which screens does the user see?</li>
+<li><strong>Divide into features.</strong> Group the requirements into feature areas.</li>
+<li><strong>Decide the data flow.</strong> For every piece of state: is it UI state or server state? Local or global?</li>
+<li><strong>Choose the tech stack.</strong></li>
+</ol>
+<h3 id="tailwind--the-fast-react-pizza-requirements">The Fast React Pizza requirements</h3>
+<ul>
+<li>Users order pizzas from a menu. <strong>No accounts</strong>: they just type their name.</li>
+<li>The menu is loaded from an API and can change.</li>
+<li>Users can add several pizzas to a cart and change quantities before ordering.</li>
+<li>Ordering needs a name, phone number and address. GPS position is optional.</li>
+<li>An order can be marked <strong>priority</strong> for an extra 20% of the cart price.</li>
+<li>Orders are sent as a POST request; payment is on delivery.</li>
+<li>Each order gets a unique ID the user can search for, to see its status.</li>
+<li>Users can make an order priority even after placing it.</li>
+</ul>
+<h3 id="tailwind--pages">Pages</h3>
+<table>
+<thead>
+<tr>
+<th>URL</th>
+<th>Page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/</code></td>
+<td>Home: enter your name</td>
+</tr>
+<tr>
+<td><code>/menu</code></td>
+<td>The pizza menu</td>
+</tr>
+<tr>
+<td><code>/cart</code></td>
+<td>Your cart</td>
+</tr>
+<tr>
+<td><code>/order/new</code></td>
+<td>Place a new order</td>
+</tr>
+<tr>
+<td><code>/order/:orderId</code></td>
+<td>Look up an order</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tailwind--state-where-does-each-piece-live">State: where does each piece live?</h3>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Kind</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User name</td>
+<td>Global UI state (no accounts, so it's only in the browser)</td>
+<td>Redux</td>
+</tr>
+<tr>
+<td>Menu</td>
+<td>Global server state</td>
+<td>React Router loader</td>
+</tr>
+<tr>
+<td>Cart</td>
+<td>Global UI state</td>
+<td>Redux</td>
+</tr>
+<tr>
+<td>Order</td>
+<td>Global server state</td>
+<td>Router loader + action</td>
+</tr>
+</tbody>
+</table>
+<div class="box key">
+<p class="box-t">Server state ≠ UI state</p>
+<p>The menu lives on a server and can change without you; it's <strong>server state</strong>. The cart only exists in this browser until you order; it's <strong>UI state</strong>. Mixing them up is the most common planning mistake.</p>
+</div>
+<h3 id="tailwind--the-stack">The stack</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Routing</td>
+<td>React Router (data router)</td>
+<td>Loaders and actions handle server data simply</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td>Tailwind CSS</td>
+<td>Fast to build, consistent design</td>
+</tr>
+<tr>
+<td>Global UI state</td>
+<td>Redux Toolkit</td>
+<td>Cart logic is complex and used everywhere</td>
+</tr>
+<tr>
+<td>Server state</td>
+<td>Router loaders/actions</td>
+<td>Enough for a small app (React Query in the next project)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tailwind--step-2-a-feature-based-folder-structure">Step 2: a feature-based folder structure</h2>
+<div class="box analogy">
+<p class="box-t">Think of a supermarket</p>
+<p>Products are grouped by aisle (dairy, snacks, vegetables), not by packaging ("all the boxes here, all the bags there"). Group your files by <strong>feature</strong> and you always know where to look.</p>
+</div>
+<div class="hl"><pre><span></span><code>src/
+├── features/            ← one folder per feature (the "aisles")
+│   ├── cart/            Cart.jsx, CartItem.jsx, CartOverview.jsx, cartSlice.js
+│   ├── menu/            Menu.jsx, MenuItem.jsx
+│   ├── order/           CreateOrder.jsx, Order.jsx, OrderItem.jsx, SearchOrder.jsx, UpdateOrder.jsx
+│   └── user/            CreateUser.jsx, Username.jsx, userSlice.js
+├── ui/                  ← reusable, feature-free pieces: Button, Header, Loader, LinkButton, AppLayout, Error
+├── services/            ← talking to APIs: apiRestaurant.js, apiGeocoding.js
+├── utils/               ← small helpers: helpers.js (formatCurrency, formatDate, calcMinutesLeft)
+├── App.jsx
+├── main.jsx
+├── index.css
+└── store.js
+</code></pre></div>
+
+<p>Rules of thumb:</p>
+<ul>
+<li>If a component is used by <strong>one feature</strong>, it goes in that feature's folder.</li>
+<li>If it's used <strong>everywhere</strong> and knows nothing about pizzas, it goes in <code>ui/</code>.</li>
+<li><strong>All API calls</strong> go in <code>services/</code>, so components never call <code>fetch</code> directly.</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="c1">// services/apiRestaurant.js</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">API_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://react-fast-pizza-api.jonas.io/api"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getMenu</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">API_URL</span><span class="si">}</span><span class="sb">/menu`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Failed getting menu"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getOrder</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">API_URL</span><span class="si">}</span><span class="sb">/order/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Couldn't find order #</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">createOrder</span><span class="p">(</span><span class="nx">newOrder</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">API_URL</span><span class="si">}</span><span class="sb">/order`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"POST"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">newOrder</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"Content-Type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"application/json"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Failed creating your order"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="tailwind--step-3-tailwind-css-from-zero">Step 3: Tailwind CSS from zero</h2>
+<h3 id="tailwind--what-is-tailwind">What is Tailwind?</h3>
+<p>Tailwind is a CSS framework made of thousands of tiny <strong>utility classes</strong>. Each class does <strong>one</strong> small thing. You build a design by combining them directly in your JSX.</p>
+<div class="box analogy">
+<p class="box-t">Think of LEGO for styling</p>
+<p>Normal CSS is like sculpting each brick from clay: invent a class name, switch to a CSS file, write the rules. Tailwind hands you a box of ready-made bricks: <code>p-4</code> (padding), <code>bg-yellow-400</code> (background colour), <code>rounded-full</code> (round corners). You snap them together right where you need them.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// Normal CSS: two files</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"order-btn"</span><span class="p">&gt;</span><span class="nx">Order</span><span class="w"> </span><span class="nx">now</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="cm">/* .order-btn { background: #facc15; padding: 12px 16px; border-radius: 9999px; font-weight: 600; } */</span>
+
+<span class="c1">// Tailwind: one place</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded-full bg-yellow-400 px-4 py-3 font-semibold"</span><span class="p">&gt;</span><span class="nx">Order</span><span class="w"> </span><span class="nx">now</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<table>
+<thead>
+<tr>
+<th>Pros</th>
+<th>Cons</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No more inventing class names</td>
+<td>Long <code>className</code> strings</td>
+</tr>
+<tr>
+<td>No switching between files</td>
+<td>You need to learn the class names (the docs help)</td>
+</tr>
+<tr>
+<td>A built-in design system: consistent spacing and colours</td>
+<td>Mixing styling and markup bothers some people</td>
+</tr>
+<tr>
+<td>Responsive design is very easy</td>
+<td></td>
+</tr>
+<tr>
+<td>Only classes you actually use end up in the final CSS</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="tailwind--installing-tailwind-v4-with-vite">Installing Tailwind (v4 with Vite)</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>tailwindcss<span class="w"> </span>@tailwindcss/vite
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// vite.config.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"vite"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">react</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@vitejs/plugin-react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">tailwindcss</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tailwindcss/vite"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span><span class="w"> </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">(),</span><span class="w"> </span><span class="nx">tailwindcss</span><span class="p">()]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c">/* index.css */</span>
+<span class="p">@</span><span class="k">import</span><span class="w"> </span><span class="s2">"tailwindcss"</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">The course used Tailwind v3</p>
+<p>In v3 you ran <code>npx tailwindcss init</code>, edited <code>tailwind.config.js</code>, and wrote <code>@tailwind base; @tailwind components; @tailwind utilities;</code> in your CSS. In v4 there's no config file by default; you customise with <code>@theme</code> in CSS. <strong>The class names in your JSX work the same in both.</strong></p>
+</div>
+<p>Install the <strong>Tailwind CSS IntelliSense</strong> extension in VS Code (autocomplete and colour previews) and the <strong>prettier-plugin-tailwindcss</strong> plugin (sorts classes automatically).</p>
+<h3 id="tailwind--the-class-name-system">The class-name system</h3>
+<p>Once you see the pattern, you can guess most classes:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Classes</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Padding</td>
+<td><code>p-4</code>, <code>px-4</code> (left+right), <code>py-2</code> (top+bottom), <code>pt-1</code></td>
+<td>1 unit = 0.25rem = 4px, so <code>p-4</code> = 16px</td>
+</tr>
+<tr>
+<td>Margin</td>
+<td><code>m-4</code>, <code>mx-auto</code>, <code>mt-8</code>, <code>-mt-2</code></td>
+<td><code>mx-auto</code> centres a block</td>
+</tr>
+<tr>
+<td>Space between children</td>
+<td><code>space-x-4</code>, <code>space-y-2</code>, <code>gap-4</code></td>
+<td><code>gap</code> works with flex and grid</td>
+</tr>
+<tr>
+<td>Width / height</td>
+<td><code>w-full</code>, <code>w-64</code>, <code>h-screen</code>, <code>max-w-3xl</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Text size</td>
+<td><code>text-xs</code> … <code>text-sm</code>, <code>text-base</code>, <code>text-xl</code> … <code>text-6xl</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Font weight</td>
+<td><code>font-normal</code>, <code>font-medium</code>, <code>font-semibold</code>, <code>font-bold</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Colours</td>
+<td><code>text-stone-700</code>, <code>bg-yellow-400</code>, <code>border-stone-200</code></td>
+<td>shades go 50 (lightest) → 950 (darkest)</td>
+</tr>
+<tr>
+<td>Borders</td>
+<td><code>border</code>, <code>border-b-2</code>, <code>rounded</code>, <code>rounded-full</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Flexbox</td>
+<td><code>flex</code>, <code>items-center</code>, <code>justify-between</code>, <code>flex-col</code>, <code>grow</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Grid</td>
+<td><code>grid</code>, <code>grid-cols-3</code>, <code>grid-rows-[auto_1fr_auto]</code></td>
+<td><code>[ ]</code> = any custom value</td>
+</tr>
+<tr>
+<td>Shadows / effects</td>
+<td><code>shadow</code>, <code>shadow-lg</code>, <code>opacity-50</code>, <code>grayscale</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Text style</td>
+<td><code>uppercase</code>, <code>tracking-wide</code>, <code>italic</code>, <code>truncate</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Play with real classes on a button below:</p>
+<div class="demo" data-demo="tailwind"></div>
+
+<h3 id="tailwind--responsive-design-mobile-first">Responsive design: mobile first</h3>
+<p>Tailwind styles are <strong>mobile-first</strong>. A class without a prefix applies to <strong>all</strong> screen sizes. A prefix like <code>sm:</code> or <code>md:</code> means "from this width <strong>and up</strong>".</p>
+<table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Applies from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(none)</td>
+<td>0px: all screens</td>
+</tr>
+<tr>
+<td><code>sm:</code></td>
+<td>640px</td>
+</tr>
+<tr>
+<td><code>md:</code></td>
+<td>768px</td>
+</tr>
+<tr>
+<td><code>lg:</code></td>
+<td>1024px</td>
+</tr>
+<tr>
+<td><code>xl:</code></td>
+<td>1280px</td>
+</tr>
+</tbody>
+</table>
+<div class="hl"><pre><span></span><code><span class="c1">// small text on phones, bigger from tablet up; stacked on phones, side by side from sm up</span>
+<span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xl md:text-3xl"</span><span class="p">&gt;</span><span class="nx">The</span><span class="w"> </span><span class="nx">best</span><span class="w"> </span><span class="nx">pizza</span><span class="p">.&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex flex-col gap-2 sm:flex-row sm:items-center"</span><span class="p">&gt;...&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">Don&#x27;t think &quot;desktop first&quot;</p>
+<p>Write the phone version first (no prefix), then add <code>sm:</code>/<code>md:</code> changes for bigger screens. Writing <code>md:</code> and expecting it to apply to phones is a very common confusion.</p>
+</div>
+<h3 id="tailwind--states-hover-focus-disabled">States: hover, focus, disabled</h3>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"bg-yellow-400 hover:bg-yellow-300 focus:outline-none focus:ring focus:ring-yellow-300 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-300"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="nx">Order</span><span class="w"> </span><span class="nx">now</span>
+<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"w-full rounded-full border border-stone-200 px-4 py-2 text-sm placeholder:text-stone-400 focus:outline-none focus:ring focus:ring-yellow-400"</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<h3 id="tailwind--layout-with-flex-and-grid">Layout with flex and grid</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// AppLayout: header, scrollable content, cart bar at the bottom</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">AppLayout</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"grid h-screen grid-rows-[auto_1fr_auto]"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Header</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"overflow-scroll"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto max-w-3xl"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Outlet</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">CartOverview</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Header: logo left, search middle, user right</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Header</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">header</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between border-b border-stone-200 bg-yellow-400 px-4 py-3 uppercase sm:px-6"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"tracking-widest"</span><span class="p">&gt;</span><span class="nx">Fast</span><span class="w"> </span><span class="nx">React</span><span class="w"> </span><span class="nx">Pizza</span><span class="w"> </span><span class="nx">Co</span><span class="p">.&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">SearchOrder</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Username</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// A list with lines between the items</span>
+<span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"divide-y divide-stone-200 px-2"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="nx">menu</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">pizza</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">MenuItem</span><span class="w"> </span><span class="na">pizza</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
+<span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h3 id="tailwind--customising-the-theme">Customising the theme</h3>
+<div class="hl"><pre><span></span><code><span class="c">/* Tailwind v4: in your CSS */</span>
+<span class="p">@</span><span class="k">import</span><span class="w"> </span><span class="s2">"tailwindcss"</span><span class="p">;</span>
+
+<span class="p">@</span><span class="k">theme</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">--font-sans</span><span class="o">:</span><span class="w"> </span><span class="s2">"Roboto Mono"</span><span class="o">,</span><span class="w"> </span><span class="nt">monospace</span><span class="o">;</span>
+<span class="w">  </span><span class="nt">--color-pizza</span><span class="o">:</span><span class="w"> </span><span class="p">#</span><span class="nn">123456</span><span class="o">;</span>
+<span class="p">}</span>
+<span class="c">/* now you can use font-sans and bg-pizza, text-pizza ... */</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Tailwind v3 (the course): tailwind.config.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"./index.html"</span><span class="p">,</span><span class="w"> </span><span class="s2">"./src/**/*.{js,ts,jsx,tsx}"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sans</span><span class="o">:</span><span class="w"> </span><span class="s2">"Roboto Mono, monospace"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">extend</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">colors</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pizza</span><span class="o">:</span><span class="w"> </span><span class="s2">"#123456"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">screen</span><span class="o">:</span><span class="w"> </span><span class="s2">"100dvh"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+</code></pre></div>
+
+<h3 id="tailwind--reusing-styles-make-a-component-not-a-copy">Reusing styles: make a component, not a copy</h3>
+<p>Never copy the same 15 classes onto every button. Make one <code>Button</code> component with <strong>types</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Button</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="nx">disabled</span><span class="p">,</span><span class="w"> </span><span class="nx">to</span><span class="p">,</span><span class="w"> </span><span class="nx">type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"primary"</span><span class="p">,</span><span class="w"> </span><span class="nx">onClick</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="s2">"inline-block text-sm rounded-full bg-yellow-400 font-semibold uppercase tracking-wide text-stone-800 transition-colors duration-300 hover:bg-yellow-300 focus:outline-none focus:ring focus:ring-yellow-300 focus:ring-offset-2 disabled:cursor-not-allowed"</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">styles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">primary</span><span class="o">:</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s2">" px-4 py-3 md:px-6 md:py-4"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">small</span><span class="o">:</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s2">" px-4 py-2 md:px-5 md:py-2.5 text-xs"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">round</span><span class="o">:</span><span class="w"> </span><span class="nx">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s2">" px-2.5 py-1 md:px-3.5 md:py-2 text-sm"</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">secondary</span><span class="o">:</span>
+<span class="w">      </span><span class="s2">"inline-block text-sm rounded-full border-2 border-stone-300 font-semibold uppercase tracking-wide text-stone-400 transition-colors duration-300 hover:bg-stone-300 hover:text-stone-800 focus:outline-none focus:ring focus:ring-stone-200 focus:ring-offset-2 px-4 py-2.5 md:px-6 md:py-3.5"</span><span class="p">,</span>
+<span class="w">  </span><span class="p">};</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">to</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="p">{</span><span class="nx">to</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="nx">styles</span><span class="p">[</span><span class="nx">type</span><span class="p">]}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">Link</span><span class="p">&gt;;</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">onClick</span><span class="p">)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">onClick</span><span class="p">}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">disabled</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="nx">styles</span><span class="p">[</span><span class="nx">type</span><span class="p">]}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">disabled</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="nx">styles</span><span class="p">[</span><span class="nx">type</span><span class="p">]}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// One component, four looks, links or buttons</span>
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/menu"</span><span class="p">&gt;</span><span class="nx">Start</span><span class="w"> </span><span class="nx">ordering</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"small"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleAddToCart</span><span class="p">}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"round"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">increase</span><span class="p">}&gt;</span><span class="o">+</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"secondary"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">clearCart</span><span class="p">}&gt;</span><span class="nx">Clear</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">Two helpers you&#x27;ll see in real projects</p>
+<p><code>clsx</code> joins class names conditionally: <code>clsx("btn", isActive &amp;&amp; "bg-yellow-400")</code>. <code>tailwind-merge</code> fixes conflicts like <code>"px-2 px-4"</code> → <code>"px-4"</code>. Many projects combine them into a tiny <code>cn()</code> helper (shadcn/ui does this).</p>
+</div>
+<h3 id="tailwind--when-to-use-apply">When to use <code>@apply</code></h3>
+<p>For things that <strong>aren't</strong> components, like a style shared by every <code>&lt;input&gt;</code>, you can create a CSS class from Tailwind utilities:</p>
+<div class="hl"><pre><span></span><code><span class="p">@</span><span class="k">layer</span><span class="w"> </span><span class="nt">components</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">input</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="err">@apply</span><span class="w"> </span><span class="err">rounded-full</span><span class="w"> </span><span class="err">border</span><span class="w"> </span><span class="err">border-stone-200</span><span class="w"> </span><span class="err">px-4</span><span class="w"> </span><span class="err">py-2</span><span class="w"> </span><span class="err">text-sm</span><span class="w"> </span><span class="err">transition-all</span><span class="w"> </span><span class="err">duration-300</span><span class="w"> </span><span class="n">focus</span><span class="p">:</span><span class="k">outline</span><span class="o">-</span><span class="kc">none</span><span class="w"> </span><span class="n">focus</span><span class="o">:</span><span class="n">ring</span><span class="w"> </span><span class="n">focus</span><span class="o">:</span><span class="n">ring-yellow-400</span><span class="w"> </span><span class="n">md</span><span class="o">:</span><span class="n">px-6</span><span class="w"> </span><span class="n">md</span><span class="o">:</span><span class="n">py-3</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Use it rarely. If something has logic or variants, it should be a React component.</p>
+<h2 id="tailwind--step-4-usefetcher-updating-without-navigating">Step 4: useFetcher, updating without navigating</h2>
+<p>On the order page there's a "Make priority" button. Clicking it should update the order <strong>without leaving the page</strong>. React Router's <code>useFetcher</code> lets you call a loader or action from anywhere, without navigating.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// features/order/UpdateOrder.jsx</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useFetcher</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-router-dom"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateOrder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiRestaurant"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">UpdateOrder</span><span class="p">({</span><span class="w"> </span><span class="nx">order</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">fetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFetcher</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">fetcher</span><span class="p">.</span><span class="na">Form</span><span class="w"> </span><span class="na">method</span><span class="o">=</span><span class="s">"PATCH"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-right"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"primary"</span><span class="p">&gt;</span><span class="nx">Make</span><span class="w"> </span><span class="nx">priority</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">fetcher</span><span class="p">.</span><span class="na">Form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">action</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">updateOrder</span><span class="p">(</span><span class="nx">params</span><span class="p">.</span><span class="nx">orderId</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">priority</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w">   </span><span class="c1">// the page's loader re-runs automatically ("revalidation"), so the page updates</span>
+<span class="p">}</span>
+
+<span class="c1">// in the router</span>
+<span class="p">{</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s2">"/order/:orderId"</span><span class="p">,</span><span class="w"> </span><span class="nx">element</span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Order</span><span class="w"> </span><span class="p">/&gt;,</span><span class="w"> </span><span class="nx">loader</span><span class="o">:</span><span class="w"> </span><span class="nx">orderLoader</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="nx">updateOrderAction</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>You can also <strong>load another route's data</strong> in the background:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Load the menu (for ingredient lists) while showing an order</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">fetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFetcher</span><span class="p">();</span>
+
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">state</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">)</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="s2">"/menu"</span><span class="p">);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">fetcher</span><span class="p">]);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">ingredients</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="o">?</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">pizza</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pizza</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">ingredients</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[];</span>
+</code></pre></div>
+
+<h2 id="tailwind--small-helpers-that-every-project-has">Small helpers that every project has</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// utils/helpers.js</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">formatCurrency</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">NumberFormat</span><span class="p">(</span><span class="s2">"en"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">style</span><span class="o">:</span><span class="w"> </span><span class="s2">"currency"</span><span class="p">,</span><span class="w"> </span><span class="nx">currency</span><span class="o">:</span><span class="w"> </span><span class="s2">"EUR"</span><span class="w"> </span><span class="p">}).</span><span class="nx">format</span><span class="p">(</span><span class="nx">value</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">formatDate</span><span class="p">(</span><span class="nx">dateStr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">DateTimeFormat</span><span class="p">(</span><span class="s2">"en"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">day</span><span class="o">:</span><span class="w"> </span><span class="s2">"numeric"</span><span class="p">,</span><span class="w"> </span><span class="nx">month</span><span class="o">:</span><span class="w"> </span><span class="s2">"short"</span><span class="p">,</span><span class="w"> </span><span class="nx">hour</span><span class="o">:</span><span class="w"> </span><span class="s2">"2-digit"</span><span class="p">,</span><span class="w"> </span><span class="nx">minute</span><span class="o">:</span><span class="w"> </span><span class="s2">"2-digit"</span><span class="w"> </span><span class="p">}).</span><span class="nx">format</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="nx">dateStr</span><span class="p">));</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">calcMinutesLeft</span><span class="p">(</span><span class="nx">dateStr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">d1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">getTime</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">d2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="nx">dateStr</span><span class="p">).</span><span class="nx">getTime</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">((</span><span class="nx">d2</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">d1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">60000</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">Use ₹ for an Indian audience</p>
+<p><code>new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(1234567)</code> gives <code>₹12,34,567.00</code>, with Indian digit grouping built in.</p>
+</div>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Rebuild the Fast React Pizza header and menu item with Tailwind, phone layout first, then improve it for <code>sm:</code> and up.</li>
+<li>Make a <code>Button</code> with <code>primary</code>, <code>small</code> and <code>secondary</code> types that can render as a <code>Link</code> or a <code>button</code>.</li>
+<li>Add a dark mode: put <code>dark:</code> classes on the layout (<code>dark:bg-stone-900 dark:text-stone-100</code>) and test with your system's dark setting.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does <code>md:text-3xl</code> mean?</p><div class="opts">
+<button class="opt" type="button" data-i="0">3xl text only on phones</button>
+<button class="opt" type="button" data-i="1">3xl text from 768px wide and up</button>
+<button class="opt" type="button" data-i="2">3xl text only between 768px and 1024px</button>
+</div><p class="exp" hidden>Prefixes mean "from this breakpoint and up". Tailwind is mobile-first.</p></div>
+<div class="q" data-correct="1"><p class="qt">How big is <code>p-4</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">4px</button>
+<button class="opt" type="button" data-i="1">16px (4 × 0.25rem)</button>
+<button class="opt" type="button" data-i="2">4rem</button>
+</div><p class="exp" hidden>Each spacing unit is 0.25rem = 4px.</p></div>
+<div class="q" data-correct="1"><p class="qt">You use the same 15 Tailwind classes on 20 buttons. Best fix?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Copy-paste is fine</button>
+<button class="opt" type="button" data-i="1">Create a reusable Button component with variants</button>
+<button class="opt" type="button" data-i="2">Write inline styles instead</button>
+</div><p class="exp" hidden>Components are the main way to reuse styles in React + Tailwind.</p></div>
+<div class="q" data-correct="1"><p class="qt">Where should the menu data live in Fast React Pizza?</p><div class="opts">
+<button class="opt" type="button" data-i="0">In Redux</button>
+<button class="opt" type="button" data-i="1">It's server state: load it with a route loader (or React Query)</button>
+<button class="opt" type="button" data-i="2">In localStorage</button>
+</div><p class="exp" hidden>It lives on the server and can change; UI state tools aren't the right home.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Plan first: requirements → pages → features → state (UI vs server, local vs global) → stack.</li>
+<li>Organise by feature; shared UI in <code>ui/</code>, API calls in <code>services/</code>.</li>
+<li>Tailwind = small utility classes; learn the patterns (p, m, text, bg, flex, grid).</li>
+<li>Mobile-first: no prefix = all sizes; <code>sm:</code>/<code>md:</code>/<code>lg:</code> = from that width up.</li>
+<li>Reuse styles with components (and <code>clsx</code>/<code>cn</code>), rarely with <code>@apply</code>.</li>
+<li><code>useFetcher</code> runs actions/loaders without navigating.</li>
+</ul>
+</div>

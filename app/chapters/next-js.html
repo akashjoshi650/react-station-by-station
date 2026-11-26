@@ -1,0 +1,641 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What Next.js is, and what it adds on top of React</li>
+<li>Client-side rendering vs server-side rendering, and what "hydration" means</li>
+<li>Server Components vs Client Components, the biggest idea in modern React</li>
+<li>Routing with folders: pages, layouts, dynamic routes, loading and error pages</li>
+<li>Fetching data, images, fonts, metadata, and sharing state between server and client</li>
+</ul>
+</div>
+<p>The last big project of the course is the <strong>Wild Oasis website</strong>: the public site where guests browse cabins, log in with Google, and book a stay. It's built with <strong>Next.js</strong>.</p>
+<h2 id="next-js--what-is-next-js">What is Next.js?</h2>
+<p>React is a <strong>library</strong>: it renders UI, and you choose everything else. <strong>Next.js is a full-stack framework built on React.</strong> It makes the decisions for you and adds things React alone can't do:</p>
+<ul>
+<li><strong>File-based routing</strong>: folders become pages. No router setup.</li>
+<li><strong>Rendering on the server</strong>: users get ready-made HTML, fast, and search engines can read it.</li>
+<li><strong>React Server Components</strong>: components that run only on the server and can talk to the database directly.</li>
+<li><strong>Server Actions</strong>: call server code straight from a form. No API to build.</li>
+<li>Built-in <strong>image, font and SEO optimisation</strong>, caching, and API routes.</li>
+</ul>
+<div class="box analogy">
+<p class="box-t">Think of a furnished flat vs an empty one</p>
+<p>A plain React app (Vite) is an empty flat: lovely, but you buy every piece of furniture yourself (router, data fetching, server). Next.js is a furnished flat: the essentials are already there, arranged sensibly, and you move in faster. The trade-off is that you follow its layout.</p>
+</div>
+<h2 id="next-js--how-rendering-works-csr-vs-ssr">How rendering works: CSR vs SSR</h2>
+<h3 id="next-js--client-side-rendering-what-you-ve-built-so-far">Client-side rendering (what you've built so far)</h3>
+<ol>
+<li>The server sends an <strong>almost empty</strong> HTML page plus a big JavaScript file.</li>
+<li>The browser downloads and runs the JavaScript.</li>
+<li>React builds the page <strong>in the browser</strong>, then fetches data, then shows it.</li>
+</ol>
+<p>Good for apps behind a login (dashboards like the Wild Oasis admin). Downsides: a blank screen while JavaScript loads, and search engines see little content.</p>
+<h3 id="next-js--server-side-rendering-next-js">Server-side rendering (Next.js)</h3>
+<ol>
+<li>The server runs your React components, <strong>fetches the data</strong>, and builds the full HTML.</li>
+<li>The browser shows that HTML <strong>immediately</strong>: the user sees content right away.</li>
+<li>React's JavaScript loads and <strong>hydrates</strong> the page: it attaches the event handlers so buttons work.</li>
+</ol>
+<div class="box analogy">
+<p class="box-t">Think of hydration as instant noodles</p>
+<p>The server sends dried noodles: they look like the real thing (the HTML is all there), but they're not ready to "eat" (interactive) yet. Hydration is adding hot water: React's JavaScript arrives and brings the page to life.</p>
+</div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Client-side (Vite SPA)</th>
+<th>Server-side (Next.js)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First thing the user sees</td>
+<td>Blank page / spinner</td>
+<td>Real content</td>
+</tr>
+<tr>
+<td>Search engines (SEO)</td>
+<td>Weak</td>
+<td>Excellent</td>
+</tr>
+<tr>
+<td>Where data is fetched</td>
+<td>Browser</td>
+<td>Server, close to the database</td>
+</tr>
+<tr>
+<td>JavaScript sent</td>
+<td>Everything</td>
+<td>Less (Server Components send none)</td>
+</tr>
+<tr>
+<td>Best for</td>
+<td>Dashboards, tools behind login</td>
+<td>Public sites: shops, blogs, booking sites</td>
+</tr>
+</tbody>
+</table>
+<h2 id="next-js--creating-a-next-js-app">Creating a Next.js app</h2>
+<div class="hl"><pre><span></span><code>npx<span class="w"> </span>create-next-app@latest<span class="w"> </span>the-wild-oasis-website
+<span class="nb">cd</span><span class="w"> </span>the-wild-oasis-website
+npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<p>The setup asks a few questions (TypeScript, ESLint, Tailwind, <code>src/</code> folder, App Router: choose <strong>App Router</strong>). Open <code>http://localhost:3000</code>.</p>
+<h2 id="next-js--routing-with-folders">Routing with folders</h2>
+<p>In the <strong>App Router</strong>, the folder structure inside <code>app/</code> <strong>is</strong> your URL structure. A route becomes a page when its folder has a <strong><code>page.js</code></strong> file.</p>
+<div class="box analogy">
+<p class="box-t">Think of folders as street addresses</p>
+<p><code>app/cabins/page.js</code> lives at "/cabins street". <code>app/cabins/[cabinId]/page.js</code> is "house number anything on cabins street". No routes file needed: the address is the folder path.</p>
+</div>
+<div class="hl"><pre><span></span><code>app/
+├── layout.js                  ← root layout (required): wraps every page
+├── page.js                    ← "/"
+├── loading.js                 ← loading UI while a page loads
+├── error.js                   ← error UI ("use client")
+├── not-found.js               ← 404 page
+├── about/
+│   └── page.js                ← "/about"
+├── cabins/
+│   ├── page.js                ← "/cabins"
+│   ├── loading.js             ← loading UI just for cabins
+│   └── [cabinId]/
+│       ├── page.js            ← "/cabins/1", "/cabins/89" …
+│       └── not-found.js
+├── account/
+│   ├── layout.js              ← nested layout: sidebar for all account pages
+│   ├── page.js                ← "/account"
+│   ├── profile/page.js        ← "/account/profile"
+│   └── reservations/page.js   ← "/account/reservations"
+├── login/page.js
+├── api/
+│   └── auth/[...nextauth]/route.js   ← an API endpoint
+├── _components/               ← "_" = private folder, never a route
+├── _lib/                      ← data functions, auth, actions
+└── _styles/globals.css
+</code></pre></div>
+
+<h3 id="next-js--special-files">Special files</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>page.js</code></td>
+<td>The UI for a route; makes the route public</td>
+</tr>
+<tr>
+<td><code>layout.js</code></td>
+<td>Shared UI that wraps the page and stays mounted between navigations</td>
+</tr>
+<tr>
+<td><code>loading.js</code></td>
+<td>Shown instantly while the page is loading (uses Suspense)</td>
+</tr>
+<tr>
+<td><code>error.js</code></td>
+<td>Shown when something throws; must be a Client Component</td>
+</tr>
+<tr>
+<td><code>not-found.js</code></td>
+<td>Shown when <code>notFound()</code> is called or a route doesn't exist</td>
+</tr>
+<tr>
+<td><code>route.js</code></td>
+<td>An API endpoint (GET, POST…) instead of a page</td>
+</tr>
+</tbody>
+</table>
+<h3 id="next-js--pages-and-layouts">Pages and layouts</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// app/page.js — the home page</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Link</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/link"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="nx">Welcome</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">paradise</span><span class="p">.&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/cabins"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"bg-accent-500 px-8 py-6 text-lg font-semibold"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="nx">Explore</span><span class="w"> </span><span class="nx">luxury</span><span class="w"> </span><span class="nx">cabins</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// app/layout.js — the root layout: &lt;html&gt; and &lt;body&gt; live here</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Josefin_Sans</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/font/google"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Header</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_components/Header"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s2">"@/app/_styles/globals.css"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">josefin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Josefin_Sans</span><span class="p">({</span><span class="w"> </span><span class="nx">subsets</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"latin"</span><span class="p">],</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"swap"</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">template</span><span class="o">:</span><span class="w"> </span><span class="s2">"%s | The Wild Oasis"</span><span class="p">,</span><span class="w"> </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="s2">"Welcome | The Wild Oasis"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Luxurious cabin hotel, located in the heart of the Italian Dolomites"</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">RootLayout</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">html</span><span class="w"> </span><span class="na">lang</span><span class="o">=</span><span class="s">"en"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">body</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`</span><span class="si">${</span><span class="nx">josefin</span><span class="p">.</span><span class="nx">className</span><span class="si">}</span><span class="sb"> flex min-h-screen flex-col bg-primary-950 text-primary-100 antialiased`</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Header</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"grid flex-1 px-8 py-12"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto w-full max-w-7xl"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// app/account/layout.js — a nested layout shared by every /account page</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">SideNavigation</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_components/SideNavigation"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Layout</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"grid h-full grid-cols-[16rem_1fr] gap-12"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">SideNavigation</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"py-1"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Layouts <strong>nest</strong>: <code>/account/profile</code> is wrapped by the root layout, then the account layout, then the page. Layouts don't re-render when you move between their child pages, so a sidebar keeps its state.</p>
+<h3 id="next-js--navigating">Navigating</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">Link</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/link"</span><span class="p">;</span>
+
+<span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/cabins"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"hover:text-accent-400 transition-colors"</span><span class="p">&gt;</span><span class="nx">Cabins</span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p><code>Link</code> navigates without a page reload and <strong>prefetches</strong> linked pages in the background, so they open almost instantly.</p>
+<h2 id="next-js--server-components-vs-client-components">Server Components vs Client Components</h2>
+<p>This is the biggest new idea in modern React. Take your time here.</p>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" width="680" height="300"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="260" y="15" width="160" height="46" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="340.0" y="35.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">page.js</text><text x="340.0" y="51.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">Server</text><rect x="30" y="105" width="150" height="46" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="105.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">&lt;Header /&gt;</text><text x="105.0" y="141.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">Server</text><rect x="260" y="105" width="160" height="46" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="340.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">&lt;CabinList /&gt;</text><text x="340.0" y="141.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">Server · awaits DB</text><rect x="500" y="105" width="150" height="46" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="575.0" y="125.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0b1220">&lt;Filter /&gt;</text><text x="575.0" y="141.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#0b1220" opacity="0.85">Client · onClick</text><rect x="165" y="200" width="150" height="46" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="240.0" y="220.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">&lt;CabinCard /&gt;</text><text x="240.0" y="236.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">Server</text><rect x="360" y="200" width="170" height="46" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="445.0" y="220.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0b1220">&lt;ReservationForm /&gt;</text><text x="445.0" y="236.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#0b1220" opacity="0.85">Client · useState</text><rect x="30" y="200" width="100" height="46" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="80.0" y="227.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">Database</text><path d="M340.0,61.0 L105.0,105.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M340.0,61.0 L340.0,105.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M340.0,61.0 L575.0,105.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="434.2" y="74.5" width="46.6" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="457.5" y="86.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="600" fill="#475569">props</text><path d="M340.0,151.0 L240.0,200.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M340.0,151.0 L445.0,200.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="354.6" y="167.0" width="125.9" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="417.5" y="179.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="600" fill="#475569">serialisable props</text><path d="M276.0,151.0 L276.0,175.0 L80.0,175.0 L80.0,200.0" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a6)"/><rect x="20" y="268" width="14" height="14" rx="3" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="40" y="280" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="400" fill="#334155">Server Component — runs on the server, sends 0 KB of JS</text><rect x="380" y="268" width="14" height="14" rx="3" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="400" y="280" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="400" fill="#334155">&quot;use client&quot; — hydrated &amp; interactive</text></svg></div><figcaption>Server Components (dark) render on the server and send no JavaScript. Client Components (cyan) are the interactive pieces.</figcaption></figure>
+
+<div class="box analogy">
+<p class="box-t">Think of a restaurant</p>
+<p><strong>Server Components are the kitchen.</strong> They prepare the food (fetch data, read the database, use secret keys) and send out finished plates. Customers never see the kitchen's tools, and none of the kitchen is carried to the table.
+<strong>Client Components are the salt, pepper and cutlery on your table.</strong> Small things you interact with yourself: buttons, forms, toggles, date pickers.</p>
+</div>
+<p><strong>In the App Router, every component is a Server Component by default.</strong> To make a Client Component, put <code>"use client"</code> at the very top of the file.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Server Component (default)</th>
+<th>Client Component (<code>"use client"</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runs</td>
+<td>Only on the server</td>
+<td>On the server (first HTML) <strong>and</strong> in the browser</td>
+</tr>
+<tr>
+<td>State and effects (<code>useState</code>, <code>useEffect</code>)</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Event handlers (<code>onClick</code>, <code>onChange</code>)</td>
+<td>❌</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>Browser APIs (<code>window</code>, <code>localStorage</code>)</td>
+<td>❌</td>
+<td>✅ (in effects/handlers)</td>
+</tr>
+<tr>
+<td><code>async</code> component, <code>await</code> data directly</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Database and secret keys</td>
+<td>✅</td>
+<td>❌ never</td>
+</tr>
+<tr>
+<td>JavaScript sent to the browser</td>
+<td><strong>None</strong></td>
+<td>Yes, adds to the bundle</td>
+</tr>
+<tr>
+<td>Re-renders when</td>
+<td>The URL changes (navigation)</td>
+<td>Its state changes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="next-js--fetching-data-in-a-server-component">Fetching data in a Server Component</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// app/cabins/page.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">CabinList</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_components/CabinList"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"Cabins"</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-5 text-4xl font-medium text-accent-400"</span><span class="p">&gt;</span><span class="nx">Our</span><span class="w"> </span><span class="nx">Luxury</span><span class="w"> </span><span class="nx">Cabins</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-10 text-lg text-primary-200"</span><span class="p">&gt;</span><span class="nx">Cozy</span><span class="w"> </span><span class="nx">yet</span><span class="w"> </span><span class="nx">luxurious</span><span class="w"> </span><span class="nx">cabins</span><span class="p">,</span><span class="w"> </span><span class="nx">located</span><span class="w"> </span><span class="nx">right</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">heart</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">Italian</span><span class="w"> </span><span class="nx">Dolomites</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">CabinList</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// app/_components/CabinList.js — an async Server Component</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getCabins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/data-service"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">CabinList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cabins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">();</span><span class="w">         </span><span class="c1">// runs on the server, straight from Supabase</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cabins</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:gap-12 xl:gap-14"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">cabins</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CabinCard</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>No <code>useEffect</code>, no <code>useState</code>, no loading flag: the component simply <strong>awaits</strong> the data. The browser receives finished HTML.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/_lib/data-service.js — server-only data functions</span>
+<span class="k">import</span><span class="w"> </span><span class="s2">"server-only"</span><span class="p">;</span><span class="w">               </span><span class="c1">// build error if a Client Component ever imports this file</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">supabase</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./supabase"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span>
+<span class="w">    </span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"cabins"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">select</span><span class="p">(</span><span class="s2">"id, name, maxCapacity, regularPrice, discount, image"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">order</span><span class="p">(</span><span class="s2">"name"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Cabins could not be loaded"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="next-js--a-client-component">A Client Component</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// app/_components/Counter.js</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">({</span><span class="w"> </span><span class="nx">users</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">There</span><span class="w"> </span><span class="nx">are</span><span class="w"> </span><span class="p">{</span><span class="nx">users</span><span class="p">.</span><span class="nx">length</span><span class="p">}</span><span class="w"> </span><span class="nx">users</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;{</span><span class="nx">count</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="next-js--the-boundary-rules">The boundary rules</h3>
+<div class="box key">
+<p class="box-t">How Server and Client Components fit together</p>
+<ol>
+<li>A <strong>Server Component can import and render a Client Component</strong>, and pass it props. Props must be <strong>serialisable</strong> (strings, numbers, arrays, plain objects, dates). Functions can't cross, except Server Actions.</li>
+<li>A file with <code>"use client"</code> makes <strong>everything it imports</strong> client code too. That's the "client boundary".</li>
+<li>A <strong>Client Component cannot import a Server Component</strong>. But it <strong>can receive one as <code>children</code></strong> (or any prop), because the server renders it first.</li>
+<li>Keep <code>"use client"</code> as <strong>low in the tree as possible</strong>: make the small interactive leaf a client component, not the whole page.</li>
+</ol>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// ✅ Server page renders a client component, which receives server content as children</span>
+<span class="c1">// app/cabins/[cabinId]/page.js (server)</span>
+<span class="p">&lt;</span><span class="nt">TextExpander</span><span class="p">&gt;{</span><span class="nx">description</span><span class="p">}&lt;/</span><span class="nt">TextExpander</span><span class="p">&gt;</span><span class="w">      </span><span class="c1">// TextExpander is "use client"</span>
+
+<span class="c1">// ✅ Passing a Server Component through a Client Component</span>
+<span class="p">&lt;</span><span class="nt">ClientTabs</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">ServerReviews</span><span class="w"> </span><span class="na">cabinId</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">                 </span><span class="c1">// rendered on the server, slotted in as children</span>
+<span class="p">&lt;/</span><span class="nt">ClientTabs</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h2 id="next-js--dynamic-routes">Dynamic routes</h2>
+<p>A folder in <strong>square brackets</strong> is a dynamic segment. Its value arrives in <code>params</code>:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/cabins/[cabinId]/page.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getCabin</span><span class="p">,</span><span class="w"> </span><span class="nx">getCabins</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_lib/data-service"</span><span class="p">;</span>
+
+<span class="c1">// dynamic metadata for the browser tab and SEO</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">generateMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cabinId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span><span class="w">          </span><span class="c1">// params is a Promise in Next.js 15+</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getCabin</span><span class="p">(</span><span class="nx">cabinId</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="sb">`Cabin </span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="c1">// pre-build every cabin page at build time (static generation)</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">generateStaticParams</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cabins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getCabins</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">cabinId</span><span class="o">:</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">}));</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cabinId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cabin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getCabin</span><span class="p">(</span><span class="nx">cabinId</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto mt-8 max-w-6xl"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Cabin</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h2</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-10 text-center text-5xl font-semibold text-accent-400"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="nx">Reserve</span><span class="w"> </span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="nx">today</span><span class="p">.</span><span class="w"> </span><span class="nx">Pay</span><span class="w"> </span><span class="nx">on</span><span class="w"> </span><span class="nx">arrival</span><span class="p">.</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Reservation</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">Next.js 15+ change: await params</p>
+<p>In Next.js 14 (the course videos) you wrote <code>params.cabinId</code> directly. From Next.js 15, <code>params</code> and <code>searchParams</code> are <strong>Promises</strong>: write <code>const { cabinId } = await params;</code>.</p>
+</div>
+<p>Other folder tricks:</p>
+<ul>
+<li><code>(marketing)/about/page.js</code>: <strong>route group</strong>. Parentheses group files without adding to the URL (<code>/about</code>).</li>
+<li><code>[...slug]/page.js</code>: <strong>catch-all</strong>. Matches <code>/a</code>, <code>/a/b</code>, <code>/a/b/c</code>.</li>
+</ul>
+<h2 id="next-js--loading-states-and-streaming">Loading states and streaming</h2>
+<h3 id="next-js--loading-js">loading.js</h3>
+<p>Put a <code>loading.js</code> next to a <code>page.js</code> and Next.js shows it <strong>instantly</strong> while the page's data loads:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/cabins/loading.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Spinner</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/app/_components/Spinner"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Loading</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"grid items-center justify-center"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xl text-primary-200"</span><span class="p">&gt;</span><span class="nx">Loading</span><span class="w"> </span><span class="nx">cabin</span><span class="w"> </span><span class="nx">data</span><span class="p">...&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="next-js--suspense-for-parts-of-a-page">Suspense for parts of a page</h3>
+<p>Instead of waiting for the whole page, wrap a slow part in <code>&lt;Suspense&gt;</code>. The rest shows immediately, and the slow part <strong>streams in</strong> when ready:</p>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="nx">Our</span><span class="w"> </span><span class="nx">Luxury</span><span class="w"> </span><span class="nx">Cabins</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span><span class="w">                 </span><span class="p">{</span><span class="cm">/* shown immediately */</span><span class="p">}</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">filter</span><span class="p">}&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">CabinList</span><span class="w"> </span><span class="na">filter</span><span class="o">=</span><span class="p">{</span><span class="nx">filter</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">            </span><span class="p">{</span><span class="cm">/* streamed in when the data arrives */</span><span class="p">}</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>The <code>key={filter}</code> makes Suspense show the spinner again whenever the filter changes.</p>
+<h2 id="next-js--errors-and-not-found-pages">Errors and not-found pages</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// app/error.js — MUST be a Client Component</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="ne">Error</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">reset</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex flex-col items-center justify-center gap-6"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-3xl font-semibold"</span><span class="p">&gt;</span><span class="nx">Something</span><span class="w"> </span><span class="nx">went</span><span class="w"> </span><span class="nx">wrong</span><span class="o">!</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-lg"</span><span class="p">&gt;{</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"bg-accent-500 px-6 py-3 text-lg text-primary-800"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">reset</span><span class="p">}&gt;</span><span class="nx">Try</span><span class="w"> </span><span class="nx">again</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// app/not-found.js</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">NotFound</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-4 space-y-6 text-center"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-3xl font-semibold"</span><span class="p">&gt;</span><span class="nx">This</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="nx">could</span><span class="w"> </span><span class="nx">not</span><span class="w"> </span><span class="nx">be</span><span class="w"> </span><span class="nx">found</span><span class="w"> </span><span class="o">:</span><span class="p">(&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="s">"/"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"inline-block bg-accent-500 px-6 py-3 text-lg text-primary-800"</span><span class="p">&gt;</span><span class="nx">Go</span><span class="w"> </span><span class="nx">back</span><span class="w"> </span><span class="nx">home</span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// trigger it from any page or data function</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">notFound</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/navigation"</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="nx">notFound</span><span class="p">();</span>
+</code></pre></div>
+
+<h2 id="next-js--images-and-fonts">Images and fonts</h2>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">Image</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/image"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">bg</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/public/bg.png"</span><span class="p">;</span>
+
+<span class="c1">// local image: width/height known automatically, blur placeholder for free</span>
+<span class="p">&lt;</span><span class="nt">Image</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">bg</span><span class="p">}</span><span class="w"> </span><span class="na">fill</span><span class="w"> </span><span class="na">placeholder</span><span class="o">=</span><span class="s">"blur"</span><span class="w"> </span><span class="na">quality</span><span class="o">=</span><span class="p">{</span><span class="mf">80</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"object-cover object-top"</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="s">"Mountains and forests with two cabins"</span><span class="w"> </span><span class="p">/&gt;</span>
+
+<span class="c1">// remote image: give sizes (or use fill inside a positioned parent)</span>
+<span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"relative aspect-square"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Image</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">image</span><span class="p">}</span><span class="w"> </span><span class="na">fill</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"object-cover"</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="p">{</span><span class="sb">`Cabin </span><span class="si">${</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">name</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p><code>next/image</code> automatically resizes images, serves modern formats (like WebP), lazy-loads them, and prevents layout shift. Remote domains must be allowed in <code>next.config.js</code>:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// next.config.mjs</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">nextConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">images</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">remotePatterns</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">protocol</span><span class="o">:</span><span class="w"> </span><span class="s2">"https"</span><span class="p">,</span><span class="w"> </span><span class="nx">hostname</span><span class="o">:</span><span class="w"> </span><span class="s2">"your-project.supabase.co"</span><span class="p">,</span><span class="w"> </span><span class="nx">pathname</span><span class="o">:</span><span class="w"> </span><span class="s2">"/storage/v1/object/public/cabin-images/**"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">nextConfig</span><span class="p">;</span>
+</code></pre></div>
+
+<p><code>next/font</code> downloads Google Fonts at build time and serves them from your own domain: no flash of the wrong font and no extra requests to Google.</p>
+<h2 id="next-js--metadata-and-seo">Metadata and SEO</h2>
+<div class="hl"><pre><span></span><code><span class="c1">// static</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">metadata</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"About"</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s2">"Our family story"</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// dynamic: export generateMetadata (see dynamic routes above)</span>
+
+<span class="c1">// favicon: just put icon.png in app/ — Next.js picks it up</span>
+</code></pre></div>
+
+<h2 id="next-js--navigation-hooks-in-client-components">Navigation hooks in Client Components</h2>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">usePathname</span><span class="p">,</span><span class="w"> </span><span class="nx">useRouter</span><span class="p">,</span><span class="w"> </span><span class="nx">useSearchParams</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/navigation"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">SideNavigation</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">pathname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">usePathname</span><span class="p">();</span><span class="w">          </span><span class="c1">// "/account/profile" → highlight the active link</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">navLinks</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">link</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">link</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="p">{</span><span class="nx">link</span><span class="p">.</span><span class="nx">href</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="nx">pathname</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">link</span><span class="p">.</span><span class="nx">href</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"bg-primary-900"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">link</span><span class="p">.</span><span class="nx">icon</span><span class="p">}</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">link</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="next-js--sharing-state-through-the-url-the-cabin-filter">Sharing state through the URL: the cabin filter</h2>
+<p>Server Components can't use <code>useState</code>, but they <strong>can</strong> read the URL. So filters live in the URL:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/cabins/page.js (server) — read the filter from searchParams</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">({</span><span class="w"> </span><span class="nx">searchParams</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">capacity</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">filter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">capacity</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"all"</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-8 flex justify-end"</span><span class="p">&gt;&lt;</span><span class="nt">Filter</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Spinner</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">filter</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">CabinList</span><span class="w"> </span><span class="na">filter</span><span class="o">=</span><span class="p">{</span><span class="nx">filter</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// app/_components/Filter.js (client) — change the URL on click</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">usePathname</span><span class="p">,</span><span class="w"> </span><span class="nx">useRouter</span><span class="p">,</span><span class="w"> </span><span class="nx">useSearchParams</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/navigation"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Filter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">searchParams</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSearchParams</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">router</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRouter</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">pathname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">usePathname</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">active</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"capacity"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"all"</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleFilter</span><span class="p">(</span><span class="nx">filter</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URLSearchParams</span><span class="p">(</span><span class="nx">searchParams</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">params</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s2">"capacity"</span><span class="p">,</span><span class="w"> </span><span class="nx">filter</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">router</span><span class="p">.</span><span class="nx">replace</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">pathname</span><span class="si">}</span><span class="sb">?</span><span class="si">${</span><span class="nx">params</span><span class="p">.</span><span class="nx">toString</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">scroll</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex border border-primary-800"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{[</span><span class="s2">"all"</span><span class="p">,</span><span class="w"> </span><span class="s2">"small"</span><span class="p">,</span><span class="w"> </span><span class="s2">"medium"</span><span class="p">,</span><span class="w"> </span><span class="s2">"large"</span><span class="p">].</span><span class="nx">map</span><span class="p">((</span><span class="nx">f</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">f</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">handleFilter</span><span class="p">(</span><span class="nx">f</span><span class="p">)}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`px-5 py-2 hover:bg-primary-700 </span><span class="si">${</span><span class="nx">f</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">active</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"bg-primary-700"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="sb">`</span><span class="p">}&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">f</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// CabinList (server) filters the data</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">displayed</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"all"</span><span class="p">)</span><span class="w"> </span><span class="nx">displayed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cabins</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"small"</span><span class="p">)</span><span class="w"> </span><span class="nx">displayed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">maxCapacity</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">3</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"medium"</span><span class="p">)</span><span class="w"> </span><span class="nx">displayed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">maxCapacity</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">4</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">maxCapacity</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">7</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"large"</span><span class="p">)</span><span class="w"> </span><span class="nx">displayed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cabins</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">maxCapacity</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">8</span><span class="p">);</span>
+</code></pre></div>
+
+<h2 id="next-js--sharing-state-between-client-components-context">Sharing state between Client Components: Context</h2>
+<p>The reservation form and the date picker are siblings, both client components, and both need the selected date range. Use Context, with the provider as a <strong>Client Component</strong> placed in a layout:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/_components/ReservationContext.js</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">ReservationContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">initialState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kr">from</span><span class="o">:</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="nx">to</span><span class="o">:</span><span class="w"> </span><span class="kc">undefined</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ReservationProvider</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">range</span><span class="p">,</span><span class="w"> </span><span class="nx">setRange</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">initialState</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">resetRange</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setRange</span><span class="p">(</span><span class="nx">initialState</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ReservationContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">range</span><span class="p">,</span><span class="w"> </span><span class="nx">setRange</span><span class="p">,</span><span class="w"> </span><span class="nx">resetRange</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">ReservationContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">useReservation</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">ReservationContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">context</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">undefined</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Context was used outside provider"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">context</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="k">export</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ReservationProvider</span><span class="p">,</span><span class="w"> </span><span class="nx">useReservation</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// app/layout.js (server) can render the client provider around {children}</span>
+<span class="p">&lt;</span><span class="nt">ReservationProvider</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">ReservationProvider</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>The children are still Server Components; only the provider is client code.</p>
+<h2 id="next-js--environment-variables">Environment variables</h2>
+<div class="hl"><pre><span></span><code><span class="c1"># .env.local</span>
+<span class="nv">SUPABASE_URL</span><span class="o">=</span>...
+<span class="nv">SUPABASE_KEY</span><span class="o">=</span>...<span class="w">                </span><span class="c1"># only readable on the server</span>
+<span class="nv">NEXT_PUBLIC_SITE_NAME</span><span class="o">=</span>...<span class="w">       </span><span class="c1"># NEXT_PUBLIC_ = also sent to the browser</span>
+</code></pre></div>
+
+<p>Anything <strong>without</strong> <code>NEXT_PUBLIC_</code> stays on the server. Never prefix a secret with <code>NEXT_PUBLIC_</code>.</p>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<p>Build a small "Recipes" site with Next.js:
+1. <code>/</code> home page, <code>/recipes</code> list (Server Component fetching from <code>https://dummyjson.com/recipes</code>), <code>/recipes/[id]</code> detail page with <code>generateMetadata</code> and <code>generateStaticParams</code>.
+2. Add <code>loading.js</code>, <code>error.js</code> and <code>not-found.js</code>.
+3. Add a client <code>Filter</code> for cuisine using the URL, and a client "Save to favourites" button.
+4. Use <code>next/image</code> for the photos (allow the domain in <code>next.config</code>).</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">In the App Router, what is a component by default?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A Client Component</button>
+<button class="opt" type="button" data-i="1">A Server Component</button>
+<button class="opt" type="button" data-i="2">Neither until you choose</button>
+</div><p class="exp" hidden>Add <code>"use client"</code> at the top of a file to make it a Client Component.</p></div>
+<div class="q" data-correct="1"><p class="qt">Can a Server Component use useState or onClick?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Yes</button>
+<button class="opt" type="button" data-i="1">No; state, effects and event handlers need a Client Component</button>
+</div><p class="exp" hidden>Server Components run only on the server and ship no JavaScript.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which file creates the page at <code>/cabins/42</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>app/cabins/42.js</code></button>
+<button class="opt" type="button" data-i="1"><code>app/cabins/[cabinId]/page.js</code></button>
+<button class="opt" type="button" data-i="2"><code>pages/cabins.js</code></button>
+</div><p class="exp" hidden>Square brackets make a dynamic segment; <code>cabinId</code> will be "42".</p></div>
+<div class="q" data-correct="1"><p class="qt">What is hydration?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Fetching data on the server</button>
+<button class="opt" type="button" data-i="1">React attaching event handlers to server-rendered HTML so it becomes interactive</button>
+<button class="opt" type="button" data-i="2">Compressing images</button>
+</div><p class="exp" hidden>The HTML arrives first; JavaScript "brings it to life".</p></div>
+<div class="q" data-correct="1"><p class="qt">Can a Client Component import a Server Component?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Yes, like any component</button>
+<button class="opt" type="button" data-i="1">No, but it can receive one as children or as a prop</button>
+</div><p class="exp" hidden>The server renders it first and passes the result through.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Next.js = React + file routing + server rendering + Server Components + Server Actions.</li>
+<li><code>app/</code> folders are routes; <code>page.js</code> makes them public; <code>layout.js</code> wraps and nests.</li>
+<li>Components are <strong>Server Components by default</strong>; <code>"use client"</code> for interactivity, as low in the tree as possible.</li>
+<li>Server Components can be <code>async</code> and <code>await</code> data directly.</li>
+<li><code>loading.js</code> and <code>&lt;Suspense&gt;</code> stream content; <code>error.js</code> (client) and <code>not-found.js</code> handle failures.</li>
+<li><code>next/image</code> and <code>next/font</code> for performance; URL <code>searchParams</code> for shareable filters; Context in a client provider for shared client state.</li>
+</ul>
+</div>

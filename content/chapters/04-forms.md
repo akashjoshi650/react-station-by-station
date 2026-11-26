@@ -1,0 +1,240 @@
+# Forms, Lifting State and Derived State
+
+:::learn
+- How to build forms the React way ("controlled inputs")
+- How two components can share the same state ("lifting state up")
+- Why you shouldn't store values you can calculate ("derived state")
+- The `children` prop
+:::
+
+## Controlled inputs
+
+In normal HTML, an input remembers its own text. In React, we usually let **state** remember it instead. Then React is the "single source of truth".
+
+:::analogy Think of a puppet
+A controlled input is a puppet: it shows exactly what state tells it to show. When the user types, the input says "they typed this", and *you* decide to update state, which makes the puppet show the new text.
+:::
+
+Three steps, every time:
+
+```jsx
+function Form() {
+  const [description, setDescription] = useState("");   // 1. create state
+
+  return (
+    <input
+      value={description}                               // 2. input shows the state
+      onChange={(e) => setDescription(e.target.value)}   // 3. typing updates the state
+    />
+  );
+}
+```
+
+`e.target.value` is the text the user just typed. It's **always a string**, even for number inputs, so use `Number(e.target.value)` when you need a number.
+
+## A complete form: Far Away packing list
+
+```jsx
+function Form({ onAddItem }) {
+  const [description, setDescription] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  function handleSubmit(e) {
+    e.preventDefault();               // stop the browser from reloading the page
+    if (!description) return;         // ignore empty submissions
+
+    const newItem = { id: Date.now(), description, quantity, packed: false };
+    onAddItem(newItem);               // tell the parent about the new item
+
+    setDescription("");               // clear the form
+    setQuantity(1);
+  }
+
+  return (
+    <form className="add-form" onSubmit={handleSubmit}>
+      <h3>What do you need for your trip?</h3>
+      <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
+        {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
+          <option value={n} key={n}>{n}</option>
+        ))}
+      </select>
+      <input
+        type="text"
+        placeholder="Item..."
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+      />
+      <button>Add</button>
+    </form>
+  );
+}
+```
+
+:::tip Use onSubmit on the form, not onClick on the button
+`onSubmit` fires both when the button is clicked **and** when the user presses Enter. Just remember `e.preventDefault()`.
+:::
+
+## State vs props, side by side
+
+| | State | Props |
+|---|---|---|
+| Who owns it? | The component itself | The parent |
+| Can it change? | Yes, with its setter | Not by the child |
+| Think of it as | The component's memory | Settings passed in from outside |
+| Example | Is the menu open? | Which pizza to show |
+
+## Lifting state up
+
+The Form **adds** items. The PackingList **shows** them. The Stats component **counts** them. They're siblings, so how do they share one list?
+
+**Move the state up to their closest common parent**, then pass it down.
+
+[[fig:lifting-state|Lifting state up: items live in App. Form sends new items up through a function; PackingList and Stats receive the items as props.]]
+
+:::analogy Think of a family fridge
+Three siblings each keeping their own snacks in their own room can't share. Put the snacks in the kitchen fridge (the parent), and everyone can see and use them. If someone wants to add snacks, they don't hide them in their room; they put them in the fridge.
+:::
+
+```jsx
+export default function App() {
+  const [items, setItems] = useState([]);
+
+  function handleAddItem(item) {
+    setItems((items) => [...items, item]);
+  }
+  function handleDeleteItem(id) {
+    setItems((items) => items.filter((item) => item.id !== id));
+  }
+  function handleToggleItem(id) {
+    setItems((items) =>
+      items.map((item) => (item.id === id ? { ...item, packed: !item.packed } : item))
+    );
+  }
+
+  return (
+    <div className="app">
+      <Logo />
+      <Form onAddItem={handleAddItem} />
+      <PackingList items={items} onDeleteItem={handleDeleteItem} onToggleItem={handleToggleItem} />
+      <Stats items={items} />
+    </div>
+  );
+}
+```
+
+How a child changes the parent's state: the parent **passes a function down as a prop**, and the child **calls it**. This is called **inverse data flow**. Data goes down; requests to change it come up.
+
+```jsx
+function Item({ item, onDeleteItem, onToggleItem }) {
+  return (
+    <li>
+      <input type="checkbox" checked={item.packed} onChange={() => onToggleItem(item.id)} />
+      <span style={item.packed ? { textDecoration: "line-through" } : {}}>
+        {item.quantity} {item.description}
+      </span>
+      <button onClick={() => onDeleteItem(item.id)}>❌</button>
+    </li>
+  );
+}
+```
+
+:::key Naming convention
+Props that are functions start with **on** (`onAddItem`), and the functions that handle them start with **handle** (`handleAddItem`). It makes code easy to read.
+:::
+
+## Derived state: don't store what you can calculate
+
+The Stats component needs: number of items, number packed, percentage packed. Should these be state? **No!** They can all be calculated from `items`.
+
+```jsx
+function Stats({ items }) {
+  if (!items.length) return <p className="stats">Start adding some items to your list 🚀</p>;
+
+  // derived — recalculated on every render, always correct
+  const numItems = items.length;
+  const numPacked = items.filter((item) => item.packed).length;
+  const percentage = Math.round((numPacked / numItems) * 100);
+
+  return (
+    <footer className="stats">
+      {percentage === 100
+        ? "You got everything! Ready to go ✈️"
+        : `You have ${numItems} items on your list, and you already packed ${numPacked} (${percentage}%)`}
+    </footer>
+  );
+}
+```
+
+If you put `numPacked` in state, you'd have to remember to update it every time an item changes. Forget once, and the number is wrong. Derived values **can't** get out of sync.
+
+:::analogy Think of your age
+You don't write your age in your diary every day; you store your **birth date** and calculate your age when needed. Store the source, derive the rest.
+:::
+
+### Sorting is derived too
+
+```jsx
+const [sortBy, setSortBy] = useState("input");   // only the CHOICE is state
+
+let sortedItems;
+if (sortBy === "input") sortedItems = items;
+if (sortBy === "description")
+  sortedItems = items.slice().sort((a, b) => a.description.localeCompare(b.description));
+if (sortBy === "packed")
+  sortedItems = items.slice().sort((a, b) => Number(a.packed) - Number(b.packed));
+```
+
+## The children prop
+
+Whatever you put **between** a component's opening and closing tags arrives as a special prop called `children`.
+
+```jsx
+function Button({ bgColor, onClick, children }) {
+  return (
+    <button style={{ backgroundColor: bgColor }} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+<Button bgColor="#7950f2" onClick={handleNext}>
+  Next <span>👉</span>
+</Button>
+```
+
+:::analogy Think of a gift box
+`Button` is an empty, decorated gift box. Whatever you put inside (text, icons, other components) is the gift. The box doesn't need to know what the gift is.
+:::
+
+:::try Try it yourself: an accordion
+Build an `Accordion` that receives an array of FAQs `{ title, text }`. Clicking a title opens its text. Only one can be open at a time. (Hint: the *parent* stores `curOpen`, the index of the open item. That's lifting state up.)
+:::
+
+:::quiz
+Q: Two sibling components need the same state. Where should it live?
+- In the first sibling
+- In both siblings, kept in sync
+- *In their closest common parent
+> Lift it up to the closest parent they share, and pass it down as props.
+
+Q: How does a child component change state that lives in its parent?
+- It edits the parent's props
+- *It calls a function the parent passed down as a prop
+- It can't
+> The parent passes e.g. `onAddItem={handleAddItem}`; the child calls `onAddItem(newItem)`.
+
+Q: Should "number of packed items" be its own state?
+- Yes, always store numbers in state
+- *No, calculate it from the items array during render
+- Only if the list is long
+> It's derived state: compute it from `items` so it can never be out of date.
+:::
+
+:::remember
+- Controlled input: `value={state}` + `onChange={e => setState(e.target.value)}`.
+- Forms: use `onSubmit` and `e.preventDefault()`.
+- Shared state goes to the closest common parent ("lift it up").
+- Children change parent state by calling functions passed down as props.
+- If you can calculate it, don't store it.
+- `children` = whatever is between a component's tags.
+:::

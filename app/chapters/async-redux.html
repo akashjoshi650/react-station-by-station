@@ -1,0 +1,320 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Why reducers can't fetch data, and the three places async code can go</li>
+<li>What a thunk is, explained with a waiter</li>
+<li>Writing thunks by hand, and with <code>createAsyncThunk</code> (pending / fulfilled / rejected)</li>
+<li>RTK Query: fetching and caching data with almost no code</li>
+</ul>
+</div>
+<h2 id="async-redux--the-problem-reducers-must-be-pure">The problem: reducers must be pure</h2>
+<p>A reducer must give back the new state <strong>immediately</strong>, with no side effects. But loading data from an API takes time. So where does the <code>fetch</code> go?</p>
+<p>You have three options:</p>
+<ol>
+<li><strong>In the component</strong> (e.g. in a <code>useEffect</code> or click handler), then dispatch the result. Simple, but the logic is stuck inside a component.</li>
+<li><strong>In a thunk</strong>: Redux's official place for async logic. Keeps components clean.</li>
+<li><strong>RTK Query</strong> (or React Query): a data-fetching tool that handles loading, caching and refetching for you.</li>
+</ol>
+<h2 id="async-redux--what-is-a-thunk">What is a thunk?</h2>
+<p>A <strong>thunk</strong> is a function you dispatch <strong>instead of</strong> a plain action object. Redux sees it's a function, runs it, and gives it <code>dispatch</code> and <code>getState</code>. Inside, you can wait for anything, and then dispatch real actions.</p>
+<div class="box analogy">
+<p class="box-t">Think of a waiter</p>
+<p>A normal action is like saying "bring me water": the waiter can do it instantly. A thunk is like ordering a dish that needs cooking: the waiter says "noted" (<em>pending</em>), goes to the kitchen (the API), waits, then comes back with your food (<em>fulfilled</em>), or with "sorry, we're out" (<em>rejected</em>). You don't stand in the kitchen yourself; the waiter handles the waiting.</p>
+</div>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 270" width="680" height="270"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="30" width="140" height="64" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="85.0" y="59.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">Component</text><text x="85.0" y="74.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#0b4f66" opacity="0.85">dispatch(fetchAddress())</text><rect x="215" y="30" width="190" height="64" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="310.0" y="59.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#4c1d95">Thunk</text><text x="310.0" y="75.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#4c1d95" opacity="0.85">async function</text><rect x="480" y="30" width="185" height="64" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><text x="572.5" y="59.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#334155">API / browser</text><text x="572.5" y="75.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#334155" opacity="0.85">geolocation, fetch</text><rect x="215" y="175" width="190" height="72" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="310.0" y="208.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Store → reducers</text><text x="310.0" y="224.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">update status &amp; data</text><rect x="15" y="175" width="140" height="72" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="85.0" y="208.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">UI re-renders</text><text x="85.0" y="224.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#065f46" opacity="0.85">spinner → address</text><path d="M155.0,62.0 L215.0,62.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M405.0,62.0 L480.0,62.0" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#a6)" marker-start="url(#a6s)"/><rect x="422.2" y="53.5" width="40.5" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="442.5" y="65.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">await</text><path d="M253.0,94.0 L253.0,175.0" fill="none" stroke="#f97316" stroke-width="1.6" marker-end="url(#a2)"/><rect x="206.4" y="126.0" width="77.1" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="245.0" y="138.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="600" fill="#f97316">1. pending</text><path d="M357.5,94.0 L357.5,175.0" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><rect x="309.3" y="126.0" width="156.4" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="387.5" y="138.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="600" fill="#10b981">2. fulfilled / rejected</text><path d="M215.0,211.0 L155.0,211.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="143.4" y="202.5" width="83.2" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="185.0" y="214.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="600" fill="#475569">useSelector</text></svg></div><figcaption>A thunk sits between dispatch and the store. It runs async work, then dispatches normal actions with the results.</figcaption></figure>
+
+<h2 id="async-redux--a-thunk-by-hand-deposit-in-another-currency">A thunk by hand: deposit in another currency</h2>
+<p>The bank lets you deposit in EUR or GBP; we must convert to USD with an API first.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// accountSlice.js (classic Redux style — works with RTK too)</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">deposit</span><span class="p">(</span><span class="nx">amount</span><span class="p">,</span><span class="w"> </span><span class="nx">currency</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// USD: no conversion needed, return a normal action</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">currency</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"USD"</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"account/deposit"</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="nx">amount</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="c1">// other currencies: return a FUNCTION — that's the thunk</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">dispatch</span><span class="p">,</span><span class="w"> </span><span class="nx">getState</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">dispatch</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"account/convertingCurrency"</span><span class="w"> </span><span class="p">});</span><span class="w">      </span><span class="c1">// show a loading state</span>
+
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span>
+<span class="w">      </span><span class="sb">`https://api.frankfurter.app/latest?amount=</span><span class="si">${</span><span class="nx">amount</span><span class="si">}</span><span class="sb">&amp;from=</span><span class="si">${</span><span class="nx">currency</span><span class="si">}</span><span class="sb">&amp;to=USD`</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">converted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">rates</span><span class="p">.</span><span class="nx">USD</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nx">dispatch</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"account/deposit"</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="nx">converted</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// the real action</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// AccountOperations.jsx — the component doesn't know or care that it's async</span>
+<span class="nx">dispatch</span><span class="p">(</span><span class="nx">deposit</span><span class="p">(</span><span class="nx">depositAmount</span><span class="p">,</span><span class="w"> </span><span class="nx">currency</span><span class="p">));</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">isLoading</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">account</span><span class="p">.</span><span class="nx">isLoading</span><span class="p">);</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleDeposit</span><span class="p">}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isLoading</span><span class="p">}&gt;</span>
+<span class="w">  </span><span class="p">{</span><span class="nx">isLoading</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Converting..."</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`Deposit </span><span class="si">${</span><span class="nx">depositAmount</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>In classic Redux you must install and add the thunk middleware:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">applyMiddleware</span><span class="p">,</span><span class="w"> </span><span class="nx">createStore</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"redux"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">thunk</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"redux-thunk"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">composeWithDevTools</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@redux-devtools/extension"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createStore</span><span class="p">(</span><span class="nx">rootReducer</span><span class="p">,</span><span class="w"> </span><span class="nx">composeWithDevTools</span><span class="p">(</span><span class="nx">applyMiddleware</span><span class="p">(</span><span class="nx">thunk</span><span class="p">)));</span>
+</code></pre></div>
+
+<p>With <strong>RTK's <code>configureStore</code>, thunks are already on</strong>: no setup.</p>
+<h2 id="async-redux--createasyncthunk-thunks-the-rtk-way">createAsyncThunk: thunks the RTK way</h2>
+<p>Most async work has the same three moments: <strong>started, succeeded, failed</strong>. <code>createAsyncThunk</code> creates a thunk that dispatches these three actions for you automatically:</p>
+<table>
+<thead>
+<tr>
+<th>Moment</th>
+<th>Action type created</th>
+<th>Use it to…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>started</td>
+<td><code>"user/fetchAddress/pending"</code></td>
+<td>set <code>status = "loading"</code></td>
+</tr>
+<tr>
+<td>success</td>
+<td><code>"user/fetchAddress/fulfilled"</code></td>
+<td>save the data from <code>action.payload</code></td>
+</tr>
+<tr>
+<td>error</td>
+<td><code>"user/fetchAddress/rejected"</code></td>
+<td>save <code>action.error.message</code></td>
+</tr>
+</tbody>
+</table>
+<p>Try it: click the button and watch the three actions appear in the log over time.</p>
+<div class="demo" data-demo="thunk"></div>
+
+<h3 id="async-redux--fast-react-pizza-getting-the-user-s-address">Fast React Pizza: getting the user's address</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// features/user/userSlice.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createAsyncThunk</span><span class="p">,</span><span class="w"> </span><span class="nx">createSlice</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getAddress</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiGeocoding"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">getPosition</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">(</span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="nx">reject</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">navigator</span><span class="p">.</span><span class="nx">geolocation</span><span class="p">.</span><span class="nx">getCurrentPosition</span><span class="p">(</span><span class="nx">resolve</span><span class="p">,</span><span class="w"> </span><span class="nx">reject</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+
+<span class="c1">// 1. Create the thunk: a name, and an async function</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">fetchAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createAsyncThunk</span><span class="p">(</span><span class="s2">"user/fetchAddress"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">positionObj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getPosition</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">latitude</span><span class="o">:</span><span class="w"> </span><span class="nx">positionObj</span><span class="p">.</span><span class="nx">coords</span><span class="p">.</span><span class="nx">latitude</span><span class="p">,</span><span class="w"> </span><span class="nx">longitude</span><span class="o">:</span><span class="w"> </span><span class="nx">positionObj</span><span class="p">.</span><span class="nx">coords</span><span class="p">.</span><span class="nx">longitude</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">addressObj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getAddress</span><span class="p">(</span><span class="nx">position</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">addressObj</span><span class="o">?</span><span class="p">.</span><span class="nx">locality</span><span class="si">}</span><span class="sb">, </span><span class="si">${</span><span class="nx">addressObj</span><span class="o">?</span><span class="p">.</span><span class="nx">city</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">addressObj</span><span class="o">?</span><span class="p">.</span><span class="nx">postcode</span><span class="si">}</span><span class="sb">, </span><span class="si">${</span><span class="nx">addressObj</span><span class="o">?</span><span class="p">.</span><span class="nx">countryName</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">position</span><span class="p">,</span><span class="w"> </span><span class="nx">address</span><span class="w"> </span><span class="p">};</span><span class="w">          </span><span class="c1">// ← becomes action.payload of "fulfilled"</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">initialState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">username</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">,</span><span class="w">       </span><span class="c1">// "idle" | "loading" | "error"</span>
+<span class="w">  </span><span class="nx">position</span><span class="o">:</span><span class="w"> </span><span class="p">{},</span>
+<span class="w">  </span><span class="nx">address</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">userSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"user"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">updateName</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="c1">// 2. Handle the three generated actions</span>
+<span class="w">  </span><span class="nx">extraReducers</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">builder</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">builder</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">addCase</span><span class="p">(</span><span class="nx">fetchAddress</span><span class="p">.</span><span class="nx">pending</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"loading"</span><span class="p">;</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">addCase</span><span class="p">(</span><span class="nx">fetchAddress</span><span class="p">.</span><span class="nx">fulfilled</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">position</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">position</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">address</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">;</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">addCase</span><span class="p">(</span><span class="nx">fetchAddress</span><span class="p">.</span><span class="nx">rejected</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"error"</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">state</span><span class="p">.</span><span class="nx">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"There was a problem getting your address. Make sure to fill this field!"</span><span class="p">;</span>
+<span class="w">      </span><span class="p">}),</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateName</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">userSlice</span><span class="p">.</span><span class="nx">reducer</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">reducers vs extraReducers</p>
+<p><code>reducers</code> = actions this slice <strong>creates</strong> itself. <code>extraReducers</code> = actions created <strong>somewhere else</strong> (like the thunk's pending/fulfilled/rejected, or another slice's actions) that this slice wants to respond to.</p>
+</div>
+<h3 id="async-redux--using-it-in-a-component">Using it in a component</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">CreateOrder</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">username</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="nx">addressStatus</span><span class="p">,</span><span class="w"> </span><span class="nx">position</span><span class="p">,</span><span class="w"> </span><span class="nx">address</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="nx">errorAddress</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span>
+<span class="w">    </span><span class="nx">useSelector</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">user</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">isLoadingAddress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">addressStatus</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"loading"</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Form</span><span class="w"> </span><span class="na">method</span><span class="o">=</span><span class="s">"POST"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"address"</span><span class="w"> </span><span class="na">defaultValue</span><span class="o">=</span><span class="p">{</span><span class="nx">address</span><span class="p">}</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isLoadingAddress</span><span class="p">}</span><span class="w"> </span><span class="na">required</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">addressStatus</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"error"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-red-700"</span><span class="p">&gt;{</span><span class="nx">errorAddress</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+
+<span class="w">      </span><span class="p">{</span><span class="o">!</span><span class="nx">position</span><span class="p">.</span><span class="nx">latitude</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">position</span><span class="p">.</span><span class="nx">longitude</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span>
+<span class="w">          </span><span class="na">type</span><span class="o">=</span><span class="s">"small"</span>
+<span class="w">          </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isLoadingAddress</span><span class="p">}</span>
+<span class="w">          </span><span class="na">onClick</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<span class="w">            </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">fetchAddress</span><span class="p">());</span><span class="w">          </span><span class="c1">// dispatch it like any action</span>
+<span class="w">          </span><span class="p">}}</span>
+<span class="w">        </span><span class="p">&gt;</span>
+<span class="w">          </span><span class="nx">Get</span><span class="w"> </span><span class="nx">position</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">)}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="async-redux--waiting-for-a-thunk-to-finish">Waiting for a thunk to finish</h3>
+<p><code>dispatch(thunk())</code> returns a Promise. Call <code>.unwrap()</code> to get the result directly, or catch the error:</p>
+<div class="hl"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">address</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">fetchAddress</span><span class="p">()).</span><span class="nx">unwrap</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">toast</span><span class="p">.</span><span class="nx">success</span><span class="p">(</span><span class="sb">`Found: </span><span class="si">${</span><span class="nx">address</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">toast</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="async-redux--passing-arguments-and-reading-state">Passing arguments and reading state</h3>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">fetchOrders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createAsyncThunk</span><span class="p">(</span>
+<span class="w">  </span><span class="s2">"orders/fetch"</span><span class="p">,</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="p">(</span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getState</span><span class="p">,</span><span class="w"> </span><span class="nx">rejectWithValue</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w">   </span><span class="c1">// 1st arg: what you pass in</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">getState</span><span class="p">().</span><span class="nx">user</span><span class="p">.</span><span class="nx">token</span><span class="p">;</span><span class="w">                       </span><span class="c1">// read the store</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`/api/orders?page=</span><span class="si">${</span><span class="nx">page</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Authorization</span><span class="o">:</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">rejectWithValue</span><span class="p">(</span><span class="s2">"Could not load orders"</span><span class="p">);</span><span class="w">   </span><span class="c1">// custom error payload</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">);</span>
+
+<span class="nx">dispatch</span><span class="p">(</span><span class="nx">fetchOrders</span><span class="p">(</span><span class="mf">2</span><span class="p">));</span>
+</code></pre></div>
+
+<h2 id="async-redux--rtk-query-let-redux-handle-server-data-for-you">RTK Query: let Redux handle server data for you</h2>
+<p>Writing <code>status</code>, <code>error</code>, pending/fulfilled/rejected for <strong>every</strong> API call gets repetitive. <strong>RTK Query</strong> (included in Redux Toolkit) does it for you, with caching. The course uses React Query for this job, but RTK Query appears in many job codebases that already use Redux, so it's worth knowing.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// services/pizzaApi.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createApi</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchBaseQuery</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit/query/react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">pizzaApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createApi</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">reducerPath</span><span class="o">:</span><span class="w"> </span><span class="s2">"pizzaApi"</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">baseQuery</span><span class="o">:</span><span class="w"> </span><span class="nx">fetchBaseQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">baseUrl</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://react-fast-pizza-api.jonas.io/api"</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">tagTypes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Order"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">endpoints</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">builder</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">    </span><span class="nx">getMenu</span><span class="o">:</span><span class="w"> </span><span class="nx">builder</span><span class="p">.</span><span class="nx">query</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s2">"menu"</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">transformResponse</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">data</span><span class="p">,</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">getOrder</span><span class="o">:</span><span class="w"> </span><span class="nx">builder</span><span class="p">.</span><span class="nx">query</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`order/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">providesTags</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">result</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"Order"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">updateOrder</span><span class="o">:</span><span class="w"> </span><span class="nx">builder</span><span class="p">.</span><span class="nx">mutation</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">patch</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="sb">`order/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s2">"PATCH"</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="nx">patch</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">      </span><span class="nx">invalidatesTags</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">result</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"Order"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">}],</span><span class="w">   </span><span class="c1">// refetch that order</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">});</span>
+
+<span class="c1">// RTK Query GENERATES these hooks from the endpoint names</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useGetMenuQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">useGetOrderQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">useUpdateOrderMutation</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pizzaApi</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// store.js — add the API's reducer and middleware</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">reducer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="nx">userReducer</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="nx">cartReducer</span><span class="p">,</span>
+<span class="w">    </span><span class="p">[</span><span class="nx">pizzaApi</span><span class="p">.</span><span class="nx">reducerPath</span><span class="p">]</span><span class="o">:</span><span class="w"> </span><span class="nx">pizzaApi</span><span class="p">.</span><span class="nx">reducer</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">middleware</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">getDefaultMiddleware</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">getDefaultMiddleware</span><span class="p">().</span><span class="nx">concat</span><span class="p">(</span><span class="nx">pizzaApi</span><span class="p">.</span><span class="nx">middleware</span><span class="p">),</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Menu</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="nx">menu</span><span class="p">,</span><span class="w"> </span><span class="nx">isLoading</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useGetMenuQuery</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isLoading</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Loader</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Error</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">menu</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">pizza</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">MenuItem</span><span class="w"> </span><span class="na">pizza</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">MakePriority</span><span class="p">({</span><span class="w"> </span><span class="nx">orderId</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">updateOrder</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">isLoading</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useUpdateOrderMutation</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">isLoading</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">updateOrder</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">orderId</span><span class="p">,</span><span class="w"> </span><span class="nx">priority</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">})}&gt;</span>
+<span class="w">      </span><span class="nx">Make</span><span class="w"> </span><span class="nx">priority</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>No slice, no thunk, no status field: loading, errors, caching and refetching are handled for you.</p>
+<div class="box key">
+<p class="box-t">Which one should I use?</p>
+<ul>
+<li>A few async actions tied to <strong>app logic</strong> (like "get my location") → <strong>createAsyncThunk</strong>.</li>
+<li>Lots of <strong>server data</strong> (lists, details, create/update/delete) in an app that already uses Redux → <strong>RTK Query</strong>.</li>
+<li>Server data in an app <strong>without</strong> Redux → <strong>React Query</strong> (chapter 19).</li>
+</ul>
+</div>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Add a <code>fetchQuote</code> thunk with <code>createAsyncThunk</code> that loads a random quote from <code>https://dummyjson.com/quotes/random</code>. Show "Loading…", the quote, or an error, based on <code>status</code>.</li>
+<li>Rewrite it with RTK Query (<code>useGetRandomQuoteQuery</code>). Add a "New quote" button using <code>refetch()</code>. Compare how much code each version needed.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What is a thunk in Redux?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A special kind of reducer</button>
+<button class="opt" type="button" data-i="1">A function you dispatch that can run async code and then dispatch real actions</button>
+<button class="opt" type="button" data-i="2">A selector</button>
+</div><p class="exp" hidden>Thunks are middleware-powered functions that receive <code>dispatch</code> and <code>getState</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which three actions does createAsyncThunk generate?</p><div class="opts">
+<button class="opt" type="button" data-i="0">start, middle, end</button>
+<button class="opt" type="button" data-i="1">pending, fulfilled, rejected</button>
+<button class="opt" type="button" data-i="2">loading, success, failure</button>
+</div><p class="exp" hidden>Handle them in <code>extraReducers</code> with <code>builder.addCase(...)</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">Where do you handle a thunk's actions in a slice?</p><div class="opts">
+<button class="opt" type="button" data-i="0">In <code>reducers</code></button>
+<button class="opt" type="button" data-i="1">In <code>extraReducers</code></button>
+<button class="opt" type="button" data-i="2">In <code>initialState</code></button>
+</div><p class="exp" hidden><code>extraReducers</code> responds to actions created outside the slice's own <code>reducers</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does RTK Query generate from an endpoint named <code>getMenu</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A slice called getMenu</button>
+<button class="opt" type="button" data-i="1">A hook called <code>useGetMenuQuery</code></button>
+<button class="opt" type="button" data-i="2">A thunk called fetchMenu</button>
+</div><p class="exp" hidden>Queries become <code>use&lt;Name&gt;Query</code>, mutations become <code>use&lt;Name&gt;Mutation</code>.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Reducers stay pure. Async work goes in components, thunks, or RTK Query.</li>
+<li>A thunk is a function you dispatch; it gets <code>dispatch</code> and <code>getState</code>.</li>
+<li><code>createAsyncThunk</code> = automatic <code>pending</code> / <code>fulfilled</code> / <code>rejected</code> actions; handle them in <code>extraReducers</code>.</li>
+<li><code>.unwrap()</code> gives you the result (or throws) after dispatching a thunk.</li>
+<li>RTK Query generates data-fetching hooks with caching built in.</li>
+</ul>
+</div>

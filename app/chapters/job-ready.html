@@ -1,0 +1,410 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>A checklist of every skill a React developer is expected to have</li>
+<li>How to build a portfolio, CV and GitHub profile that get interviews</li>
+<li>What happens in each interview round, and how to prepare</li>
+<li>80 interview questions with answers you can practise out loud</li>
+<li>Live-coding tasks with solutions, and a front-end system design walkthrough</li>
+<li>A 30-day plan from "finished the course" to "applying"</li>
+</ul>
+</div>
+<p>You've travelled the whole line. This last station turns your knowledge into a job.</p>
+<h2 id="job-ready--the-react-developer-skills-checklist">The React developer skills checklist</h2>
+<p>Tick these honestly. Anything unticked is your study list.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>You can…</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JavaScript</td>
+<td>Use destructuring, spread, array methods, promises, async/await, modules, closures confidently</td>
+</tr>
+<tr>
+<td>React core</td>
+<td>Build components, pass props, manage state, render lists, handle forms, lift state up</td>
+</tr>
+<tr>
+<td>How React works</td>
+<td>Explain rendering, reconciliation, keys, batching, why children re-render</td>
+</tr>
+<tr>
+<td>Hooks</td>
+<td>Use <code>useState</code>, <code>useEffect</code> (with cleanup), <code>useRef</code>, <code>useReducer</code>, <code>useContext</code>, <code>useMemo</code>, <code>useCallback</code>, custom hooks</td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Build multi-page apps with React Router, nested routes, params, protected routes</td>
+</tr>
+<tr>
+<td>State management</td>
+<td>Choose between local state, Context, Redux Toolkit and React Query, and explain why</td>
+</tr>
+<tr>
+<td>Server data</td>
+<td>Fetch, cache, mutate and invalidate with React Query; handle loading/error/empty states</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td>Build responsive UIs with Tailwind or CSS Modules / styled-components</td>
+</tr>
+<tr>
+<td>Forms</td>
+<td>React Hook Form + Zod with good UX and accessibility</td>
+</tr>
+<tr>
+<td>TypeScript</td>
+<td>Type props, state, events, reducers, context, API data</td>
+</tr>
+<tr>
+<td>Next.js</td>
+<td>Server vs Client Components, routing, data fetching, Server Actions, auth</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Component tests with React Testing Library; mock APIs; one E2E test</td>
+</tr>
+<tr>
+<td>Quality</td>
+<td>Accessible HTML, no secrets in the front end, clean component structure</td>
+</tr>
+<tr>
+<td>Tooling</td>
+<td>Git branches and PRs, ESLint/Prettier, deploying to Vercel/Netlify</td>
+</tr>
+</tbody>
+</table>
+<h2 id="job-ready--your-portfolio">Your portfolio</h2>
+<p>Recruiters and hiring managers spend about <strong>a minute</strong> on your portfolio. Make that minute count.</p>
+<h3 id="job-ready--what-to-build">What to build</h3>
+<ul>
+<li><strong>2–3 solid projects</strong>, not ten tutorial clones.</li>
+<li><strong>At least one is your own idea</strong>, solving a real problem (yours, a friend's, a local business's). This is what makes you memorable.</li>
+<li>Each project should show: routing, server data (React Query or Next.js), forms with validation, authentication, loading/error/empty states, responsive design, and deployment.</li>
+</ul>
+<h3 id="job-ready--project-ideas-that-use-everything-you-ve-learned">Project ideas that use everything you've learned</h3>
+<table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Shows off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Job-application tracker</strong> (Kanban board: applied → interview → offer)</td>
+<td>Drag and drop, Supabase auth + database, React Query, optimistic updates</td>
+</tr>
+<tr>
+<td><strong>Expense splitter for flatmates</strong> (like Eat-'N-Split, but real)</td>
+<td>Redux Toolkit, charts, TypeScript, tests</td>
+</tr>
+<tr>
+<td><strong>Booking site for a local business</strong> (salon, turf, tutor)</td>
+<td>Next.js, Server Actions, Auth.js, SEO, email confirmations</td>
+</tr>
+<tr>
+<td><strong>Personal finance dashboard</strong></td>
+<td>Charts, filters in the URL, CSV import, dark mode</td>
+</tr>
+<tr>
+<td><strong>Recipe or book discovery app</strong></td>
+<td>Next.js SSG, search, favourites, image optimisation</td>
+</tr>
+<tr>
+<td><strong>Study planner with spaced repetition</strong></td>
+<td>useReducer state machine, localStorage, PWA</td>
+</tr>
+</tbody>
+</table>
+<h3 id="job-ready--each-project-needs">Each project needs</h3>
+<ul>
+<li>A <strong>live link</strong> that works on a phone.</li>
+<li>A <strong>README</strong> with a screenshot, features, stack, how to run it, and a demo login (see chapter 28).</li>
+<li>Clean, consistent code: ESLint passing, no huge components, sensible folder structure.</li>
+<li>Ideally TypeScript and a few tests.</li>
+</ul>
+<h2 id="job-ready--your-cv-and-online-presence">Your CV and online presence</h2>
+<ul>
+<li><strong>One page.</strong> Put your skills section near the top: React, TypeScript, Next.js, Redux Toolkit, React Query, Tailwind, Testing Library, Git.</li>
+<li>For each project, write <strong>what you built and what it demonstrates</strong>, not "followed a course": "Built a hotel management dashboard with React Query, Supabase auth and server-side pagination; 100 Lighthouse accessibility score."</li>
+<li>Link your <strong>GitHub</strong>, <strong>live projects</strong> and <strong>LinkedIn</strong>.</li>
+<li><strong>GitHub</strong>: pin your best 3–6 repos, write a short profile README, and commit regularly.</li>
+<li><strong>LinkedIn</strong>: headline like "React Developer · TypeScript · Next.js". Post short write-ups of what you build and learn; it surprisingly often leads to messages from recruiters.</li>
+</ul>
+<h2 id="job-ready--the-interview-process">The interview process</h2>
+<table>
+<thead>
+<tr>
+<th>Round</th>
+<th>What happens</th>
+<th>How to prepare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recruiter screen</td>
+<td>15–30 min chat: background, interest, salary expectations</td>
+<td>A 60-second "about me"; know why you want this role</td>
+</tr>
+<tr>
+<td>Technical screen</td>
+<td>Questions on JS/React, or a short coding exercise</td>
+<td>The questions below; explain answers out loud</td>
+</tr>
+<tr>
+<td>Take-home task</td>
+<td>Build a small app in a few hours/days</td>
+<td>Clean code, README, tests, handle edge cases, don't over-engineer</td>
+</tr>
+<tr>
+<td>Live coding</td>
+<td>Build a component or fix a bug while sharing your screen</td>
+<td>Practise the tasks below while talking</td>
+</tr>
+<tr>
+<td>System design (mid/senior)</td>
+<td>Design a feature or a front-end architecture</td>
+<td>The walkthrough below</td>
+</tr>
+<tr>
+<td>Behavioural</td>
+<td>Teamwork, conflict, mistakes, learning</td>
+<td>5–6 STAR stories</td>
+</tr>
+</tbody>
+</table>
+<div class="box key">
+<p class="box-t">In every technical round: think out loud</p>
+<p>Interviewers grade your <strong>reasoning</strong> as much as your answer. Say what you're thinking: "I'll keep the input text as local state because only this component needs it…". If you're stuck, say what you'd try next. Silence is the only wrong answer.</p>
+</div>
+<h2 id="job-ready--80-interview-questions">80 interview questions</h2>
+<p>Click a question to reveal a short answer. Say your own answer out loud <strong>before</strong> you click.</p>
+<h3 id="job-ready--javascript">JavaScript</h3>
+<div class="qas"><details class="qa"><summary>What's the difference between <code>let</code>, <code>const</code> and <code>var</code>?</summary><p><code>var</code> is function-scoped and hoisted; <code>let</code> and <code>const</code> are block-scoped. <code>const</code> can't be reassigned (but an object it holds can still be changed).</p></details><details class="qa"><summary>What is a closure?</summary><p>A function that remembers the variables from where it was created, even after that outer function has finished. Hooks, event handlers and stale closures in effects are all closures.</p></details><details class="qa"><summary><code>==</code> vs <code>===</code>?</summary><p><code>===</code> compares value and type without converting; <code>==</code> converts types first. Always use <code>===</code>.</p></details><details class="qa"><summary>What's the difference between <code>||</code> and <code>??</code>?</summary><p><code>||</code> falls back on any falsy value (0, "", false, null, undefined); <code>??</code> only on null or undefined, so it keeps 0 and "".</p></details><details class="qa"><summary>What do map, filter and reduce return?</summary><p>map: a new array of the same length with transformed items. filter: a new array with only items that pass a test. reduce: a single value built from all items.</p></details><details class="qa"><summary>How do Promises and async/await relate?</summary><p>A Promise represents a future value. async/await is nicer syntax for working with Promises: <code>await</code> pauses inside an async function until the Promise settles; use try/catch for errors.</p></details><details class="qa"><summary>What is the event loop, in one sentence?</summary><p>JavaScript runs one thing at a time; async callbacks wait in queues, and the event loop runs them when the call stack is empty (microtasks like Promises before macrotasks like setTimeout).</p></details><details class="qa"><summary>Shallow vs deep copy?</summary><p>A shallow copy (<code>{...obj}</code>, <code>[...arr]</code>) copies the top level only; nested objects are still shared. A deep copy (<code>structuredClone(obj)</code>) copies everything.</p></details><details class="qa"><summary>What is debouncing?</summary><p>Waiting until something stops happening for N ms before acting, e.g. searching only after the user stops typing. Throttling instead runs at most once every N ms.</p></details><details class="qa"><summary>What does <code>this</code> refer to in an arrow function?</summary><p>Arrow functions don't have their own <code>this</code>; they use <code>this</code> from the surrounding scope.</p></details></div>
+
+<h3 id="job-ready--react-fundamentals">React fundamentals</h3>
+<div class="qas"><details class="qa"><summary>What is React, and why use it?</summary><p>A library for building UIs from components, where the UI is a function of state. You describe what the screen should look like, and React efficiently updates the DOM when data changes.</p></details><details class="qa"><summary>What is JSX?</summary><p>A syntax that looks like HTML and compiles to function calls that create React elements (plain JS objects describing the UI).</p></details><details class="qa"><summary>Props vs state?</summary><p>Props are inputs from the parent and are read-only. State is data a component owns and changes with a setter, which triggers a re-render.</p></details><details class="qa"><summary>Why do list items need keys, and why not use the index?</summary><p>Keys let React match items between renders. Indexes change when items are added, removed or reordered, so React would attach state to the wrong items.</p></details><details class="qa"><summary>What is lifting state up?</summary><p>Moving shared state to the closest common parent of the components that need it, then passing it down as props, with callback props to change it.</p></details><details class="qa"><summary>What is derived state, and why avoid storing it?</summary><p>A value you can compute from existing state/props. Storing it duplicates data that can get out of sync; compute it during render instead.</p></details><details class="qa"><summary>Controlled vs uncontrolled inputs?</summary><p>Controlled: React state holds the value (value + onChange). Uncontrolled: the DOM holds it and you read it via a ref or FormData. Libraries like React Hook Form use uncontrolled inputs for performance.</p></details><details class="qa"><summary>What is prop drilling and how do you avoid it?</summary><p>Passing props through components that don't use them. Avoid with composition (children), Context, or a state library.</p></details><details class="qa"><summary>What is the children prop?</summary><p>Whatever is placed between a component's opening and closing tags. It enables composition and reusable layout components.</p></details><details class="qa"><summary>What are fragments?</summary><p><code>&lt;&gt;...&lt;/&gt;</code> lets you return several elements without adding an extra DOM node.</p></details></div>
+
+<h3 id="job-ready--how-react-works">How React works</h3>
+<div class="qas"><details class="qa"><summary>What triggers a re-render?</summary><p>A state change in the component, a change in a context it reads, or its parent re-rendering.</p></details><details class="qa"><summary>What is the virtual DOM?</summary><p>The tree of React elements created on each render. React compares the new tree with the previous one to work out the minimal DOM changes.</p></details><details class="qa"><summary>Explain reconciliation and diffing.</summary><p>After a render, React compares old and new trees. Different element types at the same position are destroyed and recreated; the same type is kept and updated; keys identify list items.</p></details><details class="qa"><summary>Render phase vs commit phase?</summary><p>Render phase: React calls components and computes changes; it's pure and can be paused. Commit phase: React applies the changes to the DOM, synchronously.</p></details><details class="qa"><summary>What is Fiber?</summary><p>React's reconciliation engine: a tree of units of work holding state and hooks, which lets React pause, prioritise and resume rendering (concurrent features).</p></details><details class="qa"><summary>What is batching?</summary><p>React groups several state updates from the same event into one render. Since React 18 it's automatic everywhere.</p></details><details class="qa"><summary>Why might state seem "not updated" right after calling setState?</summary><p>Updates are scheduled; the variable in the current render is a snapshot. The new value appears on the next render. Use the callback form when you need the previous value.</p></details><details class="qa"><summary>How do you reset a component's state?</summary><p>Change its <code>key</code>; React treats it as a brand-new instance.</p></details><details class="qa"><summary>What does StrictMode do?</summary><p>In development only, it double-invokes renders and effects to reveal impure code and missing cleanups.</p></details><details class="qa"><summary>What are synthetic events?</summary><p>React's cross-browser wrapper around native events, handled with one listener per event type at the root.</p></details></div>
+
+<h3 id="job-ready--hooks">Hooks</h3>
+<div class="qas"><details class="qa"><summary>What are the rules of hooks, and why?</summary><p>Call hooks only at the top level and only in components or custom hooks. React identifies hooks by call order, so the order must be the same on every render.</p></details><details class="qa"><summary>Explain the useEffect dependency array.</summary><p>No array: runs after every render. <code>[]</code>: only after mount. <code>[a, b]</code>: after mount and whenever a or b changes. Include every value from the component used inside.</p></details><details class="qa"><summary>When does an effect's cleanup run?</summary><p>Before the effect re-runs, and when the component unmounts. Use it to cancel requests, clear timers and remove listeners.</p></details><details class="qa"><summary>How do you avoid race conditions when fetching in useEffect?</summary><p>Abort the previous request in the cleanup with AbortController (or an ignore flag), or use a data library like React Query.</p></details><details class="qa"><summary>useRef vs useState?</summary><p>Both persist across renders. Changing a ref doesn't re-render and is synchronous; use it for DOM elements, timer IDs and values the UI doesn't show.</p></details><details class="qa"><summary>useReducer vs useState?</summary><p>useReducer centralises complex, related state transitions in a pure reducer driven by actions; useState is best for simple independent values.</p></details><details class="qa"><summary>useMemo vs useCallback?</summary><p>useMemo caches a computed value; useCallback caches a function. <code>useCallback(fn, deps)</code> equals <code>useMemo(() =&gt; fn, deps)</code>.</p></details><details class="qa"><summary>What is React.memo, and when doesn't it help?</summary><p>It skips re-rendering when props are shallowly equal. It doesn't help if props are new objects/functions each render, or if the component re-renders due to its own state or context.</p></details><details class="qa"><summary>What is a custom hook?</summary><p>A function starting with <code>use</code> that calls other hooks, to reuse stateful logic. Each component using it gets its own state.</p></details><details class="qa"><summary>What is a stale closure?</summary><p>A function (often an effect or interval callback) that captured old values because a dependency was missing. Fix by adding the dependency or using the callback form of the setter.</p></details></div>
+
+<h3 id="job-ready--state-management-and-data">State management and data</h3>
+<div class="qas"><details class="qa"><summary>When would you use Context?</summary><p>For values many components need that change infrequently: theme, language, current user, a feature's shared state. Not for high-frequency updates or server data.</p></details><details class="qa"><summary>Context vs Redux?</summary><p>Context passes values down; all consumers re-render when the value changes. Redux is a full store with middleware, DevTools and fine-grained subscriptions via selectors; better for large, frequently changing global UI state.</p></details><details class="qa"><summary>Explain the Redux data flow.</summary><p>A component dispatches an action; (optional) middleware like a thunk runs async work; reducers compute the new state; components whose selected data changed re-render.</p></details><details class="qa"><summary>What does Redux Toolkit improve?</summary><p>createSlice generates actions and reducers, Immer allows "mutating" syntax safely, configureStore sets up thunks and DevTools, and RTK Query handles data fetching.</p></details><details class="qa"><summary>What is a thunk?</summary><p>A function dispatched instead of an action object; it receives dispatch and getState and can run async code before dispatching real actions.</p></details><details class="qa"><summary>What is server state, and why React Query?</summary><p>Data owned by a server: async, shared and can go stale. React Query caches it, deduplicates requests, refetches in the background, retries, and handles mutations with invalidation.</p></details><details class="qa"><summary>What is a query key?</summary><p>The cache identity of a query. Include every variable the query depends on, e.g. <code>["bookings", filter, page]</code>.</p></details><details class="qa"><summary>What is an optimistic update?</summary><p>Updating the UI before the server confirms, then rolling back if the request fails, so the app feels instant.</p></details><details class="qa"><summary>Where would you keep filters and pagination state?</summary><p>Usually in the URL (search params), so views can be shared, bookmarked and survive refreshes.</p></details><details class="qa"><summary>How do you protect routes?</summary><p>Redirect unauthenticated users in a ProtectedRoute or middleware for UX, but enforce real security on the server (RLS, API checks).</p></details></div>
+
+<h3 id="job-ready--performance-patterns-and-modern-react">Performance, patterns and modern React</h3>
+<div class="qas"><details class="qa"><summary>How do you find performance problems?</summary><p>Measure with the React DevTools Profiler and Lighthouse first; then fix the slow parts (memoisation, splitting state, virtualising long lists, code splitting).</p></details><details class="qa"><summary>What is code splitting?</summary><p>Splitting the bundle into chunks loaded on demand with <code>lazy()</code> and <code>&lt;Suspense&gt;</code>, usually per route.</p></details><details class="qa"><summary>What is Suspense?</summary><p>A boundary that shows a fallback while something inside isn't ready yet: lazy code, data read with <code>use</code>, or streamed server content.</p></details><details class="qa"><summary>useTransition vs useDeferredValue?</summary><p>useTransition marks a state update as non-urgent when you control the setter; useDeferredValue gives a lagging copy of a value you receive.</p></details><details class="qa"><summary>What are compound components?</summary><p>A parent that provides shared state through context, with child components (Modal.Open, Modal.Window) that read it, giving a flexible API.</p></details><details class="qa"><summary>What is a portal?</summary><p>Rendering a component into a different DOM node (like document.body) while keeping it in the same React tree. Used for modals and tooltips.</p></details><details class="qa"><summary>What is an error boundary?</summary><p>A component that catches errors during rendering in its children and shows a fallback UI. It doesn't catch errors in event handlers or async code.</p></details><details class="qa"><summary>What's new in React 19?</summary><p>Actions (async transitions, form actions), useActionState, useFormStatus, useOptimistic, the <code>use</code> hook, ref as a prop, Context as provider, metadata in components, and stable Server Components.</p></details><details class="qa"><summary>What does the React Compiler do?</summary><p>Automatically memoises components and values at build time, removing most manual useMemo/useCallback/memo, as long as the code follows the Rules of React.</p></details><details class="qa"><summary>HOC vs render props vs custom hooks?</summary><p>All share logic. HOCs wrap components; render props pass a function that returns JSX; custom hooks share stateful logic without changing the component tree and are the modern default.</p></details></div>
+
+<h3 id="job-ready--next-js">Next.js</h3>
+<div class="qas"><details class="qa"><summary>Server Components vs Client Components?</summary><p>Server Components run only on the server, can be async and access data directly, and send no JS. Client Components (<code>"use client"</code>) run in the browser too and handle state, effects and events.</p></details><details class="qa"><summary>SSR vs SSG vs ISR?</summary><p>SSR renders on each request; SSG renders at build time; ISR is static but regenerated in the background after a set time or on demand.</p></details><details class="qa"><summary>What is hydration, and what causes hydration errors?</summary><p>React attaching interactivity to server-rendered HTML. Errors happen when the first client render differs from the server HTML, e.g. using Date.now(), random values or window during render.</p></details><details class="qa"><summary>What are Server Actions?</summary><p><code>"use server"</code> async functions you call from forms or client code to run mutations on the server. Always authenticate, authorise and validate inside them.</p></details><details class="qa"><summary>How does routing work in the App Router?</summary><p>Folders in <code>app/</code> are routes; <code>page.js</code> makes them public; <code>layout.js</code> wraps them; <code>[param]</code> is dynamic; <code>loading.js</code>, <code>error.js</code> and <code>not-found.js</code> handle states.</p></details><details class="qa"><summary>How do you protect pages in Next.js?</summary><p>Check the session in middleware (proxy in Next.js 16) to redirect early, and check again in Server Components and Server Actions.</p></details><details class="qa"><summary>Why use next/image?</summary><p>Automatic resizing, modern formats, lazy loading and no layout shift.</p></details><details class="qa"><summary>What does revalidatePath do?</summary><p>Clears cached data for a route so it re-renders with fresh data after a mutation.</p></details></div>
+
+<h3 id="job-ready--typescript-testing-accessibility-and-security">TypeScript, testing, accessibility and security</h3>
+<div class="qas"><details class="qa"><summary>How do you type a component's props and children?</summary><p>With a type or interface; children as <code>React.ReactNode</code>. Extend native element props with <code>React.ComponentProps&lt;"button"&gt;</code>.</p></details><details class="qa"><summary>How do you type a reducer's actions?</summary><p>With a discriminated union: <code>{ type: "add"; payload: Item } | { type: "remove"; payload: number }</code>, so each case knows its payload type.</p></details><details class="qa"><summary>Does TypeScript validate API responses?</summary><p>No; types are removed at build time. Validate external data at runtime with Zod.</p></details><details class="qa"><summary>What's the philosophy of React Testing Library?</summary><p>Test behaviour the way users experience it: find elements by role/label/text, interact with userEvent, assert on what's visible; avoid testing implementation details.</p></details><details class="qa"><summary>getBy vs queryBy vs findBy?</summary><p>getBy throws if missing; queryBy returns null (for asserting absence); findBy waits asynchronously for an element to appear.</p></details><details class="qa"><summary>How do you test components that fetch data?</summary><p>Mock the network with MSW, render with the needed providers, and use findBy queries for the loaded state; also test error and empty states.</p></details><details class="qa"><summary>Name three accessibility basics.</summary><p>Use semantic elements (button, not div), label every input and give images alt text, and make everything keyboard-usable with visible focus.</p></details><details class="qa"><summary>Is React safe from XSS?</summary><p>React escapes values in JSX by default. The risks are dangerouslySetInnerHTML with unsanitised content and user-supplied URLs (javascript:). Sanitise with DOMPurify and validate URLs.</p></details><details class="qa"><summary>Can you keep an API secret in a React app?</summary><p>No. Everything in the bundle is public, including VITE_ and NEXT_PUBLIC_ variables. Keep secrets on a server.</p></details><details class="qa"><summary>Where should auth tokens be stored?</summary><p>Preferably in httpOnly cookies set by the server, which JavaScript (and XSS) can't read; localStorage is readable by any script on the page.</p></details><details class="qa"><summary>What are Core Web Vitals?</summary><p>Google's user-experience metrics: LCP (how fast the main content loads), INP (how fast the page responds to input), CLS (how much the layout shifts).</p></details><details class="qa"><summary>How would you make a modal accessible?</summary><p>role="dialog" with aria-modal and a label, move focus into it, trap Tab inside, close on Escape, and return focus to the trigger when it closes.</p></details></div>
+
+<h2 id="job-ready--live-coding-tasks-with-solutions">Live-coding tasks (with solutions)</h2>
+<p>Practise each one <strong>from scratch</strong>, timing yourself at 20–30 minutes, talking out loud.</p>
+<h3 id="job-ready--1-usedebounce">1. useDebounce</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">useDebounce</span><span class="p">(</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">500</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">debounced</span><span class="p">,</span><span class="w"> </span><span class="nx">setDebounced</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">value</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setDebounced</span><span class="p">(</span><span class="nx">value</span><span class="p">),</span><span class="w"> </span><span class="nx">delay</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">clearTimeout</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span><span class="w">          </span><span class="c1">// restart the timer on every change</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">delay</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">debounced</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="job-ready--2-search-an-api-as-the-user-types">2. Search an API as the user types</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">UserSearch</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">debouncedQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDebounce</span><span class="p">(</span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="mf">400</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">users</span><span class="p">,</span><span class="w"> </span><span class="nx">setUsers</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">status</span><span class="p">,</span><span class="w"> </span><span class="nx">setStatus</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">"idle"</span><span class="p">);</span><span class="w">   </span><span class="c1">// idle | loading | error | done</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">debouncedQuery</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setUsers</span><span class="p">([]);</span><span class="w"> </span><span class="nx">setStatus</span><span class="p">(</span><span class="s2">"idle"</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">controller</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">AbortController</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">setStatus</span><span class="p">(</span><span class="s2">"loading"</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`https://dummyjson.com/users/search?q=</span><span class="si">${</span><span class="nb">encodeURIComponent</span><span class="p">(</span><span class="nx">debouncedQuery</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="nx">controller</span><span class="p">.</span><span class="nx">signal</span><span class="w"> </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">((</span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">();</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span><span class="w"> </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">((</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">setUsers</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">users</span><span class="p">);</span><span class="w"> </span><span class="nx">setStatus</span><span class="p">(</span><span class="s2">"done"</span><span class="p">);</span><span class="w"> </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="k">catch</span><span class="p">((</span><span class="nx">err</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">err</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"AbortError"</span><span class="p">)</span><span class="w"> </span><span class="nx">setStatus</span><span class="p">(</span><span class="s2">"error"</span><span class="p">);</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">controller</span><span class="p">.</span><span class="nx">abort</span><span class="p">();</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">debouncedQuery</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="s">"q"</span><span class="p">&gt;</span><span class="nx">Search</span><span class="w"> </span><span class="nx">users</span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="s">"q"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">query</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">status</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"loading"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"status"</span><span class="p">&gt;</span><span class="nx">Searching</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">status</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"error"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;</span><span class="nx">Something</span><span class="w"> </span><span class="nx">went</span><span class="w"> </span><span class="nx">wrong</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">status</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"done"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">users</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">No</span><span class="w"> </span><span class="nx">users</span><span class="w"> </span><span class="nx">found</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">users</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">u</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">u</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">u</span><span class="p">.</span><span class="nx">firstName</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="nx">u</span><span class="p">.</span><span class="nx">lastName</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Talking points: debouncing, aborting stale requests, all four states, accessible label and status messages, and "in a real app I'd use React Query".</p>
+<h3 id="job-ready--3-todo-list-with-usereducer-and-localstorage">3. Todo list with useReducer and localStorage</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">reducer</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">action</span><span class="p">.</span><span class="nx">type</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"added"</span><span class="o">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">[...</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">(),</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">done</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}];</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"toggled"</span><span class="o">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">done</span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">t</span><span class="p">));</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s2">"deleted"</span><span class="o">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">    </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Unknown action: "</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">type</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Todos</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">todos</span><span class="p">,</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useReducer</span><span class="p">(</span><span class="nx">reducer</span><span class="p">,</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">getItem</span><span class="p">(</span><span class="s2">"todos"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"[]"</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">setText</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">filter</span><span class="p">,</span><span class="w"> </span><span class="nx">setFilter</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">"all"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">setItem</span><span class="p">(</span><span class="s2">"todos"</span><span class="p">,</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">todos</span><span class="p">)),</span><span class="w"> </span><span class="p">[</span><span class="nx">todos</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">visible</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">todos</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"all"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"done"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="p">));</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">text</span><span class="p">.</span><span class="nx">trim</span><span class="p">())</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"added"</span><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="nx">setText</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="s">"New todo"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">text</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setText</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Add</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{[</span><span class="s2">"all"</span><span class="p">,</span><span class="w"> </span><span class="s2">"open"</span><span class="p">,</span><span class="w"> </span><span class="s2">"done"</span><span class="p">].</span><span class="nx">map</span><span class="p">((</span><span class="nx">f</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">f</span><span class="p">}</span><span class="w"> </span><span class="na">aria-pressed</span><span class="o">=</span><span class="p">{</span><span class="nx">filter</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">f</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setFilter</span><span class="p">(</span><span class="nx">f</span><span class="p">)}&gt;{</span><span class="nx">f</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">visible</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"checkbox"</span><span class="w"> </span><span class="na">checked</span><span class="o">=</span><span class="p">{</span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"toggled"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="p">})}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">              </span><span class="p">{</span><span class="nx">t</span><span class="p">.</span><span class="nx">text</span><span class="p">}</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="p">{</span><span class="sb">`Delete </span><span class="si">${</span><span class="nx">t</span><span class="p">.</span><span class="nx">text</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">({</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s2">"deleted"</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="p">})}&gt;</span><span class="err">✕</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">todos</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="p">).</span><span class="nx">length</span><span class="p">}</span><span class="w"> </span><span class="nx">items</span><span class="w"> </span><span class="nx">left</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="job-ready--4-infinite-scroll">4. Infinite scroll</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">InfiniteList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">setItems</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="nx">setPage</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">hasMore</span><span class="p">,</span><span class="w"> </span><span class="nx">setHasMore</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sentinel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nx">ignore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`https://dummyjson.com/products?limit=20&amp;skip=</span><span class="si">${</span><span class="nx">page</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">20</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">())</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">((</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ignore</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">        </span><span class="nx">setItems</span><span class="p">((</span><span class="nx">prev</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">prev</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">data</span><span class="p">.</span><span class="nx">products</span><span class="p">]);</span>
+<span class="w">        </span><span class="nx">setHasMore</span><span class="p">((</span><span class="nx">page</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">20</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">total</span><span class="p">);</span>
+<span class="w">      </span><span class="p">});</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ignore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">page</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">observer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">IntersectionObserver</span><span class="p">(([</span><span class="nx">entry</span><span class="p">])</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">entry</span><span class="p">.</span><span class="nx">isIntersecting</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">hasMore</span><span class="p">)</span><span class="w"> </span><span class="nx">setPage</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span><span class="w">   </span><span class="c1">// the sentinel came into view</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">sentinel</span><span class="p">.</span><span class="nx">current</span><span class="p">)</span><span class="w"> </span><span class="nx">observer</span><span class="p">.</span><span class="nx">observe</span><span class="p">(</span><span class="nx">sentinel</span><span class="p">.</span><span class="nx">current</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">observer</span><span class="p">.</span><span class="nx">disconnect</span><span class="p">();</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">hasMore</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">items</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">hasMore</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">sentinel</span><span class="p">}&gt;</span><span class="nx">Loading</span><span class="w"> </span><span class="nx">more</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">That</span>'<span class="nx">s</span><span class="w"> </span><span class="nx">everything</span><span class="o">!</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="job-ready--more-tasks-to-practise">More tasks to practise</h3>
+<ul>
+<li>Accordion where only one panel is open (then make it a compound component).</li>
+<li>Tabs with keyboard arrow navigation.</li>
+<li>A star rating component with hover preview.</li>
+<li>A countdown timer with start, pause and reset.</li>
+<li>A modal with focus trapping and Escape to close.</li>
+<li>A form with validation (React Hook Form + Zod).</li>
+<li>Fix a bug: a missing dependency, a mutated array, an index key.</li>
+</ul>
+<h2 id="job-ready--front-end-system-design-design-an-autocomplete">Front-end system design: "Design an autocomplete"</h2>
+<p>Mid-level and senior interviews often ask you to <strong>design</strong> a feature. Use this structure:</p>
+<ol>
+<li><strong>Clarify requirements.</strong> What are we searching? How many results? Mobile? Recent searches? Keyboard support?</li>
+<li><strong>Components.</strong> <code>Autocomplete</code> (input + state), <code>SuggestionList</code>, <code>SuggestionItem</code>, maybe a compound API: <code>&lt;Autocomplete.Input&gt;</code>, <code>&lt;Autocomplete.List&gt;</code>.</li>
+<li><strong>State.</strong> <code>query</code> (local), <code>debouncedQuery</code>, <code>highlightedIndex</code> (local), <code>isOpen</code>; results are <strong>server state</strong> (React Query keyed by <code>["search", debouncedQuery]</code>).</li>
+<li><strong>Data fetching.</strong> Debounce (~300 ms); cancel stale requests; cache results so going back to an earlier query is instant; minimum 2 characters; handle errors and empty results.</li>
+<li><strong>Performance.</strong> Limit results; virtualise if huge; memoise the list items; avoid layout shift.</li>
+<li><strong>Accessibility.</strong> <code>role="combobox"</code> on the input with <code>aria-expanded</code>, <code>aria-controls</code> and <code>aria-activedescendant</code>; <code>role="listbox"</code> and <code>role="option"</code>; arrow keys, Enter, Escape; announce the result count with <code>aria-live</code>.</li>
+<li><strong>Edge cases.</strong> Slow network, offline, special characters (<code>encodeURIComponent</code>), very long text, no results, rate limits.</li>
+<li><strong>Testing.</strong> Typing shows results (MSW), arrow keys move the highlight, Enter selects, Escape closes.</li>
+</ol>
+<p>The same structure works for "design an infinite feed", "design a shopping cart", or "design a dashboard".</p>
+<h2 id="job-ready--behavioural-questions-the-star-method">Behavioural questions: the STAR method</h2>
+<p>Prepare 5–6 stories from your projects, studies or previous jobs, told as:</p>
+<ul>
+<li><strong>S</strong>ituation: the context, in one or two sentences.</li>
+<li><strong>T</strong>ask: what you needed to achieve.</li>
+<li><strong>A</strong>ction: what <strong>you</strong> did (say "I", not "we").</li>
+<li><strong>R</strong>esult: what happened, ideally with a number, and what you learned.</li>
+</ul>
+<p>Common prompts: a bug you were proud to fix · a time you learned something quickly · a disagreement about a technical choice · a mistake and what you changed · a project you're proud of · how you handle feedback.</p>
+<h2 id="job-ready--a-30-day-plan-after-the-course">A 30-day plan after the course</h2>
+<table>
+<thead>
+<tr>
+<th>Week</th>
+<th>Focus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>Rebuild one course project from memory <strong>in TypeScript</strong>; fix every ESLint warning; add 10 tests</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Start <strong>your own project</strong> (pick from the ideas above). Plan it like Fast React Pizza; build the core with React Query + Router or Next.js</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Finish it: auth, forms with Zod, accessibility pass, Lighthouse 90+, deploy, README with screenshots</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>CV + LinkedIn + GitHub polish. 1 hour of interview questions daily, out loud. 2 live-coding tasks per day. Start applying: <strong>10–15 targeted applications a week</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="box tip">
+<p class="box-t">Keep going after you start applying</p>
+<p>Applying and learning happen at the same time. Each interview teaches you what to study next. Write down every question you couldn't answer, look it up that evening, and add it to your notes.</p>
+</div>
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Use the skills checklist to find your gaps.</li>
+<li>2–3 strong, deployed projects with great READMEs; at least one is your own idea.</li>
+<li>Think out loud in every technical round.</li>
+<li>Practise the 80 questions and the live-coding tasks out loud, not just in your head.</li>
+<li>Design questions: requirements → components → state → data → performance → accessibility → edge cases → tests.</li>
+<li>Prepare STAR stories, and keep learning while you apply.</li>
+</ul>
+</div>

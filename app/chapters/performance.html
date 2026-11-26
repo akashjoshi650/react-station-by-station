@@ -1,0 +1,170 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>When and why components re-render</li>
+<li>How to spot slow components with the React DevTools Profiler</li>
+<li><code>memo</code>, <code>useMemo</code> and <code>useCallback</code>, explained simply</li>
+<li>Code splitting with <code>lazy</code> and <code>Suspense</code></li>
+</ul>
+</div>
+<div class="box key">
+<p class="box-t">First rule of performance</p>
+<p><strong>Don't optimise until something is actually slow.</strong> React is fast by default. Most re-renders are cheap and harmless. Measure first, then fix.</p>
+</div>
+<h2 id="performance--when-does-a-component-re-render">When does a component re-render?</h2>
+<p>Only three reasons:</p>
+<ol>
+<li>Its own <strong>state</strong> changed.</li>
+<li>A <strong>context</strong> it reads changed.</li>
+<li>Its <strong>parent</strong> re-rendered (this one causes most unnecessary renders).</li>
+</ol>
+<p>Click the buttons below. Each box flashes when it renders. Notice how a change at the top makes <strong>everything below</strong> render, unless it's wrapped in <code>memo</code>:</p>
+<div class="demo" data-demo="rerender"></div>
+
+<p>A render that produces no change on screen is a <strong>wasted render</strong>. It only matters when the component is slow or renders very often.</p>
+<h2 id="performance--measuring-the-profiler">Measuring: the Profiler</h2>
+<p>Install <strong>React Developer Tools</strong> in your browser. In the <strong>Profiler</strong> tab, press record, click around your app, and stop. You'll see which components rendered, <strong>why</strong>, and how long each took. In its settings, turn on "Highlight updates when components render" to see flashes like in the demo.</p>
+<h2 id="performance--trick-1-pass-slow-components-as-children">Trick 1: pass slow components as children</h2>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;{</span><span class="nx">count</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// SlowComponent was created by App, not by Counter,</span>
+<span class="c1">// so it does NOT re-render when count changes</span>
+<span class="p">&lt;</span><span class="nt">Counter</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">SlowComponent</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Counter</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h2 id="performance--memo-skip-me-if-my-props-didn-t-change">memo: "skip me if my props didn't change"</h2>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">memo</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Archive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">memo</span><span class="p">(</span><span class="kd">function</span><span class="w"> </span><span class="nx">Archive</span><span class="p">({</span><span class="w"> </span><span class="nx">show</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// ...expensive list of 10,000 posts</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p>Now when the parent re-renders, React first checks: <strong>are Archive's props the same as last time?</strong> If yes, it skips rendering Archive (and its children).</p>
+<div class="box analogy">
+<p class="box-t">Think of a teacher checking homework</p>
+<p>Without memo, the teacher re-checks every page of your notebook each day. With memo, the teacher first asks "did anything change since yesterday?". If not, they skip it.</p>
+</div>
+<h3 id="performance--the-catch-objects-and-functions">The catch: objects and functions</h3>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">show</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">};</span><span class="w">                </span><span class="c1">// a NEW object every render</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">handleAdd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">post</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">};</span><span class="w">           </span><span class="c1">// a NEW function every render</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Archive</span><span class="w"> </span><span class="na">options</span><span class="o">=</span><span class="p">{</span><span class="nx">options</span><span class="p">}</span><span class="w"> </span><span class="na">onAddPost</span><span class="o">=</span><span class="p">{</span><span class="nx">handleAdd</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span><span class="w">   </span><span class="c1">// memo is useless!</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>In JavaScript, <code>{} === {}</code> is <strong>false</strong>: two objects that look the same are still different objects. So every render creates "new" props, and memo always thinks they changed. That's what <code>useMemo</code> and <code>useCallback</code> fix.</p>
+<h2 id="performance--usememo-remember-a-value">useMemo: remember a value</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">show</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="sb">`Post archive in addition to </span><span class="si">${</span><span class="nx">posts</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> main posts`</span><span class="w"> </span><span class="p">};</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">posts</span><span class="p">.</span><span class="nx">length</span><span class="p">]);</span><span class="w">   </span><span class="c1">// only create a new object when posts.length changes</span>
+</code></pre></div>
+
+<p>Also great for <strong>slow calculations</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">sortedProducts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">slowSort</span><span class="p">(</span><span class="nx">products</span><span class="p">),</span><span class="w"> </span><span class="p">[</span><span class="nx">products</span><span class="p">]);</span>
+</code></pre></div>
+
+<h2 id="performance--usecallback-remember-a-function">useCallback: remember a function</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">handleAddPost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useCallback</span><span class="p">(</span><span class="kd">function</span><span class="w"> </span><span class="nx">handleAddPost</span><span class="p">(</span><span class="nx">post</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setPosts</span><span class="p">((</span><span class="nx">posts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="nx">post</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">posts</span><span class="p">]);</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+</code></pre></div>
+
+<p><code>useCallback(fn, deps)</code> is exactly the same as <code>useMemo(() =&gt; fn, deps)</code>. It's just shorter for functions.</p>
+<div class="box tip">
+<p class="box-t">When should I use them? Only these three cases</p>
+<ol>
+<li>To keep props stable for a component wrapped in <code>memo</code>.</li>
+<li>To avoid re-running a genuinely slow calculation.</li>
+<li>To keep a value stable when it's a dependency of <code>useEffect</code> (to avoid infinite loops).</li>
+</ol>
+<p>State setters and <code>dispatch</code> are already stable, so never wrap them.</p>
+</div>
+<div class="box tip">
+<p class="box-t">The React Compiler</p>
+<p>Newer React projects can use the <strong>React Compiler</strong>, which adds memoisation automatically. You'll write less <code>useMemo</code>/<code>useCallback</code> by hand in the future, but interviewers still ask how they work.</p>
+</div>
+<h2 id="performance--memoising-a-context-value">Memoising a context value</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useMemo</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">posts</span><span class="o">:</span><span class="w"> </span><span class="nx">searchedPosts</span><span class="p">,</span><span class="w"> </span><span class="nx">onAddPost</span><span class="o">:</span><span class="w"> </span><span class="nx">handleAddPost</span><span class="p">,</span><span class="w"> </span><span class="nx">searchQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">setSearchQuery</span><span class="w"> </span><span class="p">};</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">searchedPosts</span><span class="p">,</span><span class="w"> </span><span class="nx">searchQuery</span><span class="p">]);</span>
+
+<span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">PostContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">value</span><span class="p">}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">PostContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;;</span>
+</code></pre></div>
+
+<p>Without this, every render of the Provider creates a new <code>value</code> object, and <strong>every consumer re-renders</strong>.</p>
+<h2 id="performance--code-splitting-load-pages-only-when-needed">Code splitting: load pages only when needed</h2>
+<p>By default, Vite puts your whole app in <strong>one big JavaScript file</strong>. Users download every page, even ones they never visit. <strong>Code splitting</strong> breaks it into pieces that load on demand.</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">lazy</span><span class="p">,</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Homepage</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">lazy</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s2">"./pages/Homepage"</span><span class="p">));</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">Product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">lazy</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s2">"./pages/Product"</span><span class="p">));</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">Pricing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">lazy</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s2">"./pages/Pricing"</span><span class="p">));</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">AppLayout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">lazy</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s2">"./pages/AppLayout"</span><span class="p">));</span>
+
+<span class="p">&lt;</span><span class="nt">BrowserRouter</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">SpinnerFullPage</span><span class="w"> </span><span class="p">/&gt;}&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Routes</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">index</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Homepage</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">path</span><span class="o">=</span><span class="s">"product"</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Product</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">path</span><span class="o">=</span><span class="s">"pricing"</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">Pricing</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Route</span><span class="w"> </span><span class="na">path</span><span class="o">=</span><span class="s">"app"</span><span class="w"> </span><span class="na">element</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">AppLayout</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Routes</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">BrowserRouter</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p><code>Suspense</code> shows the <code>fallback</code> while a page's code is downloading. Run <code>npm run build</code> to see the separate chunks and their sizes.</p>
+<h2 id="performance--keeping-typing-smooth-usetransition">Keeping typing smooth: useTransition</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isPending</span><span class="p">,</span><span class="w"> </span><span class="nx">startTransition</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useTransition</span><span class="p">();</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">handleSearch</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setInput</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">);</span><span class="w">                            </span><span class="c1">// urgent: the input updates instantly</span>
+<span class="w">  </span><span class="nx">startTransition</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setQuery</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">));</span><span class="w">     </span><span class="c1">// not urgent: the big list can wait</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="performance--useeffect-rules-summarised">useEffect rules, summarised</h2>
+<ul>
+<li>List <strong>every</strong> value from the component used inside the effect in its dependencies.</li>
+<li>Don't use <strong>objects or arrays</strong> as dependencies (they're new every render). Use primitives, or create them inside the effect.</li>
+<li>If you need a function in an effect, move it <strong>inside</strong> the effect, or wrap it in <code>useCallback</code>.</li>
+<li>If an effect updates several pieces of state, consider <code>useReducer</code> and depend only on <code>dispatch</code>.</li>
+</ul>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">A parent re-renders. Its child is wrapped in <code>memo</code> and receives <code>onClick={() =&gt; ...}</code>. Does the child re-render?</p><div class="opts">
+<button class="opt" type="button" data-i="0">No, memo stops it</button>
+<button class="opt" type="button" data-i="1">Yes, because the arrow function is a new function every render</button>
+</div><p class="exp" hidden>Wrap the function in <code>useCallback</code> so the prop stays the same.</p></div>
+<div class="q" data-correct="1"><p class="qt">What's the difference between useMemo and useCallback?</p><div class="opts">
+<button class="opt" type="button" data-i="0">useMemo is for state, useCallback is for effects</button>
+<button class="opt" type="button" data-i="1">useMemo remembers a calculated value; useCallback remembers a function</button>
+<button class="opt" type="button" data-i="2">They're unrelated</button>
+</div><p class="exp" hidden><code>useCallback(fn, deps)</code> equals <code>useMemo(() =&gt; fn, deps)</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does <code>lazy(() =&gt; import("./Pricing"))</code> do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Makes Pricing render faster</button>
+<button class="opt" type="button" data-i="1">Downloads Pricing's code only when it's first needed</button>
+<button class="opt" type="button" data-i="2">Delays rendering by a second</button>
+</div><p class="exp" hidden>That's code splitting. Wrap lazy components in Suspense.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Measure first with the Profiler. Most re-renders are fine.</li>
+<li>Re-render triggers: own state, context, parent.</li>
+<li><code>memo</code> skips re-renders when props are equal; keep props stable with <code>useMemo</code>/<code>useCallback</code>.</li>
+<li>Memoise Context values.</li>
+<li>Split code per page with <code>lazy</code> + <code>Suspense</code>.</li>
+</ul>
+</div>

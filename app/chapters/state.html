@@ -1,0 +1,182 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What state is, and why a normal variable isn't enough</li>
+<li>How to use <code>useState</code> with numbers, booleans, strings, objects and arrays</li>
+<li>The 6 most common state mistakes (and how to avoid them)</li>
+</ul>
+</div>
+<h2 id="state--why-a-normal-variable-doesn-t-work">Why a normal variable doesn't work</h2>
+<p>Let's try to build a counter with a normal variable:</p>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span><span class="nx">Clicked</span><span class="w"> </span><span class="p">{</span><span class="nx">count</span><span class="p">}</span><span class="w"> </span><span class="nx">times</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Click it all you like: the screen always says <strong>0</strong>. Two things are wrong:</p>
+<ol>
+<li>Changing a variable <strong>doesn't tell React</strong> to update the screen.</li>
+<li>Every time React runs the component again, <code>let count = 0</code> <strong>resets</strong> it.</li>
+</ol>
+<p>We need a variable that React <strong>remembers between renders</strong>, and that <strong>updates the screen</strong> when it changes. That's <strong>state</strong>.</p>
+<div class="box analogy">
+<p class="box-t">Think of state like a whiteboard in a classroom</p>
+<p>Each component has its own small whiteboard. Whatever is written there stays, even when the teacher (React) re-reads the lesson. And whenever someone writes something new on the whiteboard, the teacher immediately redraws the lesson for the class to match.</p>
+</div>
+<h2 id="state--usestate-step-by-step">useState step by step</h2>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="c1">//     ↑ value  ↑ function to change it    ↑ starting value</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="nx">Clicked</span><span class="w"> </span><span class="p">{</span><span class="nx">count</span><span class="p">}</span><span class="w"> </span><span class="nx">times</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ol>
+<li><code>useState(0)</code> creates a piece of state that starts at <code>0</code>.</li>
+<li>It gives back <strong>two things</strong> in an array: the current value, and a <strong>setter</strong> function.</li>
+<li>We destructure them into <code>count</code> and <code>setCount</code>.</li>
+<li>Calling <code>setCount(1)</code> tells React: "the value is now 1, please <strong>re-render</strong>".</li>
+<li>React runs <code>Counter</code> again. This time <code>useState</code> hands back <code>1</code>, so the screen shows 1.</li>
+</ol>
+<p>Click this real counter. The log shows each time React re-ran the component (a "render"):</p>
+<div class="demo" data-demo="counter"></div>
+
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 200" width="680" height="200"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="8" y="50" width="118" height="84" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="67.0" y="89.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#7c2d12">1. Event</text><text x="67.0" y="104.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#7c2d12" opacity="0.85">user clicks Next</text><rect x="145" y="50" width="118" height="84" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="204.0" y="89.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#7c2d12">2. Setter</text><text x="204.0" y="104.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#7c2d12" opacity="0.85">setStep(s =&gt; s + 1)</text><rect x="282" y="50" width="118" height="84" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="341.0" y="82.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">3. Re-render</text><text x="341.0" y="97.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">Steps runs again</text><text x="341.0" y="111.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">with step = 2</text><rect x="419" y="50" width="118" height="84" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="478.0" y="89.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">4. Compare</text><text x="478.0" y="104.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">new JSX vs old JSX</text><rect x="556" y="50" width="118" height="84" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="615.0" y="82.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#065f46">5. DOM update</text><text x="615.0" y="97.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#065f46" opacity="0.85">only the text</text><text x="615.0" y="111.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#065f46" opacity="0.85">&quot;Step 2&quot; changes</text><path d="M126.0,92.0 L145.0,92.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M263.0,92.0 L282.0,92.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M400.0,92.0 L419.0,92.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M537.0,92.0 L556.0,92.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><text x="340" y="30" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#64748b" font-style="italic">Each render is a snapshot: within it, `step` is a constant</text><path d="M615.0,134.0 L626.0,175.0 L67.0,175.0 L67.0,134.0" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a6)"/><rect x="280.5" y="166.5" width="132.0" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="346.5" y="178.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">user can click again</text></svg></div><figcaption>What happens when you update state: event, setter, re-render, compare, update the screen.</figcaption></figure>
+
+<h2 id="state--events-reacting-to-clicks-and-typing">Events: reacting to clicks and typing</h2>
+<p>To react to the user, pass a <strong>function</strong> to an event prop like <code>onClick</code>, <code>onChange</code> or <code>onSubmit</code>.</p>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleNext</span><span class="p">}&gt;</span><span class="nx">Next</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span><span class="w">          </span><span class="c1">// ✅ passes the function</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleNext</span><span class="p">()}&gt;</span><span class="nx">Next</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span><span class="w">        </span><span class="c1">// ❌ CALLS it immediately, during render</span>
+<span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">handleDelete</span><span class="p">(</span><span class="nx">id</span><span class="p">)}&gt;</span><span class="nx">X</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span><span class="w"> </span><span class="c1">// ✅ wrap it when you need arguments</span>
+</code></pre></div>
+
+<h2 id="state--the-steps-project">The Steps project</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"Learn React"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Apply for jobs"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Invest your new income"</span><span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Steps</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">step</span><span class="p">,</span><span class="w"> </span><span class="nx">setStep</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handlePrevious</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">step</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="nx">setStep</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleNext</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">step</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">3</span><span class="p">)</span><span class="w"> </span><span class="nx">setStep</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"close"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">((</span><span class="nx">open</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">open</span><span class="p">)}&gt;</span><span class="o">&amp;</span><span class="nx">times</span><span class="p">;&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"steps"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Step</span><span class="w"> </span><span class="p">{</span><span class="nx">step</span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">messages</span><span class="p">[</span><span class="nx">step</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">]}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handlePrevious</span><span class="p">}&gt;</span><span class="nx">Previous</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleNext</span><span class="p">}&gt;</span><span class="nx">Next</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">)}</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Notice: <strong>one component can have many pieces of state</strong> (<code>step</code> and <code>isOpen</code>), each with its own <code>useState</code>.</p>
+<h2 id="state--state-with-different-kinds-of-values">State with different kinds of values</h2>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span><span class="w">              </span><span class="c1">// number</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span><span class="w">        </span><span class="c1">// boolean (on/off)</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">setName</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w">               </span><span class="c1">// string</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">setUser</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Asha"</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="mf">25</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// object</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">todos</span><span class="p">,</span><span class="w"> </span><span class="nx">setTodos</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span><span class="w">             </span><span class="c1">// array</span>
+</code></pre></div>
+
+<h3 id="state--updating-objects-copy-then-change">Updating objects: copy, then change</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ Wrong — changes the old object; React may not notice</span>
+<span class="nx">user</span><span class="p">.</span><span class="nx">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">26</span><span class="p">;</span>
+<span class="nx">setUser</span><span class="p">(</span><span class="nx">user</span><span class="p">);</span>
+
+<span class="c1">// ✅ Right — make a new object with the change</span>
+<span class="nx">setUser</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">age</span><span class="o">:</span><span class="w"> </span><span class="mf">26</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h3 id="state--updating-arrays-the-three-magic-lines">Updating arrays: the three magic lines</h3>
+<div class="hl"><pre><span></span><code><span class="nx">setTodos</span><span class="p">((</span><span class="nx">todos</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">todos</span><span class="p">,</span><span class="w"> </span><span class="nx">newTodo</span><span class="p">]);</span><span class="w">                          </span><span class="c1">// add</span>
+<span class="nx">setTodos</span><span class="p">((</span><span class="nx">todos</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">todos</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">id</span><span class="p">));</span><span class="w">             </span><span class="c1">// delete</span>
+<span class="nx">setTodos</span><span class="p">((</span><span class="nx">todos</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">todos</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">t</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">done</span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">t</span><span class="p">.</span><span class="nx">done</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">t</span><span class="p">)));</span><span class="w">  </span><span class="c1">// update</span>
+</code></pre></div>
+
+<div class="box key">
+<p class="box-t">Why &quot;new object&quot; and not &quot;change the object&quot;?</p>
+<p>React checks if state changed by asking: <strong>"is this the same object as before?"</strong> If you change the inside of the old object, it's still the same object, so React thinks nothing happened. A new copy is clearly different, so React re-renders.</p>
+</div>
+<h2 id="state--the-callback-form-setx-x">The callback form: <code>setX(x =&gt; ...)</code></h2>
+<p>When the new value <strong>depends on the old value</strong>, pass a function instead of a value:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ Clicking once adds only 1, not 3!</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">addThree</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">(</span><span class="nx">count</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// ✅ Adds 3 — each callback gets the latest value</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">addThree</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Why? Inside one render, <code>count</code> is like a photo, frozen at its value. All three lines read the same frozen <code>count</code> (say 0) and all set it to 1. The callback version gets the <em>latest</em> value each time. Try both buttons:</p>
+<div class="demo" data-demo="stale"></div>
+
+<div class="box analogy">
+<p class="box-t">Each render is a photograph</p>
+<p>When React renders your component, it's like taking a photo: within that photo, <code>count</code> never changes. Calling <code>setCount</code> doesn't change the photo you're holding. It asks React to take a <strong>new</strong> photo with the new value.</p>
+</div>
+<h2 id="state--the-6-most-common-state-mistakes">The 6 most common state mistakes</h2>
+<ol>
+<li><strong>Mutating</strong> objects or arrays (<code>push</code>, <code>obj.x = 1</code>) instead of copying.</li>
+<li><strong>Reading state right after setting it</strong> and expecting the new value. It's still the old one until the next render.</li>
+<li><strong>Calling the setter during render</strong>: <code>setCount(5)</code> directly in the component body causes an infinite loop.</li>
+<li>Writing <code>onClick={doThing()}</code> instead of <code>onClick={doThing}</code>.</li>
+<li>Storing things that <strong>can be calculated</strong> (more in the next chapter).</li>
+<li>Forgetting the callback form when the new value depends on the old one.</li>
+</ol>
+<div class="box try">
+<p class="box-t">Try it yourself: a date counter</p>
+<p>Build a component with two pieces of state, <code>step</code> (starts at 1) and <code>count</code> (starts at 0). Buttons: step −/+, count −/+ (count changes by <code>step</code>). Below, show "Today is …" or "5 days from today is …" using <code>const date = new Date(); date.setDate(date.getDate() + count);</code>.</p>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What does useState return?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Only the current value</button>
+<button class="opt" type="button" data-i="1">An array with the current value and a function to update it</button>
+<button class="opt" type="button" data-i="2">An object with get() and set()</button>
+</div><p class="exp" hidden><code>const [value, setValue] = useState(initial)</code> — value first, setter second.</p></div>
+<div class="q" data-correct="1"><p class="qt">You call <code>setCount(count + 1)</code> three times in one click, starting from 0. What is count after the click?</p><div class="opts">
+<button class="opt" type="button" data-i="0">3</button>
+<button class="opt" type="button" data-i="1">1</button>
+<button class="opt" type="button" data-i="2">0</button>
+</div><p class="exp" hidden>All three calls read the same frozen value (0) from the current render. Use <code>setCount(c =&gt; c + 1)</code> to add 3.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which update is correct for state <code>user</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>user.name = "Ravi"; setUser(user);</code></button>
+<button class="opt" type="button" data-i="1"><code>setUser({ ...user, name: "Ravi" });</code></button>
+<button class="opt" type="button" data-i="2"><code>setUser(user.name = "Ravi");</code></button>
+</div><p class="exp" hidden>Always create a new object. Spread copies the old fields, then we overwrite <code>name</code>.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>State is a component's memory. Changing it with the setter re-renders the component.</li>
+<li><code>const [x, setX] = useState(start)</code>.</li>
+<li>Never mutate: copy objects with <code>{...obj}</code> and arrays with <code>[...arr]</code>, <code>filter</code>, <code>map</code>.</li>
+<li>Use <code>setX(prev =&gt; ...)</code> when the new value depends on the old one.</li>
+<li>Each render is a snapshot: state doesn't change <em>inside</em> a render.</li>
+</ul>
+</div>

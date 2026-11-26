@@ -1,0 +1,402 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Setting up a professional React project: Vite vs Next.js, ESLint, Prettier, path aliases, environment variables</li>
+<li>Debugging like a pro: React DevTools, the Network tab, breakpoints</li>
+<li>Git and GitHub the way teams use them: branches, commits, pull requests</li>
+<li>Automatic checks with Husky and GitHub Actions</li>
+<li>Deploying a Vite app and a Next.js app, with a custom domain</li>
+</ul>
+</div>
+<h2 id="tools-and-deploy--choosing-how-to-start-a-project">Choosing how to start a project</h2>
+<table>
+<thead>
+<tr>
+<th>Choose</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Vite</strong> (<code>npm create vite@latest</code>)</td>
+<td>A single-page app: dashboards, tools, apps behind a login, learning projects</td>
+</tr>
+<tr>
+<td><strong>Next.js</strong> (<code>npx create-next-app@latest</code>)</td>
+<td>Public websites that need SEO and fast first load, full-stack apps, Server Components</td>
+</tr>
+<tr>
+<td><strong>React Router framework mode</strong></td>
+<td>Similar goals to Next.js, if your team prefers React Router</td>
+</tr>
+<tr>
+<td>~~Create React App~~</td>
+<td>Deprecated: don't use it for new projects</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tools-and-deploy--npm-pnpm-yarn">npm, pnpm, yarn</h3>
+<p>All three install packages from the same registry. <code>npm</code> comes with Node. Many teams use <strong>pnpm</strong> because it's faster and uses less disk space. Commands are nearly identical (<code>pnpm install</code>, <code>pnpm dev</code>). Use whatever the project already uses (look for <code>package-lock.json</code>, <code>pnpm-lock.yaml</code> or <code>yarn.lock</code>), and <strong>commit the lock file</strong>.</p>
+<h3 id="tools-and-deploy--versions-in-package-json">Versions in package.json</h3>
+<div class="hl"><pre><span></span><code><span class="nt">"react"</span><span class="p">:</span><span class="w"> </span><span class="s2">"^19.2.0"</span>
+</code></pre></div>
+
+<p><code>^</code> means "any version that's compatible", i.e. the same <strong>major</strong> number (19.x.x). Version numbers are <code>MAJOR.MINOR.PATCH</code>: a major bump may break things; minor adds features; patch fixes bugs.</p>
+<h2 id="tools-and-deploy--eslint-catching-mistakes-as-you-type">ESLint: catching mistakes as you type</h2>
+<p>ESLint reads your code and warns about bugs and bad patterns. Vite and Next.js templates include it. The two React rules you must have:</p>
+<ul>
+<li><strong><code>react-hooks/rules-of-hooks</code></strong>: hooks only at the top level.</li>
+<li><strong><code>react-hooks/exhaustive-deps</code></strong>: missing dependencies in <code>useEffect</code>/<code>useMemo</code>/<code>useCallback</code>.</li>
+</ul>
+<div class="hl"><pre><span></span><code><span class="c1">// eslint.config.js (the modern "flat config", as in the Vite template)</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">js</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@eslint/js"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">globals</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"globals"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">reactHooks</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"eslint-plugin-react-hooks"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">reactRefresh</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"eslint-plugin-react-refresh"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">jsxA11y</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"eslint-plugin-jsx-a11y"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">ignores</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"dist"</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">files</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"**/*.{js,jsx}"</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">languageOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ecmaVersion</span><span class="o">:</span><span class="w"> </span><span class="s2">"latest"</span><span class="p">,</span><span class="w"> </span><span class="nx">globals</span><span class="o">:</span><span class="w"> </span><span class="nx">globals</span><span class="p">.</span><span class="nx">browser</span><span class="p">,</span><span class="w"> </span><span class="nx">parserOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ecmaFeatures</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">jsx</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"react-hooks"</span><span class="o">:</span><span class="w"> </span><span class="nx">reactHooks</span><span class="p">,</span><span class="w"> </span><span class="s2">"react-refresh"</span><span class="o">:</span><span class="w"> </span><span class="nx">reactRefresh</span><span class="p">,</span><span class="w"> </span><span class="s2">"jsx-a11y"</span><span class="o">:</span><span class="w"> </span><span class="nx">jsxA11y</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">rules</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="p">...</span><span class="nx">js</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommended</span><span class="p">.</span><span class="nx">rules</span><span class="p">,</span>
+<span class="w">      </span><span class="p">...</span><span class="nx">reactHooks</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommended</span><span class="p">.</span><span class="nx">rules</span><span class="p">,</span>
+<span class="w">      </span><span class="p">...</span><span class="nx">jsxA11y</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommended</span><span class="p">.</span><span class="nx">rules</span><span class="p">,</span>
+<span class="w">      </span><span class="s2">"no-unused-vars"</span><span class="o">:</span><span class="w"> </span><span class="s2">"warn"</span><span class="p">,</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">];</span>
+</code></pre></div>
+
+<p>Install the <strong>ESLint</strong> extension in VS Code to see warnings inline. Run <code>npm run lint</code> to check the whole project.</p>
+<div class="box warn">
+<p class="box-t">Don&#x27;t silence exhaustive-deps</p>
+<p>When <code>react-hooks/exhaustive-deps</code> complains, the fix is almost never <code>// eslint-disable-next-line</code>. It's telling you about a real stale-value bug. Add the dependency, move the function inside the effect, or use <code>useCallback</code>.</p>
+</div>
+<h2 id="tools-and-deploy--prettier-never-argue-about-formatting-again">Prettier: never argue about formatting again</h2>
+<p>Prettier formats your code automatically: indentation, quotes, line breaks. Teams use it so every file looks the same.</p>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>prettier<span class="w"> </span>prettier-plugin-tailwindcss
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// .prettierrc</span>
+<span class="p">{</span><span class="w"> </span><span class="nt">"semi"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"singleQuote"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="nt">"printWidth"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">"plugins"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"prettier-plugin-tailwindcss"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>In VS Code: install the <strong>Prettier</strong> extension, then turn on <strong>Format On Save</strong>.</p>
+<h2 id="tools-and-deploy--useful-vs-code-setup">Useful VS Code setup</h2>
+<table>
+<thead>
+<tr>
+<th>Extension</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ESLint, Prettier</td>
+<td>Errors and formatting</td>
+</tr>
+<tr>
+<td>ES7+ React snippets</td>
+<td>Type <code>rfc</code> → a component skeleton</td>
+</tr>
+<tr>
+<td>Tailwind CSS IntelliSense</td>
+<td>Class autocomplete</td>
+</tr>
+<tr>
+<td>vscode-styled-components</td>
+<td>CSS highlighting in styled-components</td>
+</tr>
+<tr>
+<td>Error Lens</td>
+<td>Shows errors right on the line</td>
+</tr>
+<tr>
+<td>GitLens</td>
+<td>See who changed each line and why</td>
+</tr>
+<tr>
+<td>Pretty TypeScript Errors</td>
+<td>Readable TS errors</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tools-and-deploy--path-aliases-no-more">Path aliases: no more <code>../../../</code></h2>
+<div class="hl"><pre><span></span><code><span class="c1">// vite.config.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">path</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:path"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">()],</span>
+<span class="w">  </span><span class="nx">resolve</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">alias</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"@"</span><span class="o">:</span><span class="w"> </span><span class="nx">path</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="nx">__dirname</span><span class="p">,</span><span class="w"> </span><span class="s2">"./src"</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// jsconfig.json (or tsconfig.json) so the editor understands it too</span>
+<span class="p">{</span><span class="w"> </span><span class="nt">"compilerOptions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"baseUrl"</span><span class="p">:</span><span class="w"> </span><span class="s2">"."</span><span class="p">,</span><span class="w"> </span><span class="nt">"paths"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"@/*"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"src/*"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="nx">Button</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@/ui/Button"</span><span class="p">;</span><span class="w">       </span><span class="c1">// instead of "../../../ui/Button"</span>
+</code></pre></div>
+
+<p>Next.js sets up <code>@/</code> for you.</p>
+<h2 id="tools-and-deploy--environment-variables">Environment variables</h2>
+<div class="hl"><pre><span></span><code><span class="c1"># .env                 shared defaults (no secrets)</span>
+<span class="c1"># .env.local           your machine's values and secrets — NEVER commit</span>
+<span class="c1"># .env.production      values for production builds</span>
+<span class="nv">VITE_API_URL</span><span class="o">=</span>https://api.example.com
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_API_URL</span><span class="p">;</span><span class="w">    </span><span class="c1">// Vite: only VITE_ variables reach your code</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">MODE</span><span class="p">;</span><span class="w">           </span><span class="c1">// "development" or "production"</span>
+</code></pre></div>
+
+<p>Restart the dev server after changing <code>.env</code> files. On your hosting provider, set the same variables in its dashboard.</p>
+<h2 id="tools-and-deploy--debugging-like-a-pro">Debugging like a pro</h2>
+<p>When something doesn't work, go through these in order:</p>
+<ol>
+<li><strong>Read the error message</strong>, all of it, including the file and line. Most errors tell you exactly what's wrong.</li>
+<li><strong>Console</strong>: <code>console.log</code> the values you <em>think</em> you have. (<code>console.table(arrayOfObjects)</code> is great for lists.)</li>
+<li><strong>React DevTools → Components</strong>: click a component to see its current props, state and hooks. You can even edit state live.</li>
+<li><strong>React DevTools → Profiler</strong>: which components rendered, why, and how long it took.</li>
+<li><strong>Network tab</strong>: did the request go out? What URL, status code, and response? (Most "the data doesn't show" bugs are here: 401, 404, CORS, wrong URL.)</li>
+<li><strong>Breakpoints</strong>: put <code>debugger;</code> in your code (or click a line number in the Sources tab). The browser pauses there, and you can inspect every variable and step through line by line.</li>
+<li><strong>Redux DevTools / React Query DevTools</strong> for store and cache problems.</li>
+<li><strong>Explain the problem out loud</strong> (rubber-duck debugging), or write a tiny version that reproduces it.</li>
+</ol>
+<div class="box tip">
+<p class="box-t">Search smart</p>
+<p>Copy the <strong>exact</strong> error message (without your file names) into a search engine or the docs. Include the library and version: "React Query v5 invalidateQueries not refetching".</p>
+</div>
+<h2 id="tools-and-deploy--git-and-github-the-team-way">Git and GitHub, the team way</h2>
+<div class="box analogy">
+<p class="box-t">Think of Git as save points in a video game</p>
+<p>Every commit is a save point you can go back to. A branch is a parallel save slot where you can try something risky without touching your main game. A pull request is asking a friend to check your run before it becomes the official save.</p>
+</div>
+<h3 id="tools-and-deploy--the-everyday-commands">The everyday commands</h3>
+<div class="hl"><pre><span></span><code>git<span class="w"> </span>status<span class="w">                       </span><span class="c1"># what changed?</span>
+git<span class="w"> </span>add<span class="w"> </span>.<span class="w">                        </span><span class="c1"># stage all changes</span>
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat(cart): add quantity buttons"</span>
+git<span class="w"> </span>push<span class="w">                         </span><span class="c1"># send commits to GitHub</span>
+git<span class="w"> </span>pull<span class="w">                         </span><span class="c1"># get teammates' changes</span>
+
+git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>feature/cart-quantity<span class="w">   </span><span class="c1"># create and switch to a new branch</span>
+git<span class="w"> </span>switch<span class="w"> </span>main<span class="w">                       </span><span class="c1"># go back to main</span>
+git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w">                     </span><span class="c1"># history</span>
+git<span class="w"> </span>diff<span class="w">                              </span><span class="c1"># what exactly changed?</span>
+git<span class="w"> </span>restore<span class="w"> </span>src/App.jsx<span class="w">               </span><span class="c1"># throw away uncommitted changes in a file</span>
+</code></pre></div>
+
+<h3 id="tools-and-deploy--the-feature-branch-workflow">The feature-branch workflow</h3>
+<ol>
+<li><code>main</code> always works and is what's deployed.</li>
+<li>For each task, create a branch: <code>feature/booking-filter</code>, <code>fix/cart-total</code>.</li>
+<li>Commit small, logical steps with clear messages.</li>
+<li>Push the branch and open a <strong>pull request (PR)</strong> on GitHub.</li>
+<li>Automatic checks run (lint, tests, build); a teammate <strong>reviews</strong> the code.</li>
+<li>Fix the feedback, then <strong>merge</strong> into <code>main</code>. The app deploys automatically.</li>
+</ol>
+<h3 id="tools-and-deploy--good-commit-messages">Good commit messages</h3>
+<p>Many teams use <strong>Conventional Commits</strong>: <code>type(scope): what changed</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>feat</code></td>
+<td>A new feature: <code>feat(auth): add Google login</code></td>
+</tr>
+<tr>
+<td><code>fix</code></td>
+<td>A bug fix: <code>fix(cart): correct total for priority orders</code></td>
+</tr>
+<tr>
+<td><code>refactor</code></td>
+<td>Code change without behaviour change</td>
+</tr>
+<tr>
+<td><code>style</code></td>
+<td>Formatting only</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>Adding or fixing tests</td>
+</tr>
+<tr>
+<td><code>docs</code></td>
+<td>README and docs</td>
+</tr>
+<tr>
+<td><code>chore</code></td>
+<td>Tooling, dependencies</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tools-and-deploy--a-good-pull-request">A good pull request</h3>
+<ul>
+<li>A clear title and a short description: <strong>what</strong> changed and <strong>why</strong>.</li>
+<li>Screenshots or a short video for UI changes.</li>
+<li>Small: under ~400 lines changed is much easier to review.</li>
+<li>Self-review your own diff before asking others.</li>
+</ul>
+<h3 id="tools-and-deploy--gitignore">.gitignore</h3>
+<div class="hl"><pre><span></span><code>node_modules
+dist
+.next
+.env*.local
+.DS_Store
+coverage
+</code></pre></div>
+
+<h2 id="tools-and-deploy--automatic-checks-before-every-commit-husky-lint-staged">Automatic checks before every commit: Husky + lint-staged</h2>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>husky<span class="w"> </span>lint-staged
+npx<span class="w"> </span>husky<span class="w"> </span>init
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// package.json</span>
+<span class="nt">"lint-staged"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">"*.{js,jsx,ts,tsx}"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"eslint --fix"</span><span class="p">,</span><span class="w"> </span><span class="s2">"prettier --write"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"*.{css,md,json}"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"prettier --write"</span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1"># .husky/pre-commit</span>
+npx<span class="w"> </span>lint-staged
+</code></pre></div>
+
+<p>Now every commit is automatically linted and formatted.</p>
+<h2 id="tools-and-deploy--continuous-integration-with-github-actions">Continuous Integration with GitHub Actions</h2>
+<p>CI runs your checks on GitHub for <strong>every push and pull request</strong>, so broken code can't sneak into <code>main</code>.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># .github/workflows/ci.yml</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CI</span>
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">main</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">check</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-node@v4</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">node-version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">22</span>
+<span class="w">          </span><span class="nt">cache</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run lint</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run test:run</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run build</span>
+</code></pre></div>
+
+<p>A green tick on your PR = lint, tests and build all passed.</p>
+<h2 id="tools-and-deploy--deploying">Deploying</h2>
+<h3 id="tools-and-deploy--a-vite-app-netlify-or-vercel">A Vite app (Netlify or Vercel)</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">          </span><span class="c1"># creates the dist/ folder: plain HTML, CSS and JS</span>
+npm<span class="w"> </span>run<span class="w"> </span>preview<span class="w">        </span><span class="c1"># test the production build locally</span>
+</code></pre></div>
+
+<ol>
+<li>Push to GitHub.</li>
+<li>On <strong>Netlify</strong> or <strong>Vercel</strong>: "Add new project" → pick the repo. Build command <code>npm run build</code>, output folder <code>dist</code>.</li>
+<li>Add your environment variables in the dashboard.</li>
+<li><strong>Single-page app redirects</strong>: when someone opens <code>/cabins</code> directly, the server must still send <code>index.html</code> (React Router handles the rest). Otherwise they get a 404.</li>
+</ol>
+<div class="hl"><pre><span></span><code># Netlify: public/_redirects
+/*    /index.html   200
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Vercel: vercel.json</span>
+<span class="p">{</span><span class="w"> </span><span class="nt">"rewrites"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/(.*)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"destination"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/index.html"</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h3 id="tools-and-deploy--a-next-js-app-vercel">A Next.js app (Vercel)</h3>
+<p>Vercel is made by the Next.js team, so it works with zero config: import the repo, add environment variables, deploy. Every pull request gets its own <strong>preview URL</strong> to share with reviewers.</p>
+<h3 id="tools-and-deploy--custom-domain">Custom domain</h3>
+<p>Buy a domain (from any registrar), then in Vercel/Netlify <strong>Domains → Add</strong>, and follow the DNS instructions (usually an <code>A</code> or <code>CNAME</code> record). HTTPS is set up automatically.</p>
+<h3 id="tools-and-deploy--after-deploying">After deploying</h3>
+<ul>
+<li>Open the live site on your <strong>phone</strong>.</li>
+<li>Check the browser console for errors.</li>
+<li>Test login and any third-party redirects (OAuth redirect URLs must include the production domain).</li>
+<li>Run Lighthouse on the live URL.</li>
+<li>Add the link to your GitHub README and your CV.</li>
+</ul>
+<h2 id="tools-and-deploy--a-great-readme">A great README</h2>
+<div class="hl"><pre><span></span><code><span class="gh"># The Wild Oasis — Hotel Management Dashboard</span>
+
+Internal app for a boutique hotel to manage cabins, bookings and check-ins.
+
+<span class="gs">**Live demo:**</span> https://the-wild-oasis.vercel.app (test login: test@example.com / test1234)
+
+![<span class="nt">Dashboard screenshot</span>](<span class="na">./screenshot.png</span>)
+
+<span class="gu">## Features</span>
+<span class="k">-</span><span class="w"> </span>Authentication with protected routes
+<span class="k">-</span><span class="w"> </span>Cabins CRUD with image upload
+<span class="k">-</span><span class="w"> </span>Bookings with filtering, sorting and server-side pagination
+<span class="k">-</span><span class="w"> </span>Check-in / check-out flow
+<span class="k">-</span><span class="w"> </span>Dashboard with sales and occupancy charts
+<span class="k">-</span><span class="w"> </span>Dark mode
+
+<span class="gu">## Tech stack</span>
+React, React Router, React Query, styled-components, React Hook Form, Supabase, Recharts
+
+<span class="gu">## Run locally</span>
+npm install
+cp .env.example .env.local   # add your Supabase keys
+npm run dev
+
+<span class="gu">## What I learned</span>
+Server state vs UI state, compound components, optimistic updates…
+</code></pre></div>
+
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Add ESLint (with the hooks and a11y plugins) and Prettier to one of your projects; fix every warning.</li>
+<li>Add Husky + lint-staged and a GitHub Actions CI workflow.</li>
+<li>Deploy the project, set up SPA redirects, and test a deep link like <code>/cabins/1</code> in a new tab.</li>
+<li>Write a README like the example, with a screenshot and a demo login.</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">A deployed React Router app shows 404 when you refresh on /cabins. Why?</p><div class="opts">
+<button class="opt" type="button" data-i="0">React Router is broken</button>
+<button class="opt" type="button" data-i="1">The server doesn't know /cabins; add a rewrite so every path serves index.html</button>
+<button class="opt" type="button" data-i="2">The build failed</button>
+</div><p class="exp" hidden>SPAs need the host to send index.html for every route.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which ESLint rule warns about missing useEffect dependencies?</p><div class="opts">
+<button class="opt" type="button" data-i="0">no-unused-vars</button>
+<button class="opt" type="button" data-i="1">react-hooks/exhaustive-deps</button>
+<button class="opt" type="button" data-i="2">jsx-a11y/alt-text</button>
+</div><p class="exp" hidden>Treat its warnings as real bugs.</p></div>
+<div class="q" data-correct="1"><p class="qt">What does CI (e.g. GitHub Actions) do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Deploys only</button>
+<button class="opt" type="button" data-i="1">Runs lint, tests and build automatically on every push/PR</button>
+<button class="opt" type="button" data-i="2">Writes tests for you</button>
+</div><p class="exp" hidden>It stops broken code reaching main.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which file should never be committed?</p><div class="opts">
+<button class="opt" type="button" data-i="0">package-lock.json</button>
+<button class="opt" type="button" data-i="1">.env.local</button>
+<button class="opt" type="button" data-i="2">README.md</button>
+</div><p class="exp" hidden>It holds your machine's secrets. Commit the lock file, ignore local env files.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Vite for SPAs, Next.js for SEO/full-stack. Commit the lock file.</li>
+<li>ESLint (with react-hooks and jsx-a11y) + Prettier + format on save. Never silence exhaustive-deps.</li>
+<li>Debug in order: error message → console → React DevTools → Network tab → breakpoints.</li>
+<li>Git: feature branches, small clear commits, pull requests with review.</li>
+<li>Husky for local checks, GitHub Actions for CI.</li>
+<li>Deploy on Vercel/Netlify; add SPA rewrites; set env vars; write a great README.</li>
+</ul>
+</div>

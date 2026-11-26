@@ -1,0 +1,432 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Why reusable components need patterns at all</li>
+<li>Render props and higher-order components (HOCs), and when you'd still use them</li>
+<li>Compound components: how libraries build flexible APIs like <code>&lt;Modal.Open&gt;</code> and <code>&lt;Table.Row&gt;</code></li>
+<li>Portals, detecting clicks outside, and <code>cloneElement</code></li>
+<li>Error boundaries: no more blank white screens</li>
+</ul>
+</div>
+<h2 id="patterns--why-patterns">Why patterns?</h2>
+<p>So far, you've reused two things:</p>
+<table>
+<thead>
+<tr>
+<th>You want to reuse…</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A piece of <strong>UI</strong> (markup + styles)</td>
+<td>A component with props</td>
+</tr>
+<tr>
+<td>A piece of <strong>stateful logic</strong></td>
+<td>A custom hook</td>
+</tr>
+</tbody>
+</table>
+<p>But some situations are trickier: a component that should <strong>render different things</strong> inside (a list that shows products <em>or</em> companies), or a group of components that <strong>share state invisibly</strong> (a modal's open button and its window). That's what these patterns solve. They're how libraries like Radix, Headless UI, MUI and React Router are built, and senior interviews ask about them.</p>
+<h2 id="patterns--pattern-1-render-props">Pattern 1: render props</h2>
+<p><strong>Pass a function as a prop that tells the component <em>what</em> to render.</strong> The component keeps the logic; you decide the look.</p>
+<div class="box analogy">
+<p class="box-t">Think of a printing shop</p>
+<p>The shop (the component) owns the printer and knows how to print, collate and staple (the logic). You hand over the design of each page (the render function). Same shop, totally different booklets.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">List</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">render</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isCollapsed</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsCollapsed</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">displayItems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">isCollapsed</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">items</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"list-container"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"heading"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;{</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">((</span><span class="nx">isOpen</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">isOpen</span><span class="p">)}&gt;{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Hide"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Show"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;{</span><span class="nx">displayItems</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">render</span><span class="p">)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsCollapsed</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">c</span><span class="p">)}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">isCollapsed</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sb">`Show all </span><span class="si">${</span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Show less"</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Same List logic, two completely different item designs</span>
+<span class="p">&lt;</span><span class="nt">List</span><span class="w"> </span><span class="na">title</span><span class="o">=</span><span class="s">"Products"</span><span class="w"> </span><span class="na">items</span><span class="o">=</span><span class="p">{</span><span class="nx">products</span><span class="p">}</span><span class="w"> </span><span class="na">render</span><span class="o">=</span><span class="p">{(</span><span class="nx">product</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ProductItem</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">product</span><span class="p">.</span><span class="nx">productName</span><span class="p">}</span><span class="w"> </span><span class="na">product</span><span class="o">=</span><span class="p">{</span><span class="nx">product</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">List</span><span class="w"> </span><span class="na">title</span><span class="o">=</span><span class="s">"Companies"</span><span class="w"> </span><span class="na">items</span><span class="o">=</span><span class="p">{</span><span class="nx">companies</span><span class="p">}</span><span class="w"> </span><span class="na">render</span><span class="o">=</span><span class="p">{(</span><span class="nx">company</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CompanyItem</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">company</span><span class="p">.</span><span class="nx">companyName</span><span class="p">}</span><span class="w"> </span><span class="na">company</span><span class="o">=</span><span class="p">{</span><span class="nx">company</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<p><strong>When you'll see it today:</strong> virtualised lists (<code>react-window</code>), some animation and form libraries, and older code. Most other uses have been replaced by custom hooks.</p>
+<h2 id="patterns--pattern-2-higher-order-components-hocs">Pattern 2: higher-order components (HOCs)</h2>
+<p><strong>A function that takes a component and returns a new, enhanced component.</strong> Useful when you want to add features to a component you <strong>can't change</strong> (for example, from a library).</p>
+<div class="box analogy">
+<p class="box-t">Think of a phone case</p>
+<p>You can't redesign your phone, but you can put it in a case that adds a stand and a card holder. The phone works exactly the same; it just has extras. An HOC wraps a component the same way.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="c1">// A component we can't (or don't want to) change</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">ProductList</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">items</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"list"</span><span class="p">&gt;{</span><span class="nx">items</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ProductItem</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">productName</span><span class="p">}</span><span class="w"> </span><span class="na">product</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// The HOC: by convention its name starts with "with"</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">withToggles</span><span class="p">(</span><span class="nx">WrappedComponent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">List</span><span class="p">(</span><span class="nx">props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isOpen</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">isCollapsed</span><span class="p">,</span><span class="w"> </span><span class="nx">setIsCollapsed</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">false</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">displayItems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">isCollapsed</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">items</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">props</span><span class="p">.</span><span class="nx">items</span><span class="p">;</span>
+
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"list-container"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"heading"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;{</span><span class="nx">props</span><span class="p">.</span><span class="nx">title</span><span class="p">}&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsOpen</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">o</span><span class="p">)}&gt;{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Hide"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Show"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">isOpen</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">WrappedComponent</span><span class="w"> </span><span class="p">{</span><span class="na">...props</span><span class="p">}</span><span class="w"> </span><span class="na">items</span><span class="o">=</span><span class="p">{</span><span class="nx">displayItems</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIsCollapsed</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">c</span><span class="p">)}&gt;{</span><span class="nx">isCollapsed</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Show all"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Show less"</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">);</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">ProductListWithToggles</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">withToggles</span><span class="p">(</span><span class="nx">ProductList</span><span class="p">);</span>
+<span class="p">&lt;</span><span class="nt">ProductListWithToggles</span><span class="w"> </span><span class="na">title</span><span class="o">=</span><span class="s">"Products HOC"</span><span class="w"> </span><span class="na">items</span><span class="o">=</span><span class="p">{</span><span class="nx">products</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+</code></pre></div>
+
+<p>You'll recognise HOCs in older code: Redux's <code>connect(mapStateToProps)(Component)</code>, React Router v5's <code>withRouter</code>, and <code>memo(Component)</code> is technically one too.</p>
+<h2 id="patterns--pattern-3-compound-components">Pattern 3: compound components</h2>
+<p>This is the most useful pattern of the three. <strong>A group of components that work together</strong>, sharing state through a context created by the parent. The user arranges the pieces however they like.</p>
+<div class="box analogy">
+<p class="box-t">Think of HTML&#x27;s select and option</p>
+<p><code>&lt;select&gt;</code> and <code>&lt;option&gt;</code> only make sense together. The <code>&lt;select&gt;</code> knows which option is chosen; each <code>&lt;option&gt;</code> just declares itself. You can put options in any order, add or remove them, and it just works. Compound components bring that idea to your own components.</p>
+</div>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 250" width="680" height="250"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="15" width="650" height="225" rx="10" fill="#faf8ff" stroke="#7c3aed" stroke-width="1.3" stroke-dasharray="6 5"/><text x="25" y="31" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#7c3aed">&lt;Modal&gt;  — owns openName state, shares open() / close() via ModalContext</text><rect x="40" y="55" width="270" height="70" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="175.0" y="80.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#4c1d95">&lt;Modal.Open opens=&quot;cabin-form&quot;&gt;</text><text x="175.0" y="95.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#4c1d95" opacity="0.85">clones its child and adds</text><text x="175.0" y="109.2" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="8.7" font-weight="400" fill="#4c1d95" opacity="0.85">onClick={() =&gt; open(&quot;cabin-form&quot;)}</text><rect x="370" y="55" width="270" height="70" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/><text x="505.0" y="80.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#4c1d95">&lt;Modal.Window name=&quot;cabin-form&quot;&gt;</text><text x="505.0" y="95.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#4c1d95" opacity="0.85">renders only when open,</text><text x="505.0" y="109.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#4c1d95" opacity="0.85">into document.body (portal)</text><rect x="90" y="165" width="170" height="50" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="175.0" y="187.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">&lt;Button&gt;</text><text x="175.0" y="202.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">Add new cabin</text><rect x="420" y="165" width="170" height="50" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="505.0" y="187.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b4f66">&lt;CreateCabinForm /&gt;</text><text x="505.0" y="202.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">gets onCloseModal</text><path d="M175.0,125.0 L175.0,165.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="154.8" y="136.5" width="40.5" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="175.0" y="148.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">child</text><path d="M505.0,125.0 L505.0,165.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="484.8" y="136.5" width="40.5" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="505.0" y="148.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">child</text><path d="M310.0,90.0 L370.0,90.0" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#a3)" marker-start="url(#a3s)"/><rect x="292.3" y="81.5" width="95.4" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="340.0" y="93.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#7c3aed">shared context</text></svg></div><figcaption>Compound components share hidden state through a context created by the parent.</figcaption></figure>
+
+<h3 id="patterns--a-counter-built-step-by-step">A counter, built step by step</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="c1">// 1. Create a context</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">CounterContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">();</span>
+
+<span class="c1">// 2. The parent component owns the state and provides it</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Counter</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">setCount</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">increase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">decrease</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCount</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">CounterContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">count</span><span class="p">,</span><span class="w"> </span><span class="nx">increase</span><span class="p">,</span><span class="w"> </span><span class="nx">decrease</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">CounterContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// 3. Child components read what they need</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Count</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">CounterContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">count</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Label</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Increase</span><span class="p">({</span><span class="w"> </span><span class="nx">icon</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">increase</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">CounterContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">increase</span><span class="p">}&gt;{</span><span class="nx">icon</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Decrease</span><span class="p">({</span><span class="w"> </span><span class="nx">icon</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">decrease</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">CounterContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">decrease</span><span class="p">}&gt;{</span><span class="nx">icon</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// 4. Attach the children to the parent as properties</span>
+<span class="nx">Counter</span><span class="p">.</span><span class="nx">Count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Count</span><span class="p">;</span>
+<span class="nx">Counter</span><span class="p">.</span><span class="nx">Label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Label</span><span class="p">;</span>
+<span class="nx">Counter</span><span class="p">.</span><span class="nx">Increase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Increase</span><span class="p">;</span>
+<span class="nx">Counter</span><span class="p">.</span><span class="nx">Decrease</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Decrease</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">Counter</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Use it in any order, with any subset — no long list of props</span>
+<span class="p">&lt;</span><span class="nt">Counter</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Label</span><span class="p">&gt;</span><span class="nx">My</span><span class="w"> </span><span class="k">super</span><span class="w"> </span><span class="nx">flexible</span><span class="w"> </span><span class="nx">counter</span><span class="p">&lt;/</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Label</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Decrease</span><span class="w"> </span><span class="na">icon</span><span class="o">=</span><span class="s">"-"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Count</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Increase</span><span class="w"> </span><span class="na">icon</span><span class="o">=</span><span class="s">"+"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Counter</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">Counter</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Count</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Counter</span><span class="p">.</span><span class="na">Increase</span><span class="w"> </span><span class="na">icon</span><span class="o">=</span><span class="s">"➕ Add one"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Counter</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>Compare with the alternative: <code>&lt;Counter label="…" showDecrease decreaseIcon="-" increaseIcon="+" countPosition="middle" …/&gt;</code>, a "prop explosion" that never stops growing.</p>
+<h2 id="patterns--real-example-a-reusable-modal-with-a-portal">Real example: a reusable Modal with a portal</h2>
+<h3 id="patterns--portals">Portals</h3>
+<p>A <strong>portal</strong> renders a component into a <strong>different place in the DOM</strong> (usually the end of <code>&lt;body&gt;</code>), while keeping it in the <strong>same place in the React tree</strong>. So it still receives props and context normally, but no parent's <code>overflow: hidden</code> or <code>z-index</code> can trap it.</p>
+<div class="box analogy">
+<p class="box-t">Think of a teleporter</p>
+<p>You write the modal inside your component (so it can use your component's data), and React teleports the actual HTML to the end of the page, above everything else.</p>
+</div>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createPortal</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-dom"</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Modal</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="nx">onClose</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">createPortal</span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Overlay</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">StyledModal</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">onClose</span><span class="p">}&gt;&lt;</span><span class="nt">HiXMark</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">StyledModal</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Overlay</span><span class="p">&gt;,</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">body</span><span class="w">       </span><span class="c1">// ← where it actually appears in the DOM</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="patterns--the-compound-modal">The compound Modal</h3>
+<p>A modal is opened by a button and shows a window. Without a pattern, the parent must hold <code>isOpen</code> state and pass it around. With compound components, the Modal manages itself:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cloneElement</span><span class="p">,</span><span class="w"> </span><span class="nx">createContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createPortal</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-dom"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">ModalContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">();</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Modal</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">openName</span><span class="p">,</span><span class="w"> </span><span class="nx">setOpenName</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span><span class="w">      </span><span class="c1">// which window is open ("" = none)</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">close</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setOpenName</span><span class="p">(</span><span class="s2">""</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setOpenName</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ModalContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">openName</span><span class="p">,</span><span class="w"> </span><span class="nx">close</span><span class="p">,</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">ModalContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Open</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="nx">opens</span><span class="o">:</span><span class="w"> </span><span class="nx">opensWindowName</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">open</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">ModalContext</span><span class="p">);</span>
+<span class="w">  </span><span class="c1">// add an onClick to whatever button we were given</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">cloneElement</span><span class="p">(</span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onClick</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">open</span><span class="p">(</span><span class="nx">opensWindowName</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Window</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">openName</span><span class="p">,</span><span class="w"> </span><span class="nx">close</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">ModalContext</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useOutsideClick</span><span class="p">(</span><span class="nx">close</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">openName</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">createPortal</span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Overlay</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">StyledModal</span><span class="w"> </span><span class="na">ref</span><span class="o">=</span><span class="p">{</span><span class="nx">ref</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">close</span><span class="p">}&gt;&lt;</span><span class="nt">HiXMark</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="cm">/* give the content a way to close the modal */</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;{</span><span class="nx">cloneElement</span><span class="p">(</span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onCloseModal</span><span class="o">:</span><span class="w"> </span><span class="nx">close</span><span class="w"> </span><span class="p">})}&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">StyledModal</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Overlay</span><span class="p">&gt;,</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">body</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="nx">Modal</span><span class="p">.</span><span class="nx">Open</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Open</span><span class="p">;</span>
+<span class="nx">Modal</span><span class="p">.</span><span class="nx">Window</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Window</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">Modal</span><span class="p">;</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// Two windows, one Modal, zero state in the parent</span>
+<span class="p">&lt;</span><span class="nt">Modal</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Open</span><span class="w"> </span><span class="na">opens</span><span class="o">=</span><span class="s">"cabin-form"</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Button</span><span class="p">&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">cabin</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Open</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Window</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"cabin-form"</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">CreateCabinForm</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Window</span><span class="p">&gt;</span>
+
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Open</span><span class="w"> </span><span class="na">opens</span><span class="o">=</span><span class="s">"delete"</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="err">$</span><span class="na">variation</span><span class="o">=</span><span class="s">"danger"</span><span class="p">&gt;</span><span class="nx">Delete</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Open</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Window</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"delete"</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ConfirmDelete</span><span class="w"> </span><span class="na">resourceName</span><span class="o">=</span><span class="s">"cabins"</span><span class="w"> </span><span class="na">onConfirm</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">deleteCabin</span><span class="p">(</span><span class="nx">cabinId</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Modal</span><span class="p">.</span><span class="na">Window</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Modal</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<div class="box tip">
+<p class="box-t">About cloneElement</p>
+<p><code>cloneElement(element, extraProps)</code> copies an element and adds props to it. It's handy here, but it's considered a bit fragile (the child must accept those props). An alternative is a render prop: <code>&lt;Modal.Window&gt;{({ close }) =&gt; &lt;Form onCloseModal={close} /&gt;}&lt;/Modal.Window&gt;</code>.</p>
+</div>
+<h3 id="patterns--closing-when-clicking-outside-useoutsideclick">Closing when clicking outside: useOutsideClick</h3>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useRef</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useOutsideClick</span><span class="p">(</span><span class="nx">handler</span><span class="p">,</span><span class="w"> </span><span class="nx">listenCapturing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useRef</span><span class="p">();</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ref</span><span class="p">.</span><span class="nx">current</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">ref</span><span class="p">.</span><span class="nx">current</span><span class="p">.</span><span class="nx">contains</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">))</span><span class="w"> </span><span class="nx">handler</span><span class="p">();</span><span class="w">   </span><span class="c1">// click was outside</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">,</span><span class="w"> </span><span class="nx">listenCapturing</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">document</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s2">"click"</span><span class="p">,</span><span class="w"> </span><span class="nx">handleClick</span><span class="p">,</span><span class="w"> </span><span class="nx">listenCapturing</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">handler</span><span class="p">,</span><span class="w"> </span><span class="nx">listenCapturing</span><span class="p">]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">ref</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Why <code>listenCapturing = true</code>? The click that <strong>opens</strong> the modal would otherwise bubble up to the document and immediately count as an "outside click", closing it again. Listening in the <strong>capturing phase</strong> (top-down, before bubbling) avoids that.</p>
+<h2 id="patterns--compound-components-in-the-wild-table-and-menus">Compound components in the wild: Table and Menus</h2>
+<p>The same pattern builds a flexible table, using a CSS grid layout shared through context:</p>
+<div class="hl"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">TableContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">();</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Table</span><span class="p">({</span><span class="w"> </span><span class="nx">columns</span><span class="p">,</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">TableContext</span><span class="p">.</span><span class="na">Provider</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">StyledTable</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"table"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">StyledTable</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">TableContext</span><span class="p">.</span><span class="na">Provider</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Header</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">TableContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">StyledHeader</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"row"</span><span class="w"> </span><span class="na">columns</span><span class="o">=</span><span class="p">{</span><span class="nx">columns</span><span class="p">}</span><span class="w"> </span><span class="na">as</span><span class="o">=</span><span class="s">"header"</span><span class="p">&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">StyledHeader</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Row</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">columns</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">TableContext</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">StyledRow</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"row"</span><span class="w"> </span><span class="na">columns</span><span class="o">=</span><span class="p">{</span><span class="nx">columns</span><span class="p">}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">StyledRow</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Body</span><span class="p">({</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">render</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w">                 </span><span class="c1">// ← a render prop inside a compound component!</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">data</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Empty</span><span class="p">&gt;</span><span class="nx">No</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">show</span><span class="w"> </span><span class="nx">at</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">moment</span><span class="p">&lt;/</span><span class="nt">Empty</span><span class="p">&gt;;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">StyledBody</span><span class="p">&gt;{</span><span class="nx">data</span><span class="p">.</span><span class="nx">map</span><span class="p">(</span><span class="nx">render</span><span class="p">)}&lt;/</span><span class="nt">StyledBody</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+<span class="nx">Table</span><span class="p">.</span><span class="nx">Header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Header</span><span class="p">;</span>
+<span class="nx">Table</span><span class="p">.</span><span class="nx">Row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Row</span><span class="p">;</span>
+<span class="nx">Table</span><span class="p">.</span><span class="nx">Body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Body</span><span class="p">;</span>
+<span class="nx">Table</span><span class="p">.</span><span class="nx">Footer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Footer</span><span class="p">;</span>
+
+<span class="c1">// Usage</span>
+<span class="p">&lt;</span><span class="nt">Table</span><span class="w"> </span><span class="na">columns</span><span class="o">=</span><span class="s">"0.6fr 1.8fr 2.2fr 1fr 1fr 1fr"</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Table</span><span class="p">.</span><span class="na">Header</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span><span class="p">&gt;</span><span class="nx">Cabin</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span><span class="p">&gt;</span><span class="nx">Capacity</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span><span class="p">&gt;</span><span class="nx">Price</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span><span class="p">&gt;</span><span class="nx">Discount</span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Table</span><span class="p">.</span><span class="na">Header</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Table</span><span class="p">.</span><span class="na">Body</span><span class="w"> </span><span class="na">data</span><span class="o">=</span><span class="p">{</span><span class="nx">sortedCabins</span><span class="p">}</span><span class="w"> </span><span class="na">render</span><span class="o">=</span><span class="p">{(</span><span class="nx">cabin</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">CabinRow</span><span class="w"> </span><span class="na">cabin</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">cabin</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Table</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>And a dropdown menu for each table row (<code>Menus.Toggle</code>, <code>Menus.List</code>, <code>Menus.Button</code>) where only one menu can be open at a time across the whole table: the parent <code>Menus</code> stores <code>openId</code>, and each toggle compares its own id.</p>
+<h2 id="patterns--error-boundaries">Error boundaries</h2>
+<p>If a component throws an error <strong>while rendering</strong>, React removes the entire tree and the user sees a <strong>blank white page</strong>. An <strong>error boundary</strong> catches render errors in its children and shows a fallback instead.</p>
+<div class="box analogy">
+<p class="box-t">Think of a circuit breaker</p>
+<p>When one appliance short-circuits, the breaker trips for that circuit instead of the whole building losing power. An error boundary contains the damage and shows a friendly message.</p>
+</div>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>install<span class="w"> </span>react-error-boundary
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ErrorBoundary</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-error-boundary"</span><span class="p">;</span>
+
+<span class="nx">createRoot</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s2">"root"</span><span class="p">)).</span><span class="nx">render</span><span class="p">(</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">StrictMode</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ErrorBoundary</span><span class="w"> </span><span class="na">FallbackComponent</span><span class="o">=</span><span class="p">{</span><span class="nx">ErrorFallback</span><span class="p">}</span><span class="w"> </span><span class="na">onReset</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">window</span><span class="p">.</span><span class="nx">location</span><span class="p">.</span><span class="nx">replace</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">App</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">ErrorBoundary</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">StrictMode</span><span class="p">&gt;</span>
+<span class="p">);</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ErrorFallback</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="p">,</span><span class="w"> </span><span class="nx">resetErrorBoundary</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">GlobalStyles</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">StyledErrorFallback</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Heading</span><span class="w"> </span><span class="na">as</span><span class="o">=</span><span class="s">"h1"</span><span class="p">&gt;</span><span class="nx">Something</span><span class="w"> </span><span class="nx">went</span><span class="w"> </span><span class="nx">wrong</span><span class="w"> </span><span class="err">🧐</span><span class="p">&lt;/</span><span class="nt">Heading</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">error</span><span class="p">.</span><span class="nx">message</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="err">$</span><span class="na">size</span><span class="o">=</span><span class="s">"large"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">resetErrorBoundary</span><span class="p">}&gt;</span><span class="nx">Try</span><span class="w"> </span><span class="nx">again</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">StyledErrorFallback</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>You can place boundaries around <strong>sections</strong> too (a sidebar, a widget), so one broken part doesn't take down the page.</p>
+<div class="box warn">
+<p class="box-t">What error boundaries don&#x27;t catch</p>
+<p>Only errors <strong>during rendering</strong> (and in lifecycle code). Errors in <strong>event handlers</strong> and <strong>async code</strong> (fetching) are not caught: use <code>try/catch</code>, or let React Query give you <code>error</code>. The built-in way to write an error boundary is still a <strong>class component</strong>, which is why everyone uses the <code>react-error-boundary</code> library.</p>
+</div>
+<h2 id="patterns--choosing-a-pattern">Choosing a pattern</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reuse stateful logic</td>
+<td>Custom hook</td>
+</tr>
+<tr>
+<td>Reuse UI with different content</td>
+<td><code>children</code> / composition</td>
+</tr>
+<tr>
+<td>Component controls logic, caller controls each item's look</td>
+<td>Render prop</td>
+</tr>
+<tr>
+<td>Add behaviour to a component you can't change</td>
+<td>HOC</td>
+</tr>
+<tr>
+<td>A set of parts that share state, flexible layout</td>
+<td>Compound components</td>
+</tr>
+<tr>
+<td>Escape parent CSS (modals, tooltips, toasts)</td>
+<td>Portal</td>
+</tr>
+<tr>
+<td>Stop render crashes taking down the app</td>
+<td>Error boundary</td>
+</tr>
+</tbody>
+</table>
+<div class="box try">
+<p class="box-t">Try it yourself</p>
+<ol>
+<li>Build a compound <code>Accordion</code> with <code>Accordion.Item</code>, <code>Accordion.Title</code>, <code>Accordion.Content</code>, where only one item can be open.</li>
+<li>Build a compound <code>Tabs</code> (<code>Tabs.List</code>, <code>Tabs.Tab</code>, <code>Tabs.Panel</code>) with keyboard arrow navigation.</li>
+<li>Rebuild the Modal from this chapter, with a portal, <code>useOutsideClick</code> and closing on Escape (use the <code>useKey</code> hook from chapter 8).</li>
+</ol>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What is a render prop?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A prop that's rendered as text</button>
+<button class="opt" type="button" data-i="1">A function prop that the component calls to decide what to render</button>
+<button class="opt" type="button" data-i="2">The <code>children</code> prop</button>
+</div><p class="exp" hidden>e.g. <code>render={(item) =&gt; &lt;ProductItem item={item} /&gt;}</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">What is a higher-order component?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A component at the top of the tree</button>
+<button class="opt" type="button" data-i="1">A function that takes a component and returns an enhanced component</button>
+<button class="opt" type="button" data-i="2">A component with more than 10 props</button>
+</div><p class="exp" hidden>By convention named <code>withSomething</code>.</p></div>
+<div class="q" data-correct="1"><p class="qt">How do compound components share state?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Through props on every child</button>
+<button class="opt" type="button" data-i="1">Through a context created by the parent</button>
+<button class="opt" type="button" data-i="2">Through localStorage</button>
+</div><p class="exp" hidden>The parent provides; <code>Modal.Open</code> and <code>Modal.Window</code> consume.</p></div>
+<div class="q" data-correct="1"><p class="qt">Will an error boundary catch an error thrown inside an onClick handler?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Yes</button>
+<button class="opt" type="button" data-i="1">No, only errors during rendering</button>
+</div><p class="exp" hidden>Handle event and async errors with try/catch or your data library's error state.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Custom hooks reuse logic; components reuse UI; patterns solve the in-between cases.</li>
+<li>Render props: the caller passes a function that returns JSX.</li>
+<li>HOCs: <code>withX(Component)</code> wraps and enhances a component.</li>
+<li>Compound components: a parent with context + children that read it (<code>Modal.Open</code>, <code>Modal.Window</code>).</li>
+<li>Portals render elsewhere in the DOM but stay in the React tree.</li>
+<li>Error boundaries catch render errors; event and async errors need try/catch.</li>
+</ul>
+</div>
