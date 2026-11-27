@@ -1,5 +1,6 @@
 // Service worker: caches the whole guide so it works offline.
-const CACHE = "react-stations-__VERSION__";
+const PREFIX = "react-stations-";
+const CACHE = PREFIX + "__VERSION__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (event) => {
@@ -9,7 +10,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))   // only our own old caches
       .then(() => self.clients.claim())
   );
 });
