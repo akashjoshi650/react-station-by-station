@@ -464,7 +464,7 @@ Common prompts: a bug you were proud to fix · a time you learned something quic
 
 | Week | Focus |
 |---|---|
-| **1** | Rebuild one course project from memory **in TypeScript**; fix every ESLint warning; add 10 tests |
+| **1** | Combine three mini projects into one app of your own **in TypeScript**; fix every ESLint warning; add 10 tests |
 | **2** | Start **your own project** (pick from the ideas above). Plan it like Fast React Pizza; build the core with React Query + Router or Next.js |
 | **3** | Finish it: auth, forms with Zod, accessibility pass, Lighthouse 90+, deploy, README with screenshots |
 | **4** | CV + LinkedIn + GitHub polish. 1 hour of interview questions daily, out loud. 2 live-coding tasks per day. Start applying: **10–15 targeted applications a week** |

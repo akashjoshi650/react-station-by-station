@@ -13,10 +13,11 @@ It started as a personal companion to Jonas Schmedtmann's *The Ultimate React Co
 | 🔴 Foundations | Start here · JavaScript · First app · State · Forms · Thinking in React · How React works |
 | 🔵 Hooks and state | useEffect · Hooks toolbox · useReducer · Router · Context · Performance |
 | 🟡 Redux | Redux basics · Redux Toolkit · Async Redux · Choosing tools |
-| 🟢 Real apps and Next.js | Tailwind · Wild Oasis · React Query · Patterns · Next.js · Server Actions |
+| 🟢 Real apps and Next.js | Tailwind · Supabase & auth · React Query · Patterns · Next.js · Server Actions |
 | 🟣 Pro skills | TypeScript · Forms and Zod · Testing · React 19 · Clean and safe code · Tools and deploy · Job-ready |
 | 🩷 Community line | Server or useEffect? *(suggested by Akash Paul)* · more coming from your suggestions |
 
+- **A mini project at the end of every station**: a small app you build from an empty folder, using only that station's topic, so you never need to remember an earlier project
 - **13 live demos**: a useReducer playground, a working mini Redux store, the React Query cache, re-render visualiser, optimistic updates, Tailwind playground, form validation, a data-fetching timeline…
 - **Predict mode** in the reducer and cart demos: guess the next state, run it, then explain it *(idea by Fidelis A.)*
 - **A quiz in almost every chapter**, and **80 interview questions** as flash cards

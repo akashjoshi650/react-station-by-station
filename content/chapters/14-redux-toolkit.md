@@ -6,6 +6,7 @@
 - `createSlice` and `configureStore`, piece by piece
 - Rebuilding the bank with RTK, then building the Fast React Pizza cart from scratch
 - Using the store outside components, and the most common RTK mistakes
+- Build a mini project from scratch: Movie Watchlist
 :::
 
 ## Why Redux Toolkit?
@@ -463,6 +464,147 @@ Use this sparingly. It skips some optimisations, but it's fine for cases like th
 
 :::try Try it yourself: an expense tracker with RTK
 Create an `expenses` slice with state `{ items: [], budget: 0 }` and reducers `addExpense` (with a `prepare` that adds `id` and `date`), `removeExpense`, `editExpense`, `setBudget`. Write selectors `getTotalSpent` and `getRemaining`. Build three components (Form, List, Summary) that use only `useSelector`/`useDispatch`, with no props between them. Open Redux DevTools and time-travel through your actions.
+:::
+
+## Mini project: Movie Watchlist
+Keep a list of movies to watch, tick them off, rate them and filter them, with all the state in a Redux Toolkit slice. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- `configureStore` and `createSlice`
+- "Mutating" reducer code that Immer makes safe
+- A `prepare` callback to build the payload
+- Selector functions, and the Redux DevTools
+:::
+
+### Project setup
+```bash
+npm create vite@latest watchlist -- --template react
+cd watchlist && npm install @reduxjs/toolkit react-redux && npm run dev
+```
+
+### Project code
+**src/watchlistSlice.js**
+```js
+import { createSlice } from "@reduxjs/toolkit";
+
+const watchlistSlice = createSlice({
+  name: "watchlist",
+  initialState: { movies: [], filter: "all" },
+  reducers: {
+    movieAdded: {
+      prepare(title) {
+        return { payload: { id: crypto.randomUUID(), title, watched: false, rating: 0 } };
+      },
+      reducer(state, action) {
+        state.movies.push(action.payload); // safe: Immer makes a copy for us
+      },
+    },
+    movieToggled(state, action) {
+      const movie = state.movies.find((m) => m.id === action.payload);
+      if (movie) movie.watched = !movie.watched;
+    },
+    movieRated(state, action) {
+      const { id, rating } = action.payload;
+      const movie = state.movies.find((m) => m.id === id);
+      if (movie) movie.rating = rating;
+    },
+    movieRemoved(state, action) {
+      state.movies = state.movies.filter((m) => m.id !== action.payload);
+    },
+    filterChanged(state, action) {
+      state.filter = action.payload;
+    },
+  },
+});
+
+export const { movieAdded, movieToggled, movieRated, movieRemoved, filterChanged } = watchlistSlice.actions;
+export default watchlistSlice.reducer;
+
+// Selectors
+export const selectVisibleMovies = (state) => {
+  const { movies, filter } = state.watchlist;
+  if (filter === "watched") return movies.filter((m) => m.watched);
+  if (filter === "toWatch") return movies.filter((m) => !m.watched);
+  return movies;
+};
+export const selectCounts = (state) => ({
+  total: state.watchlist.movies.length,
+  watched: state.watchlist.movies.filter((m) => m.watched).length,
+});
+```
+
+**src/store.js**
+```js
+import { configureStore } from "@reduxjs/toolkit";
+import watchlistReducer from "./watchlistSlice";
+
+export const store = configureStore({ reducer: { watchlist: watchlistReducer } });
+```
+
+**src/main.jsx**: wrap `<App />` in `<Provider store={store}>` from `react-redux`, as in any Redux app.
+
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { filterChanged, movieAdded, movieRated, movieRemoved, movieToggled,
+  selectCounts, selectVisibleMovies } from "./watchlistSlice";
+
+export default function App() {
+  const [title, setTitle] = useState("");
+  const movies = useSelector(selectVisibleMovies);
+  const { total, watched } = useSelector(selectCounts);
+  const filter = useSelector((s) => s.watchlist.filter);
+  const dispatch = useDispatch();
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (title.trim()) dispatch(movieAdded(title.trim()));
+    setTitle("");
+  }
+
+  return (
+    <div style={{ maxWidth: 520, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>🎬 Watchlist</h1>
+      <form onSubmit={handleSubmit}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Movie title…" />
+        <button>Add</button>
+      </form>
+      <p>{watched} of {total} watched</p>
+      <select value={filter} onChange={(e) => dispatch(filterChanged(e.target.value))}>
+        <option value="all">All</option>
+        <option value="toWatch">To watch</option>
+        <option value="watched">Watched</option>
+      </select>
+      <ul>
+        {movies.map((m) => (
+          <li key={m.id}>
+            <input type="checkbox" checked={m.watched} onChange={() => dispatch(movieToggled(m.id))} />
+            {m.title}{" "}
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} onClick={() => dispatch(movieRated({ id: m.id, rating: n }))}>
+                {n <= m.rating ? "★" : "☆"}
+              </button>
+            ))}
+            <button onClick={() => dispatch(movieRemoved(m.id))}>✕</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `createSlice` writes the action types and action creators for you: `movieToggled(id)` returns `{ type: "watchlist/movieToggled", payload: id }`.
+- Inside slice reducers you can write `movie.watched = !movie.watched`. Immer turns it into a safe copy.
+- The `prepare` callback builds the full movie object, so the component only passes a title.
+- Selectors keep "how to read the state" in one file. Open the Redux DevTools extension to see every action and the state after it.
+
+:::try Stretch goals
+- Save the watchlist in `localStorage` with `store.subscribe` and load it as `preloadedState`.
+- Add a "sort by rating" option to `selectVisibleMovies`.
+- Add a second slice, `settings`, with a dark-mode toggle.
 :::
 
 :::quiz

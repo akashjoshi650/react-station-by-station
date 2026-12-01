@@ -6,9 +6,10 @@
 - Server Components vs Client Components, the biggest idea in modern React
 - Routing with folders: pages, layouts, dynamic routes, loading and error pages
 - Fetching data, images, fonts, metadata, and sharing state between server and client
+- Build a mini project from scratch: Mini Blog with the App Router
 :::
 
-The last big project of the course is the **Wild Oasis website**: the public site where guests browse cabins, log in with Google, and book a stay. It's built with **Next.js**.
+This station teaches **Next.js** on its own: you don't need any earlier project. The examples use a cabin-booking website, and the mini project at the end builds a small blog from scratch.
 
 ## What is Next.js?
 
@@ -32,7 +33,7 @@ A plain React app (Vite) is an empty flat: lovely, but you buy every piece of fu
 2. The browser downloads and runs the JavaScript.
 3. React builds the page **in the browser**, then fetches data, then shows it.
 
-Good for apps behind a login (dashboards like the Wild Oasis admin). Downsides: a blank screen while JavaScript loads, and search engines see little content.
+Good for apps behind a login (dashboards and admin panels). Downsides: a blank screen while JavaScript loads, and search engines see little content.
 
 ### Server-side rendering (Next.js)
 
@@ -567,6 +568,157 @@ Build a small "Recipes" site with Next.js:
 2. Add `loading.js`, `error.js` and `not-found.js`.
 3. Add a client `Filter` for cuisine using the URL, and a client "Save to favourites" button.
 4. Use `next/image` for the photos (allow the domain in `next.config`).
+:::
+
+## Mini project: Mini Blog with the App Router
+A small blog with a home page, a posts list, a page per post, a loading state, a 404 page and SEO titles. Posts come from a free test API, fetched in Server Components. It starts from an empty Next.js project.
+
+:::tip What you'll practise
+- File-based routing in the `app` folder, layouts and `Link`
+- Server Components that fetch data with `async`/`await`
+- Dynamic routes (`[id]`), `generateMetadata` and `notFound()`
+- `loading.js` and a Client Component for interactivity
+:::
+
+### Project setup
+```bash
+npx create-next-app@latest mini-blog
+# answer: TypeScript No, ESLint Yes, Tailwind No, src/ No, App Router Yes
+cd mini-blog && npm run dev
+```
+
+### Project code
+**app/layout.js**
+```jsx
+import Link from "next/link";
+
+export const metadata = { title: { template: "%s · Mini Blog", default: "Mini Blog" } };
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body style={{ maxWidth: 680, margin: "0 auto", padding: 24, fontFamily: "system-ui" }}>
+        <nav style={{ display: "flex", gap: 16, marginBottom: 24 }}>
+          <Link href="/">Home</Link>
+          <Link href="/posts">Posts</Link>
+        </nav>
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+**app/page.js**
+```jsx
+export default function Home() {
+  return (
+    <>
+      <h1>Welcome to the Mini Blog</h1>
+      <p>This page is a Server Component: it ships zero JavaScript for its own content.</p>
+    </>
+  );
+}
+```
+
+**app/posts/page.js**
+```jsx
+import Link from "next/link";
+
+export const metadata = { title: "Posts" };
+
+export default async function PostsPage() {
+  const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=10", { next: { revalidate: 3600 } });
+  const posts = await res.json();
+
+  return (
+    <>
+      <h1>Posts</h1>
+      <ul>
+        {posts.map((p) => (
+          <li key={p.id}><Link href={`/posts/${p.id}`}>{p.title}</Link></li>
+        ))}
+      </ul>
+    </>
+  );
+}
+```
+
+**app/posts/loading.js**
+```jsx
+export default function Loading() {
+  return <p>Loading posts…</p>;
+}
+```
+
+**app/posts/[id]/page.js**
+```jsx
+import { notFound } from "next/navigation";
+import LikeButton from "./LikeButton";
+
+async function getPost(id) {
+  const res = await fetch(`https://jsonplaceholder.typicode.com/posts/${id}`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const post = await getPost(id);
+  return { title: post?.title ?? "Not found" };
+}
+
+export default async function PostPage({ params }) {
+  const { id } = await params;
+  const post = await getPost(id);
+  if (!post) notFound();
+
+  return (
+    <article>
+      <h1>{post.title}</h1>
+      <p>{post.body}</p>
+      <LikeButton />
+    </article>
+  );
+}
+```
+
+**app/posts/[id]/LikeButton.js**
+```jsx
+"use client";
+import { useState } from "react";
+
+export default function LikeButton() {
+  const [likes, setLikes] = useState(0);
+  return <button onClick={() => setLikes((l) => l + 1)}>❤️ {likes}</button>;
+}
+```
+
+**app/not-found.js**
+```jsx
+import Link from "next/link";
+
+export default function NotFound() {
+  return (
+    <>
+      <h1>Page not found</h1>
+      <Link href="/">Go home</Link>
+    </>
+  );
+}
+```
+
+### How the project works
+- Every folder in `app` with a `page.js` is a URL: `app/posts/[id]/page.js` handles `/posts/1`, `/posts/2` and so on.
+- Pages are **Server Components** by default, so they can `await fetch(...)` directly. `revalidate: 3600` caches the list for an hour.
+- `params` is a Promise in current Next.js, so you `await` it.
+- `LikeButton` needs state and clicks, so it's a **Client Component** (`"use client"`). Only that small piece ships JavaScript.
+- Visit `/posts/999` to see `notFound()` and the custom 404 page.
+
+:::try Stretch goals
+- Add `generateStaticParams` so the first 10 posts are built as static pages at build time.
+- Add an `error.js` next to the post page and throw an error to test it.
+- Add a `/posts/[id]/comments` page that fetches `/posts/{id}/comments`.
 :::
 
 :::quiz

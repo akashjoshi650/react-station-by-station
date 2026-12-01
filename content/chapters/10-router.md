@@ -5,6 +5,7 @@
 - How to create pages, links and nested layouts with React Router
 - How to keep state in the URL with params and query strings
 - How the modern "data router" loads data before a page shows
+- Build a mini project from scratch: Recipe Book
 :::
 
 ## What's a single-page app?
@@ -61,7 +62,7 @@ A plain `<a href="/pricing">` reloads the whole website and wipes all your state
 
 ## Nested routes and Outlet
 
-In WorldWise, the `/app` page has a sidebar that always shows, and inside it the content changes: list of cities, list of countries, or a form.
+Think of a travel app whose `/app` page has a sidebar that always shows, and inside it the content changes: list of cities, list of countries, or a form.
 
 [[fig:router|How the URL maps to nested components, params and query strings.]]
 
@@ -244,6 +245,140 @@ function AppLayout() {
   );
 }
 ```
+
+## Mini project: Recipe Book
+A small multi-page recipe site: a home page, a recipe list with a search filter in the URL, a detail page for each recipe and a 404 page. It starts from an empty Vite project and uses local data, so no backend is needed.
+
+:::tip What you'll practise
+- `createBrowserRouter` with a shared layout and nested routes
+- `NavLink`, `Link` and `useNavigate`
+- URL parameters with `useParams` and query strings with `useSearchParams`
+- A `loader` to get data before the page shows, and an error page
+:::
+
+### Project setup
+```bash
+npm create vite@latest recipe-book -- --template react
+cd recipe-book && npm install react-router-dom && npm run dev
+```
+
+### Project code
+**src/data.js**
+```js
+const recipes = [
+  { id: "1", name: "Masala Chai", time: 10, tags: ["drink"], steps: ["Boil water with spices", "Add tea and milk", "Strain and serve"] },
+  { id: "2", name: "Poha", time: 20, tags: ["breakfast"], steps: ["Rinse poha", "Fry onions and peanuts", "Mix, add lemon"] },
+  { id: "3", name: "Dal Tadka", time: 40, tags: ["lunch"], steps: ["Cook dal", "Make tadka", "Combine and simmer"] },
+];
+
+export async function getRecipes() {
+  return recipes;
+}
+export async function getRecipe(id) {
+  const recipe = recipes.find((r) => r.id === id);
+  if (!recipe) throw new Response("Recipe not found", { status: 404 });
+  return recipe;
+}
+```
+
+**src/App.jsx**
+```jsx
+import { createBrowserRouter, RouterProvider, Outlet, NavLink, Link,
+  useLoaderData, useSearchParams, useNavigate, useRouteError } from "react-router-dom";
+import { getRecipe, getRecipes } from "./data";
+
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    errorElement: <ErrorPage />,
+    children: [
+      { path: "/", element: <Home /> },
+      { path: "/recipes", element: <RecipeList />, loader: getRecipes },
+      { path: "/recipes/:id", element: <RecipeDetail />, loader: ({ params }) => getRecipe(params.id) },
+    ],
+  },
+]);
+
+export default function App() {
+  return <RouterProvider router={router} />;
+}
+
+function Layout() {
+  return (
+    <div style={{ maxWidth: 640, margin: "0 auto", fontFamily: "system-ui" }}>
+      <nav style={{ display: "flex", gap: 16, padding: "16px 0" }}>
+        <NavLink to="/">Home</NavLink>
+        <NavLink to="/recipes">Recipes</NavLink>
+      </nav>
+      <Outlet />
+    </div>
+  );
+}
+
+function Home() {
+  return (
+    <>
+      <h1>Recipe Book</h1>
+      <Link to="/recipes?q=chai">Find something to drink →</Link>
+    </>
+  );
+}
+
+function RecipeList() {
+  const recipes = useLoaderData();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const q = searchParams.get("q") ?? "";
+  const visible = recipes.filter((r) => r.name.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <>
+      <h1>Recipes</h1>
+      <input value={q} placeholder="Search…" onChange={(e) => setSearchParams(e.target.value ? { q: e.target.value } : {})} />
+      <ul>
+        {visible.map((r) => (
+          <li key={r.id}><Link to={`/recipes/${r.id}`}>{r.name}</Link> ({r.time} min)</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function RecipeDetail() {
+  const recipe = useLoaderData();
+  const navigate = useNavigate();
+  return (
+    <>
+      <button onClick={() => navigate(-1)}>← Back</button>
+      <h1>{recipe.name}</h1>
+      <p>⏱ {recipe.time} minutes · {recipe.tags.join(", ")}</p>
+      <ol>{recipe.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+    </>
+  );
+}
+
+function ErrorPage() {
+  const error = useRouteError();
+  return (
+    <div style={{ padding: 40, fontFamily: "system-ui" }}>
+      <h1>Oops 😕</h1>
+      <p>{error.data ?? error.statusText ?? error.message ?? "Page not found"}</p>
+      <Link to="/">Go home</Link>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `Layout` is shared by every page; `<Outlet />` is where the current child page appears.
+- `/recipes/:id` matches any ID, and the `loader` gets `params.id` to load the right recipe **before** the page renders.
+- The search box writes to the URL (`?q=chai`), so you can bookmark or share a filtered list, and the Back button works.
+- Throwing a `Response` with status 404 in a loader sends the user to `errorElement`. Try `/recipes/99` or `/nope`.
+
+:::try Stretch goals
+- Add a `/recipes/new` page with a `<Form method="post">` and an `action` that adds a recipe.
+- Add tag filters (`?tag=breakfast`) next to the search box.
+- Lazy-load the detail page with `lazy: () => import("./RecipeDetail")`.
+:::
 
 :::quiz
 Q: Why use `<Link>` instead of `<a href>` for your own pages?

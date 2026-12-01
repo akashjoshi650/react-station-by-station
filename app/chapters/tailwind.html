@@ -6,9 +6,10 @@
 <li>Tailwind CSS from zero: how utility classes work, colours, spacing, layout, responsive design</li>
 <li>How to make reusable styled components with Tailwind, and keep class lists readable</li>
 <li>Updating data without leaving the page using <code>useFetcher</code></li>
+<li>Build a mini project from scratch: Responsive Product Page</li>
 </ul>
 </div>
-<p>This chapter follows the <strong>Fast React Pizza Co.</strong> project. It's the first time in the course you build an app the way a real team would: plan first, then structure, then style.</p>
+<p>This chapter uses a small pizza-ordering app as its running example, and every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.</p>
 <h2 id="tailwind--step-1-plan-before-you-code">Step 1: plan before you code</h2>
 <p>Beginners open the editor and start typing. Professionals spend the first hour planning. It saves days later.</p>
 <div class="box analogy">
@@ -539,6 +540,111 @@
 <li>Make a <code>Button</code> with <code>primary</code>, <code>small</code> and <code>secondary</code> types that can render as a <code>Link</code> or a <code>button</code>.</li>
 <li>Add a dark mode: put <code>dark:</code> classes on the layout (<code>dark:bg-stone-900 dark:text-stone-100</code>) and test with your system's dark setting.</li>
 </ol>
+</div>
+<h2 id="tailwind--mini-project-responsive-product-page">Mini project: Responsive Product Page</h2>
+<p>A small shop page (navbar, hero, product grid and a cart counter) styled only with Tailwind classes, built phone-first and then improved for bigger screens. It starts from an empty Vite project.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li>Setting up Tailwind CSS v4 with Vite</li>
+<li>Spacing, colours, typography, flex and grid utilities</li>
+<li>Mobile-first responsive design with <code>sm:</code>, <code>md:</code> and <code>lg:</code></li>
+<li><code>hover:</code>, <code>focus:</code>, <code>disabled:</code> and <code>dark:</code> states</li>
+<li>Keeping a reusable <code>Button</code> component instead of repeating classes</li>
+</ul>
+</div>
+<h3 id="tailwind--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>create<span class="w"> </span>vite@latest<span class="w"> </span>tailwind-shop<span class="w"> </span>--<span class="w"> </span>--template<span class="w"> </span>react
+<span class="nb">cd</span><span class="w"> </span>tailwind-shop
+npm<span class="w"> </span>install<span class="w"> </span>tailwindcss<span class="w"> </span>@tailwindcss/vite
+</code></pre></div>
+
+<p>Add the plugin in <strong>vite.config.js</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"vite"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">react</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@vitejs/plugin-react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">tailwindcss</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@tailwindcss/vite"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span><span class="w"> </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">(),</span><span class="w"> </span><span class="nx">tailwindcss</span><span class="p">()]</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<p>Replace everything in <strong>src/index.css</strong> with one line, then run <code>npm run dev</code>:</p>
+<div class="hl"><pre><span></span><code><span class="p">@</span><span class="k">import</span><span class="w"> </span><span class="s2">"tailwindcss"</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="tailwind--project-code">Project code</h3>
+<p><strong>src/App.jsx</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Clay Mug"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">349</span><span class="p">,</span><span class="w"> </span><span class="nx">soldOut</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Bamboo Lamp"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">1299</span><span class="p">,</span><span class="w"> </span><span class="nx">soldOut</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Linen Cushion"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">699</span><span class="p">,</span><span class="w"> </span><span class="nx">soldOut</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Brass Bowl"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">899</span><span class="p">,</span><span class="w"> </span><span class="nx">soldOut</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">Button</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">props</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span>
+<span class="w">      </span><span class="p">{</span><span class="na">...props</span><span class="p">}</span>
+<span class="w">      </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-stone-800</span>
+<span class="s">        transition-colors hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-offset-2</span>
+<span class="s">        disabled:cursor-not-allowed disabled:bg-stone-300"</span>
+<span class="w">    </span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">cart</span><span class="p">,</span><span class="w"> </span><span class="nx">setCart</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"min-h-screen bg-stone-50 text-stone-800 dark:bg-stone-900 dark:text-stone-100"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">header</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between border-b border-stone-200 px-4 py-3 sm:px-8"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-lg font-bold tracking-widest uppercase"</span><span class="p">&gt;</span><span class="nx">Handmade</span><span class="w"> </span><span class="nx">Co</span><span class="p">.&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"rounded-full bg-stone-800 px-3 py-1 text-sm text-white"</span><span class="p">&gt;</span><span class="err">🛒</span><span class="w"> </span><span class="p">{</span><span class="nx">cart</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">section</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"px-4 py-10 text-center sm:py-16"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mb-4 text-2xl font-semibold md:text-4xl"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="nx">Things</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="nx">your</span><span class="w"> </span><span class="nx">home</span><span class="p">.</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">br</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-amber-500"</span><span class="p">&gt;</span><span class="nx">Made</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="nx">hand</span><span class="p">.&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto max-w-md text-stone-500"</span><span class="p">&gt;</span><span class="nx">Small</span><span class="w"> </span><span class="nx">batches</span><span class="p">,</span><span class="w"> </span><span class="nx">honest</span><span class="w"> </span><span class="nx">prices</span><span class="p">,</span><span class="w"> </span><span class="nx">delivered</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="nx">days</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mx-auto grid max-w-5xl gap-4 px-4 pb-16 sm:grid-cols-2 lg:grid-cols-4"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-stone-800 </span><span class="si">${</span><span class="nx">p</span><span class="p">.</span><span class="nx">soldOut</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"opacity-60 grayscale"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">""</span><span class="si">}</span><span class="sb">`</span><span class="p">}&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"aspect-square rounded-lg bg-stone-200 dark:bg-stone-700"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"font-medium"</span><span class="p">&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-auto flex items-center justify-between"</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-sm"</span><span class="p">&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">soldOut</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Sold out"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`₹</span><span class="si">${</span><span class="nx">p</span><span class="p">.</span><span class="nx">price</span><span class="si">}</span><span class="sb">`</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">soldOut</span><span class="p">}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setCart</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span><span class="nx">Add</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="tailwind--how-the-project-works">How the project works</h3>
+<ul>
+<li><strong>Mobile first:</strong> classes without a prefix apply to phones. <code>sm:grid-cols-2</code> and <code>lg:grid-cols-4</code> add columns only on bigger screens. Resize the window to watch it.</li>
+<li><code>hover:</code>, <code>focus:</code> and <code>disabled:</code> style each state right on the element.</li>
+<li><code>dark:</code> classes follow your system's dark mode.</li>
+<li>The long class list lives once, inside <code>Button</code>. That's how you keep Tailwind code tidy: repeat components, not classes.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Stretch goals</p>
+<ul>
+<li>Add a mobile menu that's hidden on phones (<code>hidden sm:flex</code>) with a ☰ button to open it.</li>
+<li>Add a custom colour and font in <code>index.css</code> with <code>@theme { --color-brand: #0a5cff; }</code> and use <code>bg-brand</code>.</li>
+<li>Turn the cart counter into a slide-in panel listing the items.</li>
+</ul>
 </div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
 <div class="q" data-correct="1"><p class="qt">What does <code>md:text-3xl</code> mean?</p><div class="opts">

@@ -5,6 +5,7 @@
 - How two components can share the same state ("lifting state up")
 - Why you shouldn't store values you can calculate ("derived state")
 - The `children` prop
+- Build a mini project from scratch: Expense Tracker
 :::
 
 ## Controlled inputs
@@ -208,6 +209,110 @@ function Button({ bgColor, onClick, children }) {
 
 :::try Try it yourself: an accordion
 Build an `Accordion` that receives an array of FAQs `{ title, text }`. Clicking a title opens its text. Only one can be open at a time. (Hint: the *parent* stores `curOpen`, the index of the open item. That's lifting state up.)
+:::
+
+## Mini project: Expense Tracker
+Add expenses with a form, see them in a list, delete them, filter by category and watch the total update. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Controlled inputs (`value` + `onChange`) and form submit
+- Lifting state up to the closest common parent
+- Passing functions down so children can ask the parent to change state
+- Derived state: total and filtered list are **calculated**, not stored
+:::
+
+### Project setup
+```bash
+npm create vite@latest expense-tracker -- --template react
+cd expense-tracker && npm install && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+
+const CATEGORIES = ["Food", "Travel", "Bills", "Fun"];
+
+export default function App() {
+  const [expenses, setExpenses] = useState([]);
+  const [filter, setFilter] = useState("All");
+
+  function handleAdd(expense) {
+    setExpenses((list) => [...list, expense]);
+  }
+  function handleDelete(id) {
+    setExpenses((list) => list.filter((e) => e.id !== id));
+  }
+
+  // Derived state: calculated on every render
+  const visible = filter === "All" ? expenses : expenses.filter((e) => e.category === filter);
+  const total = visible.reduce((sum, e) => sum + e.amount, 0);
+
+  return (
+    <div style={{ maxWidth: 520, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Expense Tracker</h1>
+      <ExpenseForm onAdd={handleAdd} />
+      <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <option>All</option>
+        {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <ExpenseList expenses={visible} onDelete={handleDelete} />
+      <p><strong>Total: ₹{total}</strong> ({visible.length} items)</p>
+    </div>
+  );
+}
+
+function ExpenseForm({ onAdd }) {
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState(CATEGORIES[0]);
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!title || !amount) return;
+    onAdd({ id: crypto.randomUUID(), title, amount: Number(amount), category });
+    setTitle("");
+    setAmount("");
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+      <input placeholder="What?" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input type="number" placeholder="₹" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <select value={category} onChange={(e) => setCategory(e.target.value)}>
+        {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <button>Add</button>
+    </form>
+  );
+}
+
+function ExpenseList({ expenses, onDelete }) {
+  if (expenses.length === 0) return <p>No expenses yet. Add your first one above.</p>;
+  return (
+    <ul>
+      {expenses.map((e) => (
+        <li key={e.id}>
+          {e.title} ({e.category}): ₹{e.amount}{" "}
+          <button onClick={() => onDelete(e.id)}>❌</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### How the project works
+- `ExpenseForm` owns its own input state, because nobody else needs half-typed text.
+- `expenses` lives in `App`, the closest parent of both the form and the list: that's **lifting state up**.
+- The form calls `onAdd(...)` and the list calls `onDelete(id)`: data goes down, requests to change it come up.
+- `visible` and `total` are not in state. They're recalculated from `expenses` and `filter` each render, so they can never be out of sync.
+
+:::try Stretch goals
+- Add a "Sort by" select (newest, amount high→low) as more derived state. Sort a copy.
+- Add an Edit button that fills the form with an existing expense.
+- Show a small total per category under the list.
 :::
 
 :::quiz

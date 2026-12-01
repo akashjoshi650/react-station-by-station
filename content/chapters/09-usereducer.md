@@ -6,6 +6,7 @@
 - Five complete examples: counter, todo list, form, shopping cart, and the React Quiz
 - How to update nested data without mutating, and how to test a reducer
 - Why learning `useReducer` makes Redux easy
+- Build a mini project from scratch: Task Board
 :::
 
 This is one of the most important chapters in the guide. Once `useReducer` clicks, **Redux will feel like an old friend**, because Redux is built on exactly the same idea.
@@ -322,7 +323,7 @@ Turn on Predict mode in the cart above and try this sequence: add **Margherita**
 `case "cart/itemAdded": { const exists = ...; }`. The curly braces give the case its own scope, so variable names don't clash with other cases.
 :::
 
-## Example 5: the React Quiz (the course project)
+## Example 5: a quiz app
 
 The quiz has a clear **status** that moves through stages. Modelling it as one `status` field instead of many true/false flags is a pro move.
 
@@ -554,7 +555,7 @@ describe("cartReducer", () => {
 
 ## The bridge to Context and Redux
 
-- **useReducer + Context** = share the state and `dispatch` with the whole component tree. You'll do this in chapter 11 (WorldWise).
+- **useReducer + Context** = share the state and `dispatch` with the whole component tree. You'll see how in the Context API station.
 - **Redux** = the same reducer + dispatch idea, but the state lives **outside** React in one global "store", with extra tools. You'll see in chapter 13 that a Redux reducer looks *exactly* like the ones you wrote here.
 
 ## Common mistakes
@@ -567,9 +568,126 @@ describe("cartReducer", () => {
 6. Forgetting the `payload`: `dispatch({ type: "setStep" })` → `action.payload` is undefined.
 
 :::try Try it yourself (three levels)
-1. **Easy:** Rewrite the Steps project from chapter 3 with `useReducer` (actions: `next`, `previous`, `toggleOpen`).
-2. **Medium:** Build a bank account with actions `openAccount` (balance 500), `deposit`, `withdraw`, `requestLoan` (only one loan of 5000 at a time), `payLoan` and `closeAccount` (only if balance is 0). Disable buttons when the account isn't open. This is the challenge from the course!
+1. **Easy:** Build a 3-step "wizard" box (step 1, 2, 3 with Previous/Next buttons and a close button) using `useReducer` (actions: `next`, `previous`, `toggleOpen`).
+2. **Medium:** Build a bank account with actions `openAccount` (balance 500), `deposit`, `withdraw`, `requestLoan` (only one loan of 5000 at a time), `payLoan` and `closeAccount` (only if balance is 0). Disable buttons when the account isn't open.
 3. **Hard:** Add the cart from Example 4 to a product list, save it to localStorage with lazy init, and write two tests for the reducer.
+:::
+
+## Mini project: Task Board
+A three-column board (To do, Doing, Done) where every change goes through one reducer. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Designing state and action names before writing code
+- A reducer with a `switch` and several action types
+- Dispatching actions with a `payload`
+- Deriving counts from reducer state
+:::
+
+### Project setup
+```bash
+npm create vite@latest task-board -- --template react
+cd task-board && npm install && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useReducer, useState } from "react";
+
+const COLUMNS = ["todo", "doing", "done"];
+const LABELS = { todo: "To do", doing: "Doing", done: "Done" };
+
+const initialState = {
+  tasks: [
+    { id: 1, title: "Learn useReducer", status: "doing" },
+    { id: 2, title: "Build the task board", status: "todo" },
+  ],
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "task/added":
+      return {
+        ...state,
+        tasks: [...state.tasks, { id: Date.now(), title: action.payload, status: "todo" }],
+      };
+    case "task/moved": {
+      const { id, direction } = action.payload;
+      return {
+        ...state,
+        tasks: state.tasks.map((t) => {
+          if (t.id !== id) return t;
+          const next = COLUMNS.indexOf(t.status) + direction;
+          return COLUMNS[next] ? { ...t, status: COLUMNS[next] } : t;
+        }),
+      };
+    }
+    case "task/deleted":
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.payload) };
+    case "board/clearedDone":
+      return { ...state, tasks: state.tasks.filter((t) => t.status !== "done") };
+    default:
+      throw new Error(`Unknown action: ${action.type}`);
+  }
+}
+
+export default function App() {
+  const [{ tasks }, dispatch] = useReducer(reducer, initialState);
+  const [title, setTitle] = useState("");
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    if (!title.trim()) return;
+    dispatch({ type: "task/added", payload: title.trim() });
+    setTitle("");
+  }
+
+  const doneCount = tasks.filter((t) => t.status === "done").length;
+
+  return (
+    <div style={{ maxWidth: 900, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Task Board</h1>
+      <form onSubmit={handleSubmit}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="New task…" />
+        <button>Add</button>
+      </form>
+      <p>{doneCount} of {tasks.length} done</p>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+        {COLUMNS.map((col) => (
+          <section key={col} style={{ background: "#f1f3f5", borderRadius: 12, padding: 12 }}>
+            <h2>{LABELS[col]}</h2>
+            {tasks.filter((t) => t.status === col).map((t) => (
+              <div key={t.id} style={{ background: "white", borderRadius: 8, padding: 8, marginBottom: 8 }}>
+                {t.title}
+                <div>
+                  <button disabled={col === "todo"} onClick={() => dispatch({ type: "task/moved", payload: { id: t.id, direction: -1 } })}>←</button>
+                  <button disabled={col === "done"} onClick={() => dispatch({ type: "task/moved", payload: { id: t.id, direction: 1 } })}>→</button>
+                  <button onClick={() => dispatch({ type: "task/deleted", payload: t.id })}>🗑</button>
+                </div>
+              </div>
+            ))}
+            {col === "done" && doneCount > 0 && (
+              <button onClick={() => dispatch({ type: "board/clearedDone" })}>Clear done</button>
+            )}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+```
+
+### How the project works
+- **All the rules live in one place**, the reducer. The component only says *what happened* (`task/moved`), never *how* to change the array.
+- Every case returns a **new** state object; nothing is mutated.
+- The `default` case throws, so a typo in an action type shows up immediately instead of silently doing nothing.
+- `doneCount` is derived from `tasks`, so it's never stored.
+
+:::try Stretch goals
+- Add a `task/renamed` action and an edit button.
+- Save the board to `localStorage` with a `useEffect` on `tasks`, and load it as the initial state.
+- Add a `priority` field and a `board/sortedByPriority` action.
 :::
 
 :::quiz

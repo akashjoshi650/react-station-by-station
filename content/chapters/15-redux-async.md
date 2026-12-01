@@ -5,6 +5,7 @@
 - What a thunk is, explained with a waiter
 - Writing thunks by hand, and with `createAsyncThunk` (pending / fulfilled / rejected)
 - RTK Query: fetching and caching data with almost no code
+- Build a mini project from scratch: User Directory
 :::
 
 ## The problem: reducers must be pure
@@ -288,6 +289,136 @@ No slice, no thunk, no status field: loading, errors, caching and refetching are
 :::try Try it yourself
 1. Add a `fetchQuote` thunk with `createAsyncThunk` that loads a random quote from `https://dummyjson.com/quotes/random`. Show "Loading…", the quote, or an error, based on `status`.
 2. Rewrite it with RTK Query (`useGetRandomQuoteQuery`). Add a "New quote" button using `refetch()`. Compare how much code each version needed.
+:::
+
+## Mini project: User Directory
+A list of users and their posts loaded from a free test API, first with `createAsyncThunk` and then with RTK Query, so you can compare the two. It starts from an empty Vite project and uses <code>jsonplaceholder.typicode.com</code> (no key needed).
+
+:::tip What you'll practise
+- `createAsyncThunk` with `pending` / `fulfilled` / `rejected` in `extraReducers`
+- Showing loading and error states from Redux
+- RTK Query: `createApi`, `fetchBaseQuery` and an auto-generated hook
+:::
+
+### Project setup
+```bash
+npm create vite@latest user-directory -- --template react
+cd user-directory && npm install @reduxjs/toolkit react-redux && npm run dev
+```
+
+### Project code
+**src/usersSlice.js** (the thunk way)
+```js
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+
+export const fetchUsers = createAsyncThunk("users/fetch", async () => {
+  const res = await fetch("https://jsonplaceholder.typicode.com/users");
+  if (!res.ok) throw new Error("Could not load users");
+  return res.json();
+});
+
+const usersSlice = createSlice({
+  name: "users",
+  initialState: { list: [], status: "idle", error: "" },
+  reducers: {},
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchUsers.pending, (state) => { state.status = "loading"; })
+      .addCase(fetchUsers.fulfilled, (state, action) => {
+        state.status = "idle";
+        state.list = action.payload;
+      })
+      .addCase(fetchUsers.rejected, (state, action) => {
+        state.status = "error";
+        state.error = action.error.message;
+      });
+  },
+});
+
+export default usersSlice.reducer;
+```
+
+**src/postsApi.js** (the RTK Query way)
+```js
+import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+
+export const postsApi = createApi({
+  reducerPath: "postsApi",
+  baseQuery: fetchBaseQuery({ baseUrl: "https://jsonplaceholder.typicode.com/" }),
+  endpoints: (build) => ({
+    getPostsByUser: build.query({ query: (userId) => `posts?userId=${userId}` }),
+  }),
+});
+
+export const { useGetPostsByUserQuery } = postsApi;
+```
+
+**src/store.js**
+```js
+import { configureStore } from "@reduxjs/toolkit";
+import usersReducer from "./usersSlice";
+import { postsApi } from "./postsApi";
+
+export const store = configureStore({
+  reducer: { users: usersReducer, [postsApi.reducerPath]: postsApi.reducer },
+  middleware: (getDefault) => getDefault().concat(postsApi.middleware),
+});
+```
+
+**src/main.jsx**: wrap `<App />` in `<Provider store={store}>`.
+
+**src/App.jsx**
+```jsx
+import { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchUsers } from "./usersSlice";
+import { useGetPostsByUserQuery } from "./postsApi";
+
+export default function App() {
+  const dispatch = useDispatch();
+  const { list, status, error } = useSelector((s) => s.users);
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => {
+    dispatch(fetchUsers());
+  }, [dispatch]);
+
+  if (status === "loading") return <p>Loading users…</p>;
+  if (status === "error") return <p>⛔ {error}</p>;
+
+  return (
+    <div style={{ maxWidth: 720, margin: "40px auto", fontFamily: "system-ui", display: "grid", gridTemplateColumns: "1fr 2fr", gap: 24 }}>
+      <ul>
+        {list.map((u) => (
+          <li key={u.id}>
+            <button onClick={() => setSelected(u.id)} style={{ fontWeight: u.id === selected ? 700 : 400 }}>{u.name}</button>
+          </li>
+        ))}
+      </ul>
+      {selected ? <Posts userId={selected} /> : <p>Pick a user to see their posts.</p>}
+    </div>
+  );
+}
+
+function Posts({ userId }) {
+  const { data = [], isLoading, isError } = useGetPostsByUserQuery(userId);
+  if (isLoading) return <p>Loading posts…</p>;
+  if (isError) return <p>⛔ Could not load posts</p>;
+  return (
+    <ol>{data.map((p) => <li key={p.id}><strong>{p.title}</strong><p>{p.body}</p></li>)}</ol>
+  );
+}
+```
+
+### How the project works
+- `createAsyncThunk` dispatches `users/fetch/pending` first, then `fulfilled` or `rejected`. Your slice turns those into a `status`.
+- With RTK Query you write **no** reducer and no `useEffect`. The generated hook fetches, caches, and gives you `isLoading` and `isError`.
+- Click user 1, then user 2, then user 1 again: the second time is instant, because RTK Query cached it.
+
+:::try Stretch goals
+- Add a "Retry" button that dispatches `fetchUsers()` again after an error (turn off Wi-Fi to test).
+- Add a `addPost` mutation with `build.mutation` and invalidate the posts list with tags.
+- Show the Redux DevTools timeline of the thunk's three actions.
 :::
 
 :::quiz

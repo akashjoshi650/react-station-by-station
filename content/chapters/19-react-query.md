@@ -6,6 +6,7 @@
 - Reading data with `useQuery` and changing it with `useMutation`, wrapped in custom hooks
 - Filters, sorting, pagination and prefetching driven by the URL
 - Optimistic updates: making the UI feel instant
+- Build a mini project from scratch: Reading List
 :::
 
 **TanStack Query** (everyone still calls it **React Query**) is one of the most useful libraries in the React world. Once you use it, you'll never go back to fetching in `useEffect`.
@@ -406,6 +407,141 @@ Use the free API `https://dummyjson.com/products`:
 2. Search: put the search text in the URL and in the query key (`/products/search?q=`).
 3. Pagination with `?page=` and `limit/skip`, prefetching the next page.
 4. A delete button with `useMutation` + invalidation, then convert it to an optimistic update.
+:::
+
+## Mini project: Reading List
+A list of books you want to read, stored in a tiny local REST API. You load, add, mark as read and delete books, and React Query keeps everything in sync. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- `QueryClientProvider`, `useQuery` and query keys
+- `useMutation` with `invalidateQueries`
+- `isPending`, `isError` and background refetching
+- An optimistic "mark as read" update
+- The React Query DevTools
+:::
+
+### Project setup
+```bash
+npm create vite@latest reading-list -- --template react
+cd reading-list
+npm install @tanstack/react-query @tanstack/react-query-devtools
+```
+Create **db.json** in the project root, then run the fake API in a second terminal with `npx json-server db.json --port 4000`:
+```json
+{
+  "books": [
+    { "id": "1", "title": "Atomic Habits", "read": false },
+    { "id": "2", "title": "The Pragmatic Programmer", "read": true }
+  ]
+}
+```
+
+### Project code
+**src/api.js**
+```js
+const URL = "http://localhost:4000/books";
+
+export async function getBooks() {
+  const res = await fetch(URL);
+  if (!res.ok) throw new Error("Could not load books");
+  return res.json();
+}
+export async function addBook(title) {
+  await fetch(URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title, read: false }) });
+}
+export async function updateBook({ id, read }) {
+  await fetch(`${URL}/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ read }) });
+}
+export async function deleteBook(id) {
+  await fetch(`${URL}/${id}`, { method: "DELETE" });
+}
+```
+
+**src/main.jsx**
+```jsx
+import { createRoot } from "react-dom/client";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import App from "./App";
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+
+createRoot(document.getElementById("root")).render(
+  <QueryClientProvider client={queryClient}>
+    <App />
+    <ReactQueryDevtools />
+  </QueryClientProvider>
+);
+```
+
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { addBook, deleteBook, getBooks, updateBook } from "./api";
+
+export default function App() {
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState("");
+
+  const { data: books = [], isPending, isError, error, isFetching } = useQuery({
+    queryKey: ["books"],
+    queryFn: getBooks,
+  });
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["books"] });
+
+  const add = useMutation({ mutationFn: addBook, onSuccess: () => { setTitle(""); refresh(); } });
+  const remove = useMutation({ mutationFn: deleteBook, onSuccess: refresh });
+
+  const toggle = useMutation({
+    mutationFn: updateBook,
+    onMutate: async ({ id, read }) => {
+      await queryClient.cancelQueries({ queryKey: ["books"] });
+      const previous = queryClient.getQueryData(["books"]);
+      queryClient.setQueryData(["books"], (old) => old.map((b) => (b.id === id ? { ...b, read } : b)));
+      return { previous };
+    },
+    onError: (_err, _vars, context) => queryClient.setQueryData(["books"], context.previous),
+    onSettled: refresh,
+  });
+
+  if (isPending) return <p>Loading…</p>;
+  if (isError) return <p>⛔ {error.message}. Is json-server running?</p>;
+
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>📚 Reading List {isFetching && <small>(refreshing…)</small>}</h1>
+      <form onSubmit={(e) => { e.preventDefault(); if (title.trim()) add.mutate(title.trim()); }}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Book title…" />
+        <button disabled={add.isPending}>{add.isPending ? "Adding…" : "Add"}</button>
+      </form>
+      <ul>
+        {books.map((b) => (
+          <li key={b.id}>
+            <label style={{ textDecoration: b.read ? "line-through" : "none" }}>
+              <input type="checkbox" checked={b.read} onChange={() => toggle.mutate({ id: b.id, read: !b.read })} />
+              {b.title}
+            </label>{" "}
+            <button onClick={() => remove.mutate(b.id)} disabled={remove.isPending}>✕</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `useQuery` fetches once, caches the result under the key `["books"]`, and refetches in the background when you come back to the tab.
+- After adding or deleting, `invalidateQueries` marks the cache as old, so React Query fetches the fresh list by itself.
+- The "mark as read" mutation is **optimistic**: it changes the cache first so the tick feels instant, and rolls back in `onError` if the server fails. Stop json-server and click a checkbox to see it.
+- Open the DevTools panel (flower icon) to watch the cache.
+
+:::try Stretch goals
+- Add a book detail query with the key `["books", id]`.
+- Add pagination with `?_page=1&_per_page=5` and include the page in the query key.
+- Prefetch the next page with `queryClient.prefetchQuery`.
 :::
 
 :::quiz

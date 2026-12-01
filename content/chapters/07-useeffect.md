@@ -5,6 +5,7 @@
 - How `useEffect` and its dependency array work
 - How to fetch data properly: loading, errors, and cancelling old requests
 - Cleanup functions, and when you *don't* need an effect
+- Build a mini project from scratch: GitHub Profile Finder
 :::
 
 ## The life of a component
@@ -172,6 +173,112 @@ An effect "remembers" the values from the render it was created in. If you use `
 
 :::try Try it yourself: a live clock
 Build a `Clock` component that shows the current time and updates every second. Use `useState` for the time, `useEffect` with `setInterval`, and clean it up with `clearInterval`. Then add a button that hides the clock, and check in the console that the interval really stops.
+:::
+
+## Mini project: GitHub Profile Finder
+Type a GitHub username and see the person's avatar, bio and stats, fetched live from the GitHub API. It starts from an empty Vite project and needs no API key.
+
+:::tip What you'll practise
+- Fetching data in `useEffect`, with `async`/`await`
+- Loading and error states
+- Cancelling old requests with `AbortController` in the cleanup function
+- The dependency array, and syncing `document.title`
+:::
+
+### Project setup
+```bash
+npm create vite@latest github-finder -- --template react
+cd github-finder && npm install && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useEffect, useState } from "react";
+
+export default function App() {
+  const [query, setQuery] = useState("gaearon");
+  const [user, setUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (query.length < 3) {
+      setUser(null);
+      setError("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function fetchUser() {
+      try {
+        setIsLoading(true);
+        setError("");
+        const res = await fetch(`https://api.github.com/users/${query}`, { signal: controller.signal });
+        if (res.status === 404) throw new Error("No user with that name");
+        if (!res.ok) throw new Error("Something went wrong (maybe the hourly limit)");
+        const data = await res.json();
+        setUser(data);
+      } catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message);
+          setUser(null);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    const timer = setTimeout(fetchUser, 500); // wait until the user stops typing
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  useEffect(() => {
+    document.title = user ? `${user.login} · GitHub Finder` : "GitHub Finder";
+  }, [user]);
+
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>GitHub Profile Finder</h1>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Username…" autoFocus />
+
+      {isLoading && <p>Loading…</p>}
+      {error && <p style={{ color: "crimson" }}>⛔ {error}</p>}
+      {!isLoading && !error && user && <Profile user={user} />}
+    </div>
+  );
+}
+
+function Profile({ user }) {
+  return (
+    <div style={{ marginTop: 20, display: "flex", gap: 16 }}>
+      <img src={user.avatar_url} alt="" width={96} height={96} style={{ borderRadius: "50%" }} />
+      <div>
+        <h2 style={{ margin: 0 }}>{user.name ?? user.login}</h2>
+        <p>{user.bio ?? "No bio"}</p>
+        <p>👥 {user.followers} followers · 📦 {user.public_repos} repos</p>
+        <a href={user.html_url} target="_blank" rel="noreferrer">Open on GitHub</a>
+      </div>
+    </div>
+  );
+}
+```
+
+### How the project works
+- The effect runs after render **whenever `query` changes** (that's the dependency array).
+- Each run starts a 500 ms timer. If you type again, the cleanup clears the timer and **aborts** the old request, so a slow old answer can never overwrite a newer one.
+- `try`/`catch`/`finally` gives you three clean states: loading, error, or data.
+- The second effect only syncs the tab title with `user`, which is a separate job, so it gets a separate effect.
+
+:::try Stretch goals
+- Show the user's 5 latest repos with a second fetch to `user.repos_url`.
+- Move the fetching logic into a custom hook `useGithubUser(query)` that returns `{ user, isLoading, error }`.
+- Press <kbd>Escape</kbd> to clear the search, using an effect that adds and removes a `keydown` listener.
 :::
 
 :::quiz

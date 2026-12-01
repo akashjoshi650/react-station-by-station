@@ -3,7 +3,7 @@
 <ul>
 <li>How this guide is organised, and how to get the most out of it</li>
 <li>What React actually is, in one minute</li>
-<li>The 12 projects from the course, and what each one teaches</li>
+<li>The small, self-contained project at the end of every station</li>
 </ul>
 </div>
 <p>Welcome! This guide follows <strong>The Ultimate React Course</strong> by Jonas Schmedtmann, step by step. It's written for <strong>beginners</strong>: if a word sounds scary, it gets explained the first time it shows up. You don't need a computer science degree. You need curiosity and a code editor.</p>
@@ -14,6 +14,7 @@
 <li><strong>Small code examples</strong>, built up one step at a time. Every code block has a <strong>Copy</strong> button.</li>
 <li><strong>Live demos</strong> you can click right inside the page, so you can <em>see</em> what React is doing.</li>
 <li><strong>"Try it yourself" exercises</strong> to do in your own editor.</li>
+<li><strong>A mini project</strong> near the end: a small app built from scratch that uses only that station's topic.</li>
 <li><strong>A short quiz</strong> at the end. Click an answer to check yourself.</li>
 <li><strong>A "Remember" list</strong>: the 4–6 things to keep from the chapter.</li>
 </ul>
@@ -26,62 +27,131 @@
 <p class="box-t">Think of it like a magic scoreboard</p>
 <p>In plain JavaScript you change the page by hand (find this element, change its text, add a class…). In React you only change the <strong>data</strong>, and React updates the page to match. This idea is written as <strong>UI = f(state)</strong>: the user interface is a function of your data.</p>
 </div>
-<h2 id="start-here--the-projects-you-ll-build">The projects you'll build</h2>
+<h2 id="start-here--the-mini-projects-you-ll-build">The mini projects you'll build</h2>
+<p>Every station ends with its <strong>own small project</strong> that you build from an empty folder. Nothing carries over from one station to the next, so you never have to remember where a big app was left last time: open any station, read it, build its mini project, done. Each one is small enough to finish in one sitting, and focused on that station's topic only.</p>
 <table>
 <thead>
 <tr>
-<th>Project</th>
-<th>What it teaches you</th>
+<th>Station</th>
+<th>Mini project</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Pizza Menu</td>
-<td>Components, JSX, props, lists, showing things conditionally</td>
+<td>1. <a href="#javascript">JavaScript You Need for React</a></td>
+<td>Trip Expense Splitter</td>
 </tr>
 <tr>
-<td>Steps</td>
-<td><code>useState</code>, clicking buttons, updating state</td>
+<td>2. <a href="#first-app">Your First React App</a></td>
+<td>Team Profile Cards</td>
 </tr>
 <tr>
-<td>Far Away (packing list)</td>
-<td>Forms, lifting state up, derived state</td>
+<td>3. <a href="#state">State: Giving Components a Memory</a></td>
+<td>Flashcards</td>
 </tr>
 <tr>
-<td>Eat-'N-Split</td>
-<td>Thinking in React: where should state live?</td>
+<td>4. <a href="#forms">Forms, Lifting State and Derived State</a></td>
+<td>Expense Tracker</td>
 </tr>
 <tr>
-<td>Star Rating</td>
-<td>Building a reusable component</td>
+<td>5. <a href="#thinking-in-react">Thinking in React and Reusable Components</a></td>
+<td>A Reusable Accordion</td>
 </tr>
 <tr>
-<td>usePopcorn</td>
-<td><code>useEffect</code>, fetching data, <code>useRef</code>, custom hooks</td>
+<td>6. <a href="#how-react-works">How React Works Behind the Scenes</a></td>
+<td>The Render Lab</td>
 </tr>
 <tr>
-<td>React Quiz</td>
-<td><code>useReducer</code>, then the Context API</td>
+<td>7. <a href="#useeffect">useEffect and Fetching Data</a></td>
+<td>GitHub Profile Finder</td>
 </tr>
 <tr>
-<td>WorldWise</td>
-<td>React Router, Context + reducer, performance</td>
+<td>8. <a href="#hooks-toolbox">The Hooks Toolbox: Every Hook Explained</a></td>
+<td>Focus Timer (Pomodoro)</td>
 </tr>
 <tr>
-<td>Bank Account</td>
-<td>Redux and Redux Toolkit</td>
+<td>9. <a href="#usereducer">useReducer: From Zero to Hero</a></td>
+<td>Task Board</td>
 </tr>
 <tr>
-<td>Fast React Pizza</td>
-<td>Router data loading, Redux Toolkit, Tailwind CSS</td>
+<td>10. <a href="#router">React Router: Pages Without Page Reloads</a></td>
+<td>Recipe Book</td>
 </tr>
 <tr>
-<td>The Wild Oasis</td>
-<td>React Query, Supabase, styled-components, advanced patterns</td>
+<td>11. <a href="#context">The Context API: Sharing Data Without Prop Drilling</a></td>
+<td>Toast Notifications</td>
 </tr>
 <tr>
-<td>The Wild Oasis website</td>
-<td>Next.js, Server Components, Server Actions</td>
+<td>12. <a href="#performance">Performance: Making Apps Fast</a></td>
+<td>Fast Product Search</td>
+</tr>
+<tr>
+<td>13. <a href="#redux-basics">Redux, Part 1: The Big Idea</a></td>
+<td>Live Poll</td>
+</tr>
+<tr>
+<td>14. <a href="#redux-toolkit">Redux, Part 2: Redux Toolkit, Step by Step</a></td>
+<td>Movie Watchlist</td>
+</tr>
+<tr>
+<td>15. <a href="#async-redux">Redux, Part 3: Async Redux (Thunks and RTK Query)</a></td>
+<td>User Directory</td>
+</tr>
+<tr>
+<td>16. <a href="#choosing-tools">Redux, Part 4: Choosing Tools and Best Practices</a></td>
+<td>Notes App with the Right State in the Right Place</td>
+</tr>
+<tr>
+<td>17. <a href="#tailwind">Professional React: Planning and Tailwind CSS</a></td>
+<td>Responsive Product Page</td>
+</tr>
+<tr>
+<td>18. <a href="#wild-oasis">Styled Components, Supabase and Auth</a></td>
+<td>Guestbook with Login</td>
+</tr>
+<tr>
+<td>19. <a href="#react-query">React Query: Managing Server Data</a></td>
+<td>Reading List</td>
+</tr>
+<tr>
+<td>20. <a href="#patterns">Advanced React Patterns</a></td>
+<td>A Compound Modal and a Render-Prop List</td>
+</tr>
+<tr>
+<td>21. <a href="#next-js">Next.js with the App Router</a></td>
+<td>Mini Blog with the App Router</td>
+</tr>
+<tr>
+<td>22. <a href="#server-actions">Next.js: Data, Server Actions and Auth</a></td>
+<td>Guestbook with Server Actions</td>
+</tr>
+<tr>
+<td>23. <a href="#typescript">TypeScript with React</a></td>
+<td>Typed Shopping List</td>
+</tr>
+<tr>
+<td>24. <a href="#forms-and-zod">Forms Done Right: React Hook Form and Zod</a></td>
+<td>Sign-up Form That Validates Itself</td>
+</tr>
+<tr>
+<td>25. <a href="#testing">Testing React Apps</a></td>
+<td>Test a Todo App</td>
+</tr>
+<tr>
+<td>26. <a href="#react-19">Modern React: React 19, Suspense and the Compiler</a></td>
+<td>Comment Box with React 19 Features</td>
+</tr>
+<tr>
+<td>27. <a href="#clean-and-safe-code">Clean Code, Accessibility and Security</a></td>
+<td>An Accessible, Safe Comment Form</td>
+</tr>
+<tr>
+<td>28. <a href="#tools-and-deploy">Tools, Git and Deployment</a></td>
+<td>Ship a Tiny App, the Professional Way</td>
+</tr>
+<tr>
+<td>30. <a href="#server-or-useeffect">Server or useEffect? Where Should Data Fetching Live?</a></td>
+<td>Same Data, Two Ways</td>
 </tr>
 </tbody>
 </table>
@@ -89,9 +159,9 @@
 <ol>
 <li><strong>Watch, then code along once.</strong> Don't just watch: type the code yourself.</li>
 <li><strong>Read the matching chapter here</strong> to make sure the <em>why</em> is clear.</li>
-<li><strong>Rebuild the project from memory</strong> the next day. Look things up only when stuck.</li>
+<li><strong>Build the station's mini project</strong>, then rebuild it from memory the next day. Look things up only when stuck.</li>
 <li><strong>Keep a "bugs I fixed" file.</strong> For each bug, write what went wrong and why. It's gold for interviews.</li>
-<li><strong>Build one project of your own</strong> after the Wild Oasis section. Recruiters love seeing something you designed yourself.</li>
+<li><strong>Combine a few mini projects into one app of your own</strong> once you reach the "Real apps" line. Recruiters love seeing something you designed yourself.</li>
 </ol>
 <div class="box tip">
 <p class="box-t">Don&#x27;t rush the middle chapters</p>
@@ -102,6 +172,6 @@
 <ul>
 <li>React keeps the screen in sync with your data. You change data; React changes the page.</li>
 <li>Each chapter: analogy → small steps → demo → exercise → quiz.</li>
-<li>Code along, then rebuild from memory. That's how it sticks.</li>
+<li>Every station has its own mini project. Build it, then rebuild it from memory. That's how it sticks.</li>
 </ul>
 </div>

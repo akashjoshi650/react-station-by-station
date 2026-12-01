@@ -6,6 +6,7 @@
 - Accessibility (a11y): building apps everyone can use, including keyboard and screen-reader users
 - Front-end security: XSS, secrets, tokens and validating data
 - Error handling, logging and a performance checklist
+- Build a mini project from scratch: An Accessible, Safe Comment Form
 :::
 
 Knowing React's features makes you a React developer. Writing **clean, accessible, secure** React makes you a developer people want on their team. This chapter is the difference.
@@ -309,6 +310,120 @@ Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN });
 2. Unplug your mouse and complete the main flow with the keyboard only. Fix whatever blocks you.
 3. Run Lighthouse and axe DevTools, and get Accessibility to 100.
 4. Search your code for `dangerouslySetInnerHTML`, `localStorage.setItem("token"`, and any secret keys in `VITE_` variables.
+:::
+
+## Mini project: An Accessible, Safe Comment Form
+A small comment form and preview that works with only a keyboard, talks to screen readers, and can't be tricked into running someone's script. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Real `<label>`s, `aria-invalid`, `aria-describedby` and an `aria-live` region
+- Moving focus to the first error
+- Why `dangerouslySetInnerHTML` is dangerous, and cleaning HTML with DOMPurify
+- Small, clearly named functions instead of one giant component
+:::
+
+### Project setup
+```bash
+npm create vite@latest safe-comments -- --template react
+cd safe-comments && npm install dompurify && npm run dev
+```
+
+### Project code
+**src/validate.js**
+```js
+export function validateComment({ name, comment }) {
+  const errors = {};
+  if (!name.trim()) errors.name = "Please enter your name.";
+  if (comment.trim().length < 10) errors.comment = "Comments need at least 10 characters.";
+  return errors;
+}
+```
+
+**src/App.jsx**
+```jsx
+import { useId, useRef, useState } from "react";
+import DOMPurify from "dompurify";
+import { validateComment } from "./validate";
+
+export default function App() {
+  const [values, setValues] = useState({ name: "", comment: "" });
+  const [errors, setErrors] = useState({});
+  const [posted, setPosted] = useState([]);
+  const [status, setStatus] = useState("");
+  const refs = { name: useRef(null), comment: useRef(null) };
+
+  function handleChange(e) {
+    setValues((v) => ({ ...v, [e.target.name]: e.target.value }));
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const found = validateComment(values);
+    setErrors(found);
+
+    const firstError = Object.keys(found)[0];
+    if (firstError) {
+      refs[firstError].current.focus();
+      setStatus(`There are ${Object.keys(found).length} problems with the form.`);
+      return;
+    }
+
+    // Allow only a few harmless tags; strip scripts and event handlers
+    const safeHtml = DOMPurify.sanitize(values.comment, { ALLOWED_TAGS: ["b", "i", "em", "strong", "a"] });
+    setPosted((p) => [...p, { id: crypto.randomUUID(), name: values.name, html: safeHtml }]);
+    setValues({ name: "", comment: "" });
+    setStatus("Comment posted.");
+  }
+
+  return (
+    <main style={{ maxWidth: 520, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Leave a comment</h1>
+      <form onSubmit={handleSubmit} noValidate>
+        <TextField label="Your name" name="name" value={values.name} onChange={handleChange} error={errors.name} inputRef={refs.name} />
+        <TextField label="Comment (you can use <b> and <i>)" name="comment" value={values.comment} onChange={handleChange} error={errors.comment} inputRef={refs.comment} multiline />
+        <button type="submit">Post comment</button>
+      </form>
+
+      <p aria-live="polite" style={{ minHeight: 24 }}>{status}</p>
+
+      <h2>Comments</h2>
+      <ul>
+        {posted.map((c) => (
+          <li key={c.id}>
+            <strong>{c.name}</strong>: <span dangerouslySetInnerHTML={{ __html: c.html }} />
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+
+function TextField({ label, name, value, onChange, error, inputRef, multiline = false }) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  const Tag = multiline ? "textarea" : "input";
+  return (
+    <div style={{ display: "grid", gap: 4, marginBottom: 12 }}>
+      <label htmlFor={id}>{label}</label>
+      <Tag id={id} name={name} value={value} onChange={onChange} ref={inputRef}
+        aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} rows={multiline ? 4 : undefined} />
+      {error && <span id={errorId} style={{ color: "#b00020" }}>{error}</span>}
+    </div>
+  );
+}
+```
+
+### How the project works
+- Every input has a real `<label htmlFor>`, so clicking the text focuses the field and screen readers read it out.
+- `aria-invalid` and `aria-describedby` connect each error message to its input. The `aria-live` paragraph announces "Comment posted." without moving focus.
+- On a failed submit, focus jumps to the first broken field, so keyboard users aren't lost.
+- Try posting `<img src=x onerror="alert('hacked')"> hello there`. DOMPurify strips the dangerous part before it ever reaches `dangerouslySetInnerHTML`.
+- Validation is a small pure function in its own file, easy to read and to test.
+
+:::try Stretch goals
+- Use the form with only <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>Enter</kbd>. Fix anything that's awkward.
+- Run the Lighthouse accessibility audit in Chrome DevTools and aim for 100.
+- Remove `DOMPurify.sanitize` for a moment, post the `<img onerror>` example, and see why it matters (then put it back!).
 :::
 
 :::quiz

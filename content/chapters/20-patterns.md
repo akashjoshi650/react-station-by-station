@@ -6,6 +6,7 @@
 - Compound components: how libraries build flexible APIs like `<Modal.Open>` and `<Table.Row>`
 - Portals, detecting clicks outside, and `cloneElement`
 - Error boundaries: no more blank white screens
+- Build a mini project from scratch: A Compound Modal and a Render-Prop List
 :::
 
 ## Why patterns?
@@ -390,6 +391,139 @@ Only errors **during rendering** (and in lifecycle code). Errors in **event hand
 1. Build a compound `Accordion` with `Accordion.Item`, `Accordion.Title`, `Accordion.Content`, where only one item can be open.
 2. Build a compound `Tabs` (`Tabs.List`, `Tabs.Tab`, `Tabs.Panel`) with keyboard arrow navigation.
 3. Rebuild the Modal from this chapter, with a portal, `useOutsideClick` and closing on Escape (use the `useKey` hook from chapter 8).
+:::
+
+## Mini project: A Compound Modal and a Render-Prop List
+Two reusable building blocks that real teams use everywhere: a `Modal` built with the compound component pattern, and a `List` that lets the parent decide how each item looks with a render prop. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- The compound component pattern with Context
+- `cloneElement` to wire a trigger button
+- Rendering into `document.body` with `createPortal`
+- Render props, and closing a modal on outside click with a custom hook
+:::
+
+### Project setup
+```bash
+npm create vite@latest modal-patterns -- --template react
+cd modal-patterns && npm install && npm run dev
+```
+
+### Project code
+**src/Modal.jsx**
+```jsx
+import { cloneElement, createContext, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+const ModalContext = createContext(null);
+
+export default function Modal({ children }) {
+  const [openName, setOpenName] = useState("");
+  const close = () => setOpenName("");
+  return <ModalContext.Provider value={{ openName, open: setOpenName, close }}>{children}</ModalContext.Provider>;
+}
+
+function Open({ children, opens }) {
+  const { open } = useContext(ModalContext);
+  return cloneElement(children, { onClick: () => open(opens) });
+}
+
+function useOutsideClick(handler) {
+  const ref = useRef(null);
+  useEffect(() => {
+    function onClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) handler();
+    }
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [handler]);
+  return ref;
+}
+
+function Window({ children, name }) {
+  const { openName, close } = useContext(ModalContext);
+  const ref = useOutsideClick(close);
+  if (name !== openName) return null;
+
+  return createPortal(
+    <div style={{ position: "fixed", inset: 0, background: "rgb(0 0 0 / 0.4)", display: "grid", placeItems: "center" }}>
+      <div ref={ref} style={{ background: "white", padding: 24, borderRadius: 12, minWidth: 300 }}>
+        <button onClick={close} style={{ float: "right" }}>✕</button>
+        {cloneElement(children, { onClose: close })}
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+Modal.Open = Open;
+Modal.Window = Window;
+```
+
+**src/List.jsx**
+```jsx
+import { useState } from "react";
+
+export default function List({ title, items, render, limit = 3 }) {
+  const [showAll, setShowAll] = useState(false);
+  const visible = showAll ? items : items.slice(0, limit);
+  return (
+    <div>
+      <h2>{title}</h2>
+      <ul>{visible.map(render)}</ul>
+      {items.length > limit && (
+        <button onClick={() => setShowAll((s) => !s)}>{showAll ? "Show less" : `Show all ${items.length}`}</button>
+      )}
+    </div>
+  );
+}
+```
+
+**src/App.jsx**
+```jsx
+import Modal from "./Modal";
+import List from "./List";
+
+const people = ["Asha", "Ravi", "Meera", "Kabir", "Zoya"];
+const products = [{ name: "Mug", price: 349 }, { name: "Lamp", price: 1299 }, { name: "Pen", price: 49 }, { name: "Desk", price: 8999 }];
+
+function ConfirmDelete({ onClose }) {
+  return (
+    <>
+      <h3>Delete this item?</h3>
+      <button onClick={onClose}>Cancel</button> <button onClick={() => { alert("Deleted"); onClose(); }}>Delete</button>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <div style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <Modal>
+        <Modal.Open opens="delete"><button>Delete item</button></Modal.Open>
+        <Modal.Open opens="info"><button>About</button></Modal.Open>
+
+        <Modal.Window name="delete"><ConfirmDelete /></Modal.Window>
+        <Modal.Window name="info"><p>Made with the compound component pattern.</p></Modal.Window>
+      </Modal>
+
+      <List title="People" items={people} render={(p) => <li key={p}>👤 {p}</li>} />
+      <List title="Products" items={products} render={(p) => <li key={p.name}>{p.name}: ₹{p.price}</li>} />
+    </div>
+  );
+}
+```
+
+### How the project works
+- **Compound component:** `Modal`, `Modal.Open` and `Modal.Window` share state through a private context. The parent just arranges them, like `<select>` and `<option>`.
+- `cloneElement` adds an `onClick` to whatever button you pass to `Open`, and an `onClose` to whatever content you put in `Window`.
+- `createPortal` renders the modal straight into `<body>`, so no parent's `overflow: hidden` can clip it.
+- **Render prop:** `List` handles the "show all" logic; the parent passes `render` to decide what each item looks like. Same logic, two very different lists.
+
+:::try Stretch goals
+- Close the modal with the <kbd>Escape</kbd> key.
+- Build a compound `Tabs` component: `<Tabs>`, `<Tabs.Tab>`, `<Tabs.Panel>`.
+- Turn `List` into a custom hook `useShowAll(items, limit)` and compare which version you prefer.
 :::
 
 :::quiz

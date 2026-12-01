@@ -5,6 +5,7 @@
 - The 3 steps: create, provide, consume
 - The professional pattern: a Provider component + a custom hook
 - Combining Context with useReducer to make a small "global store"
+- Build a mini project from scratch: Toast Notifications
 :::
 
 ## The problem
@@ -115,7 +116,7 @@ Why the error check? If someone uses `usePosts()` in a component that's **not** 
 
 ## Context + useReducer = a mini global store
 
-This is the pattern from WorldWise. It combines everything from chapter 9 with Context.
+It combines a reducer (from the useReducer station) with Context.
 
 ```jsx
 // contexts/CitiesContext.jsx
@@ -209,7 +210,7 @@ Notice the pattern:
 - Components call `createCity(...)` or `deleteCity(id)` and never see `dispatch`.
 
 :::key This is basically Redux
-State in one place, changed only by dispatching actions to a reducer, read from anywhere. Redux does the same thing, with more tools. Keep this example in mind for chapter 13.
+State in one place, changed only by dispatching actions to a reducer, read from anywhere. Redux does the same thing, with more tools. Keep this example in mind for the Redux stations.
 :::
 
 ## A fake auth context
@@ -269,7 +270,128 @@ Every component that reads a context re-renders when its value changes, even if 
 :::
 
 :::try Try it yourself
-Take your useReducer bank account from chapter 9 and move it into a `BankProvider` with a `useBank()` hook. Create three separate components (Balance, Actions, LoanInfo) that each read from `useBank()`, with zero props.
+Build a small bank account with `useReducer` (actions: `deposit`, `withdraw`, `requestLoan`) inside a `BankProvider` with a `useBank()` hook. Create three separate components (Balance, Actions, LoanInfo) that each read from `useBank()`, with zero props.
+:::
+
+## Mini project: Toast Notifications
+A notification system any component can use with one line, `toast.success("Saved!")`, built with Context and a reducer. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Creating a context, a Provider component and a custom hook
+- Context + `useReducer` as a mini global store
+- Using the context from deeply nested components without prop drilling
+- Throwing a helpful error when the hook is used outside the provider
+:::
+
+### Project setup
+```bash
+npm create vite@latest toasts -- --template react
+cd toasts && npm install && npm run dev
+```
+
+### Project code
+**src/ToastContext.jsx**
+```jsx
+import { createContext, useCallback, useContext, useMemo, useReducer } from "react";
+
+const ToastContext = createContext(null);
+
+function reducer(toasts, action) {
+  switch (action.type) {
+    case "add":
+      return [...toasts, action.payload];
+    case "remove":
+      return toasts.filter((t) => t.id !== action.payload);
+    default:
+      throw new Error("Unknown action");
+  }
+}
+
+export function ToastProvider({ children }) {
+  const [toasts, dispatch] = useReducer(reducer, []);
+
+  const show = useCallback((message, type = "info") => {
+    const id = crypto.randomUUID();
+    dispatch({ type: "add", payload: { id, message, type } });
+    setTimeout(() => dispatch({ type: "remove", payload: id }), 3000);
+  }, []);
+
+  const toast = useMemo(
+    () => ({
+      info: (m) => show(m, "info"),
+      success: (m) => show(m, "success"),
+      error: (m) => show(m, "error"),
+    }),
+    [show]
+  );
+
+  return (
+    <ToastContext.Provider value={toast}>
+      {children}
+      <div style={{ position: "fixed", bottom: 16, right: 16, display: "grid", gap: 8 }}>
+        {toasts.map((t) => (
+          <div key={t.id} onClick={() => dispatch({ type: "remove", payload: t.id })}
+            style={{ padding: "10px 16px", borderRadius: 8, color: "white", cursor: "pointer",
+              background: { info: "#0a5cff", success: "#00a05a", error: "#e6261f" }[t.type] }}>
+            {t.message}
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  const ctx = useContext(ToastContext);
+  if (!ctx) throw new Error("useToast must be used inside <ToastProvider>");
+  return ctx;
+}
+```
+
+**src/App.jsx**
+```jsx
+import { ToastProvider, useToast } from "./ToastContext";
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <div style={{ maxWidth: 480, margin: "40px auto", fontFamily: "system-ui" }}>
+        <h1>Toasts</h1>
+        <Page />
+      </div>
+    </ToastProvider>
+  );
+}
+
+// Three levels deep, and no props passed down
+function Page() {
+  return <Section />;
+}
+function Section() {
+  return <SaveButtons />;
+}
+function SaveButtons() {
+  const toast = useToast();
+  return (
+    <div style={{ display: "flex", gap: 8 }}>
+      <button onClick={() => toast.success("Profile saved!")}>Save</button>
+      <button onClick={() => toast.error("Could not delete")}>Delete</button>
+      <button onClick={() => toast.info("Did you know? Click a toast to close it.")}>Info</button>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `ToastProvider` owns the list of toasts (with a reducer) and draws them in the corner.
+- Anything inside it can call `useToast()` and get the `toast` object. `Page` and `Section` don't know toasts exist: that's the end of prop drilling.
+- `useCallback` and `useMemo` keep the `toast` object the same between renders, so components using it don't re-render for nothing.
+- The custom hook throws a clear error if someone forgets the provider.
+
+:::try Stretch goals
+- Let `toast.success(message, { duration: 5000 })` accept a custom duration.
+- Add a `ThemeProvider` with a dark-mode toggle next to the toast provider, using the same pattern.
+- Limit the screen to 3 toasts at once (drop the oldest in the reducer).
 :::
 
 :::quiz

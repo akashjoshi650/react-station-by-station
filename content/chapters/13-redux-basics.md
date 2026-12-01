@@ -6,6 +6,7 @@
 - Redux in plain JavaScript, step by step, with no React at all
 - How to build your own tiny Redux in 15 lines (so it's never "magic" again)
 - Connecting Redux to React with `Provider`, `useSelector` and `useDispatch`
+- Build a mini project from scratch: Live Poll
 :::
 
 If you understood `useReducer` (chapter 9), you already know 80% of Redux. Really. Let's see why.
@@ -452,6 +453,115 @@ It's the best debugging tool in the React world. (With classic Redux you need a 
 1. Write the bank in plain JS (Steps 1–3) and run it with `node`. Log `getState()` after each dispatch.
 2. Copy the mini `createStore` from Step 4 and use **it** instead of Redux's. Add a `subscribe` that logs the balance on every change. Same result, right?
 3. Connect it to React with `Provider`, `useSelector` and `useDispatch`.
+:::
+
+## Mini project: Live Poll
+A quick poll ("What should we learn next?") where people vote and the results bar updates. All the state lives in a classic Redux store, connected to React with `react-redux`. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Writing a reducer, action types and action creators by hand
+- Creating a store and reading it with `getState`/`subscribe` (no React)
+- `Provider`, `useSelector` and `useDispatch` in React
+:::
+
+### Project setup
+```bash
+npm create vite@latest live-poll -- --template react
+cd live-poll && npm install redux react-redux && npm run dev
+```
+
+### Project code
+**src/store.js**
+```js
+import { legacy_createStore as createStore } from "redux";
+
+const initialState = {
+  question: "What should we learn next?",
+  options: { TypeScript: 0, Testing: 0, "Next.js": 0 },
+  voted: false,
+};
+
+// Action creators
+export const vote = (option) => ({ type: "poll/vote", payload: option });
+export const reset = () => ({ type: "poll/reset" });
+
+function pollReducer(state = initialState, action) {
+  switch (action.type) {
+    case "poll/vote":
+      if (state.voted) return state; // one vote per person
+      return {
+        ...state,
+        voted: true,
+        options: { ...state.options, [action.payload]: state.options[action.payload] + 1 },
+      };
+    case "poll/reset":
+      return initialState;
+    default:
+      return state;
+  }
+}
+
+export const store = createStore(pollReducer);
+
+// Watch the store outside React (open the browser console)
+store.subscribe(() => console.log("New state:", store.getState()));
+```
+
+**src/main.jsx**
+```jsx
+import { createRoot } from "react-dom/client";
+import { Provider } from "react-redux";
+import { store } from "./store";
+import App from "./App";
+
+createRoot(document.getElementById("root")).render(
+  <Provider store={store}>
+    <App />
+  </Provider>
+);
+```
+
+**src/App.jsx**
+```jsx
+import { useDispatch, useSelector } from "react-redux";
+import { reset, vote } from "./store";
+
+export default function App() {
+  const { question, options, voted } = useSelector((state) => state);
+  const dispatch = useDispatch();
+  const total = Object.values(options).reduce((a, b) => a + b, 0);
+
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>{question}</h1>
+      {Object.entries(options).map(([name, votes]) => {
+        const pct = total ? Math.round((votes / total) * 100) : 0;
+        return (
+          <div key={name} style={{ marginBottom: 12 }}>
+            <button disabled={voted} onClick={() => dispatch(vote(name))}>{name}</button>{" "}
+            {votes} votes ({pct}%)
+            <div style={{ height: 8, background: "#eee", borderRadius: 4 }}>
+              <div style={{ width: `${pct}%`, height: 8, background: "#ffb400", borderRadius: 4 }} />
+            </div>
+          </div>
+        );
+      })}
+      {voted && <button onClick={() => dispatch(reset())}>Vote again</button>}
+    </div>
+  );
+}
+```
+
+### How the project works
+- The **store** is the single place where poll data lives; the **reducer** is the rule book for changing it.
+- Components never change state directly. They `dispatch` an action like `{ type: "poll/vote", payload: "Testing" }`.
+- `useSelector` reads from the store, and the component re-renders when that data changes.
+- `store.subscribe` proves Redux works without React: open the console and vote.
+
+:::try Stretch goals
+- Add an "Add option" form with a `poll/optionAdded` action.
+- Split the state into two reducers (`poll` and `user`) with `combineReducers`.
+- Select only what each component needs, for example `useSelector((s) => s.options)`.
 :::
 
 :::quiz

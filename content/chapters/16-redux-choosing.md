@@ -5,6 +5,7 @@
 - A quick look at Zustand, a popular lighter alternative
 - Best practices for Redux in real projects
 - The Redux questions interviewers ask most
+- Build a mini project from scratch: Notes App with the Right State in the Right Place
 :::
 
 ## The big picture: where should state live?
@@ -142,6 +143,106 @@ When something "doesn't update":
 
 :::try Final Redux project
 Build a "Movie watchlist" app with RTK: a `watchlist` slice (add, remove, mark watched, rate), a `filters` slice (genre, watched/unwatched), memoised selectors for the filtered list and stats, and RTK Query to search movies from an API. Use React Router for two pages. Deploy it, and add it to your portfolio!
+:::
+
+## Mini project: Notes App with the Right State in the Right Place
+A small notes app where each piece of state lives where it belongs: the search in the URL, the notes from a server, the dark mode in Context, and the half-typed note in local state. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Sorting state into local, global UI, server and URL state
+- Choosing the simplest tool for each kind
+- Seeing why one big global store isn't always the answer
+:::
+
+### Project setup
+```bash
+npm create vite@latest notes-state -- --template react
+cd notes-state && npm install react-router-dom @tanstack/react-query && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { createContext, useContext, useState } from "react";
+import { BrowserRouter, useSearchParams } from "react-router-dom";
+import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+
+// 1. Global UI state → Context
+const ThemeContext = createContext(null);
+function ThemeProvider({ children }) {
+  const [dark, setDark] = useState(false);
+  return <ThemeContext.Provider value={{ dark, setDark }}>{children}</ThemeContext.Provider>;
+}
+
+// 2. Server state → React Query
+async function getNotes() {
+  const res = await fetch("https://jsonplaceholder.typicode.com/posts?_limit=10");
+  return res.json();
+}
+
+const queryClient = new QueryClient();
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <ThemeProvider>
+          <Notes />
+        </ThemeProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}
+
+function Notes() {
+  const { dark, setDark } = useContext(ThemeContext);
+  const { data: notes = [], isLoading } = useQuery({ queryKey: ["notes"], queryFn: getNotes });
+
+  // 3. URL state → search params (shareable, survives refresh)
+  const [params, setParams] = useSearchParams();
+  const q = params.get("q") ?? "";
+
+  // 4. Derived state → just a variable
+  const visible = notes.filter((n) => n.title.includes(q));
+
+  return (
+    <div style={{ maxWidth: 560, margin: "0 auto", padding: 24, fontFamily: "system-ui",
+      background: dark ? "#0e1116" : "white", color: dark ? "white" : "black", minHeight: "100vh" }}>
+      <button onClick={() => setDark((d) => !d)}>{dark ? "☀️ Light" : "🌙 Dark"}</button>
+      <input value={q} onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {})} placeholder="Search notes…" />
+      <NewNote />
+      {isLoading ? <p>Loading…</p> : <ul>{visible.map((n) => <li key={n.id}>{n.title}</li>)}</ul>}
+    </div>
+  );
+}
+
+// 5. Local state → useState in the one component that needs it
+function NewNote() {
+  const [draft, setDraft] = useState("");
+  return (
+    <p>
+      <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Draft a note…" />
+      <small> {draft.length} characters</small>
+    </p>
+  );
+}
+```
+
+### How the project works
+| State | Where it lives | Why |
+|---|---|---|
+| Half-typed note | `useState` in `NewNote` | Only one component cares |
+| Dark mode | Context | Many components need it, it changes rarely |
+| Notes list | React Query | It belongs to the server; needs caching and refetching |
+| Search text | URL | Shareable link, Back button works |
+| Filtered list | A variable | It can be calculated |
+
+There's no Redux here, and that's the lesson: pick the simplest tool for each kind of state, and reach for Redux only when lots of complex UI state is shared and updated in many places.
+
+:::try Stretch goals
+- Paste the URL with `?q=qui` in a new tab: the filter is already applied.
+- Add a "selected note" and decide yourself: local state, URL, or Context? (Hint: should it be shareable?)
+- Rewrite the theme with Zustand and compare how much code each needs.
 :::
 
 :::quiz

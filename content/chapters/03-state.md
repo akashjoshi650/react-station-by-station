@@ -4,6 +4,7 @@
 - What state is, and why a normal variable isn't enough
 - How to use `useState` with numbers, booleans, strings, objects and arrays
 - The 6 most common state mistakes (and how to avoid them)
+- Build a mini project from scratch: Flashcards
 :::
 
 ## Why a normal variable doesn't work
@@ -172,6 +173,97 @@ When React renders your component, it's like taking a photo: within that photo, 
 
 :::try Try it yourself: a date counter
 Build a component with two pieces of state, `step` (starts at 1) and `count` (starts at 0). Buttons: step −/+, count −/+ (count changes by `step`). Below, show "Today is …" or "5 days from today is …" using `const date = new Date(); date.setDate(date.getDate() + count);`.
+:::
+
+## Mini project: Flashcards
+A set of study flashcards: click a card to flip it and see the answer, and keep score of what you knew. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- `useState` with a number, a string/ID and an object
+- Handling click events
+- Updating state with the callback form `setX(x => ...)`
+- Updating an object in state without mutating it
+:::
+
+### Project setup
+```bash
+npm create vite@latest flashcards -- --template react
+cd flashcards && npm install && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+
+const cards = [
+  { id: 1, question: "What does useState return?", answer: "An array: [value, setter]" },
+  { id: 2, question: "What triggers a re-render?", answer: "Calling a state setter with a new value" },
+  { id: 3, question: "Can you change state directly?", answer: "No. Always use the setter and copy objects/arrays" },
+  { id: 4, question: "Which tool creates a React project fast?", answer: "Vite" },
+];
+
+export default function App() {
+  const [selectedId, setSelectedId] = useState(null);
+  const [score, setScore] = useState({ knew: 0, didNot: 0 });
+
+  function handleFlip(id) {
+    setSelectedId((current) => (current === id ? null : id));
+  }
+
+  function handleMark(knewIt) {
+    setScore((s) => (knewIt ? { ...s, knew: s.knew + 1 } : { ...s, didNot: s.didNot + 1 }));
+    setSelectedId(null);
+  }
+
+  return (
+    <div style={{ maxWidth: 640, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Flashcards</h1>
+      <p>Knew it: {score.knew} · Didn't know: {score.didNot}</p>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        {cards.map((card) => {
+          const flipped = card.id === selectedId;
+          return (
+            <div
+              key={card.id}
+              onClick={() => handleFlip(card.id)}
+              style={{
+                padding: 24, minHeight: 100, borderRadius: 12, cursor: "pointer",
+                background: flipped ? "#0a5cff" : "#f1f3f5", color: flipped ? "white" : "black",
+              }}
+            >
+              {flipped ? card.answer : card.question}
+            </div>
+          );
+        })}
+      </div>
+
+      {selectedId && (
+        <div style={{ marginTop: 16, display: "flex", gap: 8 }}>
+          <button onClick={() => handleMark(true)}>I knew it</button>
+          <button onClick={() => handleMark(false)}>I didn't</button>
+        </div>
+      )}
+
+      <button style={{ marginTop: 16 }} onClick={() => setScore({ knew: 0, didNot: 0 })}>
+        Reset score
+      </button>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `selectedId` remembers **which** card is flipped. Only one ID is stored, so only one card can be open at a time.
+- `handleFlip` uses the callback form: if you click the open card again, it closes (`null`).
+- `score` is an object. We never write `score.knew++`; we build a **new** object with `{ ...s, knew: s.knew + 1 }`.
+- Every setter call asks React to re-render, and the cards redraw from the new state.
+
+:::try Stretch goals
+- Add a "Next card" mode that shows one card at a time, using an `index` state and Previous/Next buttons.
+- Let several cards be open at once by storing an **array** of open IDs.
+- Show the percentage you knew, calculated from `score` (don't store it in state).
 :::
 
 :::quiz
