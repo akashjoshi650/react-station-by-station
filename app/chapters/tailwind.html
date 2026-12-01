@@ -9,14 +9,14 @@
 <li>Build a mini project from scratch: Responsive Product Page</li>
 </ul>
 </div>
-<p>This chapter uses a small pizza-ordering app as its running example, and every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.</p>
+<p>This chapter uses a small online shop, <strong>Handmade Co.</strong>, as its running example (the same theme as the mini project at the end). Every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.</p>
 <h2 id="tailwind--step-1-plan-before-you-code">Step 1: plan before you code</h2>
 <p>Beginners open the editor and start typing. Professionals spend the first hour planning. It saves days later.</p>
 <div class="box analogy">
 <p class="box-t">Think of building a house</p>
 <p>Nobody pours concrete before the architect draws the plan. You decide the rooms (pages), what goes in each room (features), and where the water and electricity run (data flow) first. Changing a drawing is cheap; moving a wall is expensive.</p>
 </div>
-<p>The course uses five planning steps:</p>
+<p>Professional teams often use five planning steps:</p>
 <ol>
 <li><strong>Gather requirements.</strong> Write the business needs as plain sentences.</li>
 <li><strong>Divide into pages.</strong> Which screens does the user see?</li>
@@ -24,16 +24,16 @@
 <li><strong>Decide the data flow.</strong> For every piece of state: is it UI state or server state? Local or global?</li>
 <li><strong>Choose the tech stack.</strong></li>
 </ol>
-<h3 id="tailwind--the-fast-react-pizza-requirements">The Fast React Pizza requirements</h3>
+<h3 id="tailwind--the-handmade-co-requirements">The Handmade Co. requirements</h3>
 <ul>
-<li>Users order pizzas from a menu. <strong>No accounts</strong>: they just type their name.</li>
-<li>The menu is loaded from an API and can change.</li>
-<li>Users can add several pizzas to a cart and change quantities before ordering.</li>
+<li>Users buy handmade products from a shop page. <strong>No accounts</strong>: they just type their name.</li>
+<li>The product list is loaded from an API and can change.</li>
+<li>Users can add several products to a cart and change quantities before ordering.</li>
 <li>Ordering needs a name, phone number and address. GPS position is optional.</li>
-<li>An order can be marked <strong>priority</strong> for an extra 20% of the cart price.</li>
+<li>An order can get <strong>gift wrapping</strong> for an extra 10% of the cart price.</li>
 <li>Orders are sent as a POST request; payment is on delivery.</li>
 <li>Each order gets a unique ID the user can search for, to see its status.</li>
-<li>Users can make an order priority even after placing it.</li>
+<li>Users can add gift wrapping even after placing the order.</li>
 </ul>
 <h3 id="tailwind--pages">Pages</h3>
 <table>
@@ -49,8 +49,8 @@
 <td>Home: enter your name</td>
 </tr>
 <tr>
-<td><code>/menu</code></td>
-<td>The pizza menu</td>
+<td><code>/shop</code></td>
+<td>All products</td>
 </tr>
 <tr>
 <td><code>/cart</code></td>
@@ -82,7 +82,7 @@
 <td>Redux</td>
 </tr>
 <tr>
-<td>Menu</td>
+<td>Products</td>
 <td>Global server state</td>
 <td>React Router loader</td>
 </tr>
@@ -100,7 +100,7 @@
 </table>
 <div class="box key">
 <p class="box-t">Server state ≠ UI state</p>
-<p>The menu lives on a server and can change without you; it's <strong>server state</strong>. The cart only exists in this browser until you order; it's <strong>UI state</strong>. Mixing them up is the most common planning mistake.</p>
+<p>The product list lives on a server and can change without you; it's <strong>server state</strong>. The cart only exists in this browser until you order; it's <strong>UI state</strong>. Mixing them up is the most common planning mistake.</p>
 </div>
 <h3 id="tailwind--the-stack">The stack</h3>
 <table>
@@ -130,7 +130,7 @@
 <tr>
 <td>Server state</td>
 <td>Router loaders/actions</td>
-<td>Enough for a small app (React Query in the next project)</td>
+<td>Enough for a small app (React Query for bigger ones)</td>
 </tr>
 </tbody>
 </table>
@@ -142,11 +142,11 @@
 <div class="hl"><pre><span></span><code>src/
 ├── features/            ← one folder per feature (the "aisles")
 │   ├── cart/            Cart.jsx, CartItem.jsx, CartOverview.jsx, cartSlice.js
-│   ├── menu/            Menu.jsx, MenuItem.jsx
+│   ├── shop/            Shop.jsx, ProductItem.jsx
 │   ├── order/           CreateOrder.jsx, Order.jsx, OrderItem.jsx, SearchOrder.jsx, UpdateOrder.jsx
 │   └── user/            CreateUser.jsx, Username.jsx, userSlice.js
 ├── ui/                  ← reusable, feature-free pieces: Button, Header, Loader, LinkButton, AppLayout, Error
-├── services/            ← talking to APIs: apiRestaurant.js, apiGeocoding.js
+├── services/            ← talking to APIs: apiShop.js, apiGeocoding.js
 ├── utils/               ← small helpers: helpers.js (formatCurrency, formatDate, calcMinutesLeft)
 ├── App.jsx
 ├── main.jsx
@@ -157,15 +157,15 @@
 <p>Rules of thumb:</p>
 <ul>
 <li>If a component is used by <strong>one feature</strong>, it goes in that feature's folder.</li>
-<li>If it's used <strong>everywhere</strong> and knows nothing about pizzas, it goes in <code>ui/</code>.</li>
+<li>If it's used <strong>everywhere</strong> and knows nothing about products, it goes in <code>ui/</code>.</li>
 <li><strong>All API calls</strong> go in <code>services/</code>, so components never call <code>fetch</code> directly.</li>
 </ul>
-<div class="hl"><pre><span></span><code><span class="c1">// services/apiRestaurant.js</span>
-<span class="kd">const</span><span class="w"> </span><span class="nx">API_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://react-fast-pizza-api.jonas.io/api"</span><span class="p">;</span>
+<div class="hl"><pre><span></span><code><span class="c1">// services/apiShop.js</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">API_URL</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"https://api.handmade-co.example/api"</span><span class="p">;</span><span class="w">   </span><span class="c1">// your shop's API</span>
 
-<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getMenu</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">API_URL</span><span class="si">}</span><span class="sb">/menu`</span><span class="p">);</span>
-<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Failed getting menu"</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getProducts</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">API_URL</span><span class="si">}</span><span class="sb">/products`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Failed getting products"</span><span class="p">);</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">;</span>
 <span class="p">}</span>
@@ -251,7 +251,7 @@
 </code></pre></div>
 
 <div class="box tip">
-<p class="box-t">The course used Tailwind v3</p>
+<p class="box-t">Older projects use Tailwind v3</p>
 <p>In v3 you ran <code>npx tailwindcss init</code>, edited <code>tailwind.config.js</code>, and wrote <code>@tailwind base; @tailwind components; @tailwind utilities;</code> in your CSS. In v4 there's no config file by default; you customise with <code>@theme</code> in CSS. <strong>The class names in your JSX work the same in both.</strong></p>
 </div>
 <p>Install the <strong>Tailwind CSS IntelliSense</strong> extension in VS Code (autocomplete and colour previews) and the <strong>prettier-plugin-tailwindcss</strong> plugin (sorts classes automatically).</p>
@@ -364,7 +364,7 @@
 </tbody>
 </table>
 <div class="hl"><pre><span></span><code><span class="c1">// small text on phones, bigger from tablet up; stacked on phones, side by side from sm up</span>
-<span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xl md:text-3xl"</span><span class="p">&gt;</span><span class="nx">The</span><span class="w"> </span><span class="nx">best</span><span class="w"> </span><span class="nx">pizza</span><span class="p">.&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">h1</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-xl md:text-3xl"</span><span class="p">&gt;</span><span class="nx">Made</span><span class="w"> </span><span class="nx">by</span><span class="w"> </span><span class="nx">hand</span><span class="p">.&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex flex-col gap-2 sm:flex-row sm:items-center"</span><span class="p">&gt;...&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
 </code></pre></div>
 
@@ -400,7 +400,7 @@
 <span class="kd">function</span><span class="w"> </span><span class="nx">Header</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="p">&lt;</span><span class="nt">header</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex items-center justify-between border-b border-stone-200 bg-yellow-400 px-4 py-3 uppercase sm:px-6"</span><span class="p">&gt;</span>
-<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"tracking-widest"</span><span class="p">&gt;</span><span class="nx">Fast</span><span class="w"> </span><span class="nx">React</span><span class="w"> </span><span class="nx">Pizza</span><span class="w"> </span><span class="nx">Co</span><span class="p">.&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"tracking-widest"</span><span class="p">&gt;</span><span class="nx">Handmade</span><span class="w"> </span><span class="nx">Co</span><span class="p">.&lt;/</span><span class="nt">Link</span><span class="p">&gt;</span>
 <span class="w">      </span><span class="p">&lt;</span><span class="nt">SearchOrder</span><span class="w"> </span><span class="p">/&gt;</span>
 <span class="w">      </span><span class="p">&lt;</span><span class="nt">Username</span><span class="w"> </span><span class="p">/&gt;</span>
 <span class="w">    </span><span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
@@ -409,7 +409,7 @@
 
 <span class="c1">// A list with lines between the items</span>
 <span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"divide-y divide-stone-200 px-2"</span><span class="p">&gt;</span>
-<span class="w">  </span><span class="p">{</span><span class="nx">menu</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">pizza</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">MenuItem</span><span class="w"> </span><span class="na">pizza</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">pizza</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
+<span class="w">  </span><span class="p">{</span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">product</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ProductItem</span><span class="w"> </span><span class="na">product</span><span class="o">=</span><span class="p">{</span><span class="nx">product</span><span class="p">}</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">product</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;)}</span>
 <span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
 </code></pre></div>
 
@@ -419,17 +419,17 @@
 
 <span class="p">@</span><span class="k">theme</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nt">--font-sans</span><span class="o">:</span><span class="w"> </span><span class="s2">"Roboto Mono"</span><span class="o">,</span><span class="w"> </span><span class="nt">monospace</span><span class="o">;</span>
-<span class="w">  </span><span class="nt">--color-pizza</span><span class="o">:</span><span class="w"> </span><span class="p">#</span><span class="nn">123456</span><span class="o">;</span>
+<span class="w">  </span><span class="nt">--color-brand</span><span class="o">:</span><span class="w"> </span><span class="p">#</span><span class="nn">123456</span><span class="o">;</span>
 <span class="p">}</span>
-<span class="c">/* now you can use font-sans and bg-pizza, text-pizza ... */</span>
+<span class="c">/* now you can use font-sans and bg-brand, text-brand ... */</span>
 </code></pre></div>
 
-<div class="hl"><pre><span></span><code><span class="c1">// Tailwind v3 (the course): tailwind.config.js</span>
+<div class="hl"><pre><span></span><code><span class="c1">// Tailwind v3 (older projects): tailwind.config.js</span>
 <span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"./index.html"</span><span class="p">,</span><span class="w"> </span><span class="s2">"./src/**/*.{js,ts,jsx,tsx}"</span><span class="p">],</span>
 <span class="w">  </span><span class="nx">theme</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sans</span><span class="o">:</span><span class="w"> </span><span class="s2">"Roboto Mono, monospace"</span><span class="w"> </span><span class="p">},</span>
-<span class="w">    </span><span class="nx">extend</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">colors</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">pizza</span><span class="o">:</span><span class="w"> </span><span class="s2">"#123456"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">screen</span><span class="o">:</span><span class="w"> </span><span class="s2">"100dvh"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">extend</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">colors</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">brand</span><span class="o">:</span><span class="w"> </span><span class="s2">"#123456"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">height</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">screen</span><span class="o">:</span><span class="w"> </span><span class="s2">"100dvh"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="p">};</span>
 </code></pre></div>
@@ -457,7 +457,7 @@
 <span class="p">}</span>
 
 <span class="c1">// One component, four looks, links or buttons</span>
-<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/menu"</span><span class="p">&gt;</span><span class="nx">Start</span><span class="w"> </span><span class="nx">ordering</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">to</span><span class="o">=</span><span class="s">"/shop"</span><span class="p">&gt;</span><span class="nx">Start</span><span class="w"> </span><span class="nx">shopping</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"small"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">handleAddToCart</span><span class="p">}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">to</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"round"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">increase</span><span class="p">}&gt;</span><span class="o">+</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
 <span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"secondary"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{</span><span class="nx">clearCart</span><span class="p">}&gt;</span><span class="nx">Clear</span><span class="w"> </span><span class="nx">cart</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
@@ -478,22 +478,22 @@
 
 <p>Use it rarely. If something has logic or variants, it should be a React component.</p>
 <h2 id="tailwind--step-4-usefetcher-updating-without-navigating">Step 4: useFetcher, updating without navigating</h2>
-<p>On the order page there's a "Make priority" button. Clicking it should update the order <strong>without leaving the page</strong>. React Router's <code>useFetcher</code> lets you call a loader or action from anywhere, without navigating.</p>
+<p>On the order page there's an "Add gift wrap" button. Clicking it should update the order <strong>without leaving the page</strong>. React Router's <code>useFetcher</code> lets you call a loader or action from anywhere, without navigating.</p>
 <div class="hl"><pre><span></span><code><span class="c1">// features/order/UpdateOrder.jsx</span>
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useFetcher</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-router-dom"</span><span class="p">;</span>
-<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateOrder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiRestaurant"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateOrder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"../../services/apiShop"</span><span class="p">;</span>
 
 <span class="kd">function</span><span class="w"> </span><span class="nx">UpdateOrder</span><span class="p">({</span><span class="w"> </span><span class="nx">order</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
 <span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">fetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFetcher</span><span class="p">();</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="p">&lt;</span><span class="nt">fetcher</span><span class="p">.</span><span class="na">Form</span><span class="w"> </span><span class="na">method</span><span class="o">=</span><span class="s">"PATCH"</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-right"</span><span class="p">&gt;</span>
-<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"primary"</span><span class="p">&gt;</span><span class="nx">Make</span><span class="w"> </span><span class="nx">priority</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"primary"</span><span class="p">&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="nx">gift</span><span class="w"> </span><span class="nx">wrap</span><span class="p">&lt;/</span><span class="nt">Button</span><span class="p">&gt;</span>
 <span class="w">    </span><span class="p">&lt;/</span><span class="nt">fetcher</span><span class="p">.</span><span class="na">Form</span><span class="p">&gt;</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 
 <span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">action</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">updateOrder</span><span class="p">(</span><span class="nx">params</span><span class="p">.</span><span class="nx">orderId</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">priority</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">updateOrder</span><span class="p">(</span><span class="nx">params</span><span class="p">.</span><span class="nx">orderId</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">giftWrap</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">});</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w">   </span><span class="c1">// the page's loader re-runs automatically ("revalidation"), so the page updates</span>
 <span class="p">}</span>
 
@@ -502,14 +502,14 @@
 </code></pre></div>
 
 <p>You can also <strong>load another route's data</strong> in the background:</p>
-<div class="hl"><pre><span></span><code><span class="c1">// Load the menu (for ingredient lists) while showing an order</span>
+<div class="hl"><pre><span></span><code><span class="c1">// Load the product list (for materials) while showing an order</span>
 <span class="kd">const</span><span class="w"> </span><span class="nx">fetcher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useFetcher</span><span class="p">();</span>
 
 <span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">state</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">)</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="s2">"/menu"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">state</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"idle"</span><span class="p">)</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="s2">"/shop"</span><span class="p">);</span>
 <span class="p">},</span><span class="w"> </span><span class="p">[</span><span class="nx">fetcher</span><span class="p">]);</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">ingredients</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="o">?</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">pizza</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pizza</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">pizzaId</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">ingredients</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[];</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">materials</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">fetcher</span><span class="p">.</span><span class="nx">data</span><span class="o">?</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">product</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">product</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">productId</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">materials</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">[];</span>
 </code></pre></div>
 
 <h2 id="tailwind--small-helpers-that-every-project-has">Small helpers that every project has</h2>
@@ -536,7 +536,7 @@
 <div class="box try">
 <p class="box-t">Try it yourself</p>
 <ol>
-<li>Rebuild the Fast React Pizza header and menu item with Tailwind, phone layout first, then improve it for <code>sm:</code> and up.</li>
+<li>Build the Handmade Co. header and a product item with Tailwind, phone layout first, then improve it for <code>sm:</code> and up.</li>
 <li>Make a <code>Button</code> with <code>primary</code>, <code>small</code> and <code>secondary</code> types that can render as a <code>Link</code> or a <code>button</code>.</li>
 <li>Add a dark mode: put <code>dark:</code> classes on the layout (<code>dark:bg-stone-900 dark:text-stone-100</code>) and test with your system's dark setting.</li>
 </ol>
@@ -662,7 +662,7 @@ npm<span class="w"> </span>install<span class="w"> </span>tailwindcss<span class
 <button class="opt" type="button" data-i="1">Create a reusable Button component with variants</button>
 <button class="opt" type="button" data-i="2">Write inline styles instead</button>
 </div><p class="exp" hidden>Components are the main way to reuse styles in React + Tailwind.</p></div>
-<div class="q" data-correct="1"><p class="qt">Where should the menu data live in Fast React Pizza?</p><div class="opts">
+<div class="q" data-correct="1"><p class="qt">Where should the product list live in the Handmade Co. shop?</p><div class="opts">
 <button class="opt" type="button" data-i="0">In Redux</button>
 <button class="opt" type="button" data-i="1">It's server state: load it with a route loader (or React Query)</button>
 <button class="opt" type="button" data-i="2">In localStorage</button>

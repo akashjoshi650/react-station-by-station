@@ -10,7 +10,7 @@
 - Build a mini project from scratch: Typed Shopping List
 :::
 
-The course is written in JavaScript, but **most React job listings today ask for TypeScript**. Good news: you already know the hard part (React). TypeScript just adds labels.
+The earlier stations use JavaScript, but **most React job listings today ask for TypeScript**. Good news: you already know the hard part (React). TypeScript just adds labels.
 
 ## What is TypeScript?
 
@@ -90,8 +90,8 @@ let b: unknown;   // "I don't know yet" — you must check before using it (safe
 ### type vs interface
 
 ```ts
-type Cabin = { id: number; name: string };          // type alias
-interface Cabin2 { id: number; name: string }       // interface
+type Product = { id: number; name: string };        // type alias
+interface Product2 { id: number; name: string }     // interface
 ```
 
 Both describe object shapes and work almost the same. Pick one style per project; many React teams use `type` everywhere because it also handles unions.
@@ -99,26 +99,26 @@ Both describe object shapes and work almost the same. Pick one style per project
 ## Typing props
 
 ```tsx
-type PizzaProps = {
+type GroceryItemProps = {
   name: string;
   price: number;
   soldOut?: boolean;                  // optional
-  ingredients: string[];
+  tags: string[];
   onAddToCart: (id: number) => void;  // a function that takes a number and returns nothing
 };
 
-function Pizza({ name, price, soldOut = false, ingredients, onAddToCart }: PizzaProps) {
+function GroceryItem({ name, price, soldOut = false, tags, onAddToCart }: GroceryItemProps) {
   return (
     <li className={soldOut ? "sold-out" : ""}>
       <h3>{name}</h3>
-      <p>{ingredients.join(", ")}</p>
+      <p>{tags.join(", ")}</p>
       <span>{soldOut ? "SOLD OUT" : `$${price}`}</span>
     </li>
   );
 }
 
-<Pizza name="Funghi" price={12} ingredients={["tomato"]} onAddToCart={handleAdd} />
-<Pizza name="Funghi" />    // ❌ error: price, ingredients and onAddToCart are missing
+<GroceryItem name="Oat milk" price={3} tags={["dairy-free"]} onAddToCart={handleAdd} />
+<GroceryItem name="Oat milk" />    // ❌ error: price, tags and onAddToCart are missing
 ```
 
 ### Typing children
@@ -306,7 +306,7 @@ function useLocalStorageState<T>(initialState: T, key: string) {
   return [value, setValue] as const;    // "as const" keeps it a [T, setter] pair, not a mixed array
 }
 
-const [watched, setWatched] = useLocalStorageState<Movie[]>([], "watched");
+const [list, setList] = useLocalStorageState<Product[]>([], "shopping-list");
 ```
 
 `<T>` is a **generic**: a type parameter. It means "this works for any type, and whatever type you give, I'll keep it consistent". Like a function argument, but for types.
@@ -314,24 +314,24 @@ const [watched, setWatched] = useLocalStorageState<Movie[]>([], "watched");
 ## Typing API data
 
 ```ts
-type Cabin = {
+type Product = {
   id: number;
   name: string;
-  maxCapacity: number;
-  regularPrice: number;
-  discount: number;
+  category: "fruit" | "dairy" | "bakery" | "other";
+  price: number;
+  inStock: boolean;
   image: string;
 };
 
-export async function getCabins(): Promise<Cabin[]> {
-  const res = await fetch("/api/cabins");
-  if (!res.ok) throw new Error("Cabins could not be loaded");
+export async function getProducts(): Promise<Product[]> {
+  const res = await fetch("/api/products");
+  if (!res.ok) throw new Error("Products could not be loaded");
   return res.json();        // ⚠️ TypeScript trusts you here — it can't check the server
 }
 ```
 
 :::warn Types don't exist at runtime
-TypeScript can't check what a server **actually** sends. `res.json()` might return anything. For data you don't control, validate it at runtime with **Zod** (chapter 24): `CabinSchema.array().parse(await res.json())` checks the data *and* gives you the type.
+TypeScript can't check what a server **actually** sends. `res.json()` might return anything. For data you don't control, validate it at runtime with **Zod** (the Forms and Zod station): `ProductSchema.array().parse(await res.json())` checks the data *and* gives you the type.
 :::
 
 Supabase can **generate types from your database**: `npx supabase gen types typescript --project-id <id> > database.types.ts`, then `createClient<Database>(url, key)` gives you typed queries.
@@ -339,12 +339,12 @@ Supabase can **generate types from your database**: `npx supabase gen types type
 ## TypeScript with React Query
 
 ```tsx
-const { data: cabins, isPending } = useQuery({
-  queryKey: ["cabins"],
-  queryFn: getCabins,          // returns Promise<Cabin[]>, so data is Cabin[] | undefined
+const { data: products, isPending } = useQuery({
+  queryKey: ["products"],
+  queryFn: getProducts,          // returns Promise<Product[]>, so data is Product[] | undefined
 });
 
-cabins?.map((c) => c.name);    // autocomplete for every field
+products?.map((c) => c.name);    // autocomplete for every field
 ```
 
 ## TypeScript with Redux Toolkit
@@ -353,7 +353,7 @@ cabins?.map((c) => c.name);    // autocomplete for every field
 // cartSlice.ts
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-type CartItem = { pizzaId: number; name: string; quantity: number; unitPrice: number; totalPrice: number };
+type CartItem = { productId: number; name: string; quantity: number; unitPrice: number; totalPrice: number };
 type CartState = { cart: CartItem[] };
 
 const initialState: CartState = { cart: [] };
@@ -366,7 +366,7 @@ const cartSlice = createSlice({
       state.cart.push(action.payload);
     },
     deleteItem(state, action: PayloadAction<number>) {
-      state.cart = state.cart.filter((item) => item.pizzaId !== action.payload);
+      state.cart = state.cart.filter((item) => item.productId !== action.payload);
     },
   },
 });
@@ -407,11 +407,11 @@ function List<T>({ items, render }: ListProps<T>) {
 TypeScript errors look scary but follow a pattern. Read the **last line first**:
 
 ```text
-Type '{ name: string; }' is not assignable to type 'PizzaProps'.
-  Property 'price' is missing in type '{ name: string; }' but required in type 'PizzaProps'.
+Type '{ name: string; }' is not assignable to type 'GroceryItemProps'.
+  Property 'price' is missing in type '{ name: string; }' but required in type 'GroceryItemProps'.
 ```
 
-Translation: "You passed an object with only `name`, but `PizzaProps` also needs `price`."
+Translation: "You passed an object with only `name`, but `GroceryItemProps` also needs `price`."
 
 | Error says | Usually means |
 |---|---|

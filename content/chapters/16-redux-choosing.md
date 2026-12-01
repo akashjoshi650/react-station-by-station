@@ -17,10 +17,10 @@
 | `useState` | Simple local state | Is the dropdown open? |
 | `useReducer` | Complex local state with many actions | A quiz, a multi-step form |
 | Context | Sharing low-frequency values with a subtree | Theme, language, logged-in user |
-| Context + useReducer | A feature's shared state in a small/medium app | WorldWise cities |
+| Context + useReducer | A feature's shared state in a small/medium app | A notes app's notes and filters |
 | Redux Toolkit | Lots of global UI state, changing often, in a big app | Cart, filters, editor state |
 | React Query / RTK Query | **Server data**: loading, caching, refetching | Products, orders, users |
-| URL (params) | State that should be shareable/bookmarkable | Selected city, page number, filters |
+| URL (params) | State that should be shareable/bookmarkable | Selected note, page number, filters |
 
 :::analogy Think of storage in a house
 - **useState** is your pocket: quick, personal.
@@ -54,15 +54,15 @@ Zustand is a tiny global store library that many teams now choose instead of Red
 ```js
 import { create } from "zustand";
 
-const useCartStore = create((set) => ({
-  cart: [],
-  addItem: (item) => set((state) => ({ cart: [...state.cart, item] })),
-  clearCart: () => set({ cart: [] }),
+const useNotesStore = create((set) => ({
+  notes: [],
+  addNote: (note) => set((state) => ({ notes: [...state.notes, note] })),
+  clearNotes: () => set({ notes: [] }),
 }));
 
 // any component — no Provider needed
-function CartCount() {
-  const count = useCartStore((state) => state.cart.length);
+function NotesCount() {
+  const count = useNotesStore((state) => state.notes.length);
   return <span>{count}</span>;
 }
 ```
@@ -71,11 +71,11 @@ Knowing Redux makes learning Zustand a 30-minute job.
 
 ## Redux best practices
 
-1. **Organise by feature.** `features/cart/cartSlice.js` sits next to the cart components.
+1. **Organise by feature.** `features/notes/notesSlice.js` sits next to the notes components.
 2. **One slice per feature.** Don't build one giant slice.
 3. **Keep state minimal.** Store the source data; calculate totals with selectors.
 4. **Keep state serialisable.** Plain objects, arrays, strings, numbers, booleans. No functions, Promises or class instances. Dates as ISO strings.
-5. **Name actions as events.** `cart/itemAdded`, not `setCart`. (RTK names them after your reducer functions, so name those well.)
+5. **Name actions as events.** `notes/noteAdded`, not `setNotes`. (RTK names them after your reducer functions, so name those well.)
 6. **Put selectors in the slice file**, and select the smallest piece you need.
 7. **Normalise lists** if you look things up by ID a lot: `{ ids: [1, 2], entities: { 1: {...}, 2: {...} } }`. RTK's `createEntityAdapter` does this for you.
 8. **Don't put everything in Redux.** Form inputs, hover state, "is this modal open" usually stay local.
@@ -102,10 +102,10 @@ A selector that returns a **new array or object** (like `filter`) makes the comp
 ```js
 import { createSelector } from "@reduxjs/toolkit";
 
-const selectCart = (state) => state.cart.cart;
+const selectNotes = (state) => state.notes.items;
 
-export const selectExpensiveItems = createSelector([selectCart], (cart) =>
-  cart.filter((item) => item.unitPrice > 15)     // only recalculated when cart changes
+export const selectPinnedNotes = createSelector([selectNotes], (notes) =>
+  notes.filter((note) => note.pinned)            // only recalculated when notes change
 );
 ```
 
@@ -116,7 +116,7 @@ When something "doesn't update":
 1. Open **Redux DevTools**. Was the action dispatched at all? (If not, check that you called `dispatch(action())` and not `action()`.)
 2. Is the **type** what the reducer expects? (Check the slice name.)
 3. Did the **state change** in the diff tab? (If not, check the reducer logic.)
-4. Is the component **selecting the right path**? `state.cart.cart`, not `state.cart`?
+4. Is the component **selecting the right path**? `state.notes.items`, not `state.notes`?
 5. Did you **add the reducer to the store**?
 
 ## Redux interview questions
@@ -142,7 +142,7 @@ When something "doesn't update":
 **What is RTK Query?** A data-fetching and caching tool built into Redux Toolkit that generates hooks for API endpoints and handles loading, caching and invalidation.
 
 :::try Final Redux project
-Build a "Movie watchlist" app with RTK: a `watchlist` slice (add, remove, mark watched, rate), a `filters` slice (genre, watched/unwatched), memoised selectors for the filtered list and stats, and RTK Query to search movies from an API. Use React Router for two pages. Deploy it, and add it to your portfolio!
+Build a "Habit tracker" app with RTK: a `habits` slice (add, remove, tick off today, streaks), a `filters` slice (category, done/not done today), memoised selectors for the filtered list and stats, and RTK Query to load habit ideas from `https://dummyjson.com/todos`. Use React Router for two pages. Deploy it, and add it to your portfolio!
 :::
 
 ## Mini project: Notes App with the Right State in the Right Place

@@ -6,7 +6,7 @@
 - Accessibility (a11y): building apps everyone can use, including keyboard and screen-reader users
 - Front-end security: XSS, secrets, tokens and validating data
 - Error handling, logging and a performance checklist
-- Build a mini project from scratch: An Accessible, Safe Comment Form
+- Build a mini project from scratch: An Accessible, Safe Photo Gallery
 :::
 
 Knowing React's features makes you a React developer. Writing **clean, accessible, secure** React makes you a developer people want on their team. This chapter is the difference.
@@ -17,13 +17,13 @@ Knowing React's features makes you a React developer. Writing **clean, accessibl
 
 | Thing | Convention | Example |
 |---|---|---|
-| Components | PascalCase, a noun | `CabinTable`, `UserAvatar` |
-| Hooks | `use` + what it gives | `useCabins`, `useOutsideClick` |
-| Event handler functions | `handle` + event | `handleSubmit`, `handleDeleteCabin` |
-| Event handler props | `on` + event | `onSubmit`, `onDeleteCabin` |
+| Components | PascalCase, a noun | `PhotoGrid`, `UserAvatar` |
+| Hooks | `use` + what it gives | `usePhotos`, `useOutsideClick` |
+| Event handler functions | `handle` + event | `handleSubmit`, `handleDeletePhoto` |
+| Event handler props | `on` + event | `onSubmit`, `onDeletePhoto` |
 | Booleans | `is`/`has`/`can`/`should` | `isLoading`, `hasError`, `canEdit` |
 | Constants | UPPER_SNAKE_CASE | `PAGE_SIZE`, `API_URL` |
-| Files | match the component | `CabinTable.jsx`, `useCabins.js` |
+| Files | match the component | `PhotoGrid.jsx`, `usePhotos.js` |
 
 ### Small, focused components
 
@@ -38,21 +38,21 @@ Split it by responsibility: data (a custom hook), layout, and smaller presentati
 
 ```jsx
 // ❌ one component fetching, filtering, sorting and rendering
-function CabinsPage() { /* 300 lines */ }
+function PhotosPage() { /* 300 lines */ }
 
 // ✅ each piece has one job
-function CabinsPage() {
+function PhotosPage() {
   return (
     <>
-      <Row type="horizontal"><Heading as="h1">All cabins</Heading><CabinTableOperations /></Row>
-      <CabinTable />
-      <AddCabin />
+      <Row type="horizontal"><Heading as="h1">All photos</Heading><PhotoGridOperations /></Row>
+      <PhotoGrid />
+      <AddPhoto />
     </>
   );
 }
-function CabinTable() {
-  const { isPending, cabins } = useCabins();            // data logic in a hook
-  const sortedCabins = useSortedFilteredCabins(cabins); // filtering logic in a hook
+function PhotoGrid() {
+  const { isPending, photos } = usePhotos();            // data logic in a hook
+  const sortedPhotos = useSortedFilteredPhotos(photos); // filtering logic in a hook
   if (isPending) return <Spinner />;
   return <Table>{/* ... */}</Table>;
 }
@@ -102,11 +102,11 @@ Because `Item` is re-created on every render of `App`, React sees a **different 
 
 ```text
 src/
-├── features/          ← one folder per business feature (bookings/, cabins/, auth/)
-│   └── cabins/        CabinTable.jsx, CabinRow.jsx, useCabins.js, useCreateCabin.js
+├── features/          ← one folder per business feature (albums/, photos/, auth/)
+│   └── photos/        PhotoGrid.jsx, PhotoCard.jsx, usePhotos.js, useUploadPhoto.js
 ├── ui/                ← reusable, feature-free components (Button, Modal, Table, Spinner)
 ├── hooks/             ← reusable, feature-free hooks (useOutsideClick, useLocalStorageState)
-├── services/          ← API functions (apiCabins.js, supabase.js)
+├── services/          ← API functions (apiPhotos.js, supabase.js)
 ├── context/           ← app-wide contexts (DarkModeContext)
 ├── pages/             ← thin route components that compose features
 ├── styles/            ← global styles
@@ -148,7 +148,7 @@ The single most important rule. Native elements come with keyboard support and s
 ### 2. Text alternatives
 
 ```jsx
-<img src={cabin.image} alt={`Cabin ${cabin.name}, a wooden cabin among pine trees`} />
+<img src={photo.url} alt="Sunset over the sea at Marine Drive, with people walking on the promenade" />
 <img src="/divider.svg" alt="" />     {/* decorative: empty alt so screen readers skip it */}
 
 // icon-only buttons need a name
@@ -200,11 +200,11 @@ ARIA attributes add meaning for assistive technology. **The first rule of ARIA: 
 
 ```jsx
 <button aria-expanded={isOpen} aria-controls="faq-1" onClick={() => setIsOpen((o) => !o)}>
-  What is the cancellation policy?
+  Can I download the full-size photos?
 </button>
-<div id="faq-1" hidden={!isOpen}>You can cancel up to 48 hours before arrival.</div>
+<div id="faq-1" hidden={!isOpen}>Yes, every photo has a download button.</div>
 
-<p role="status">{results.length} cabins found</p>
+<p role="status">{results.length} photos found</p>
 ```
 
 ### 5. Colour and motion
@@ -282,7 +282,7 @@ Users will hit errors. The question is whether they see a blank page or a helpfu
 
 - **Error boundaries** around the app and around risky sections (chapter 20).
 - **Every async action** has an error path: `try/catch`, React Query's `error`, toasts.
-- **Helpful messages**: "Couldn't load cabins. Check your connection and try again." beats "Error 500".
+- **Helpful messages**: "Couldn't load photos. Check your connection and try again." beats "Error 500".
 - **Error monitoring** in production with a service like **Sentry**: it reports crashes with the stack trace, browser and the steps that led there.
 
 ```jsx
@@ -312,11 +312,12 @@ Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN });
 4. Search your code for `dangerouslySetInnerHTML`, `localStorage.setItem("token"`, and any secret keys in `VITE_` variables.
 :::
 
-## Mini project: An Accessible, Safe Comment Form
-A small comment form and preview that works with only a keyboard, talks to screen readers, and can't be tricked into running someone's script. It starts from an empty Vite project.
+## Mini project: An Accessible, Safe Photo Gallery
+A tiny photo gallery where you add photos with a description and a caption. It works with only a keyboard, talks to screen readers, insists on useful alt text, and can't be tricked into running someone's script through a caption. It starts from an empty Vite project.
 
 :::tip What you'll practise
 - Real `<label>`s, `aria-invalid`, `aria-describedby` and an `aria-live` region
+- Writing (and requiring) good alt text for images
 - Moving focus to the first error
 - Why `dangerouslySetInnerHTML` is dangerous, and cleaning HTML with DOMPurify
 - Small, clearly named functions instead of one giant component
@@ -324,17 +325,18 @@ A small comment form and preview that works with only a keyboard, talks to scree
 
 ### Project setup
 ```bash
-npm create vite@latest safe-comments -- --template react
-cd safe-comments && npm install dompurify && npm run dev
+npm create vite@latest safe-gallery -- --template react
+cd safe-gallery && npm install dompurify && npm run dev
 ```
 
 ### Project code
 **src/validate.js**
 ```js
-export function validateComment({ name, comment }) {
+export function validatePhoto({ url, alt, caption }) {
   const errors = {};
-  if (!name.trim()) errors.name = "Please enter your name.";
-  if (comment.trim().length < 10) errors.comment = "Comments need at least 10 characters.";
+  if (!/^https:\/\/.+/.test(url.trim())) errors.url = "Paste an image link that starts with https://";
+  if (alt.trim().length < 10) errors.alt = "Describe the photo in at least 10 characters, for people who can't see it.";
+  if (caption.length > 200) errors.caption = "Keep the caption under 200 characters.";
   return errors;
 }
 ```
@@ -343,14 +345,16 @@ export function validateComment({ name, comment }) {
 ```jsx
 import { useId, useRef, useState } from "react";
 import DOMPurify from "dompurify";
-import { validateComment } from "./validate";
+import { validatePhoto } from "./validate";
+
+const EMPTY = { url: "", alt: "", caption: "" };
 
 export default function App() {
-  const [values, setValues] = useState({ name: "", comment: "" });
+  const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState({});
-  const [posted, setPosted] = useState([]);
+  const [photos, setPhotos] = useState([]);
   const [status, setStatus] = useState("");
-  const refs = { name: useRef(null), comment: useRef(null) };
+  const refs = { url: useRef(null), alt: useRef(null), caption: useRef(null) };
 
   function handleChange(e) {
     setValues((v) => ({ ...v, [e.target.name]: e.target.value }));
@@ -358,7 +362,7 @@ export default function App() {
 
   function handleSubmit(e) {
     e.preventDefault();
-    const found = validateComment(values);
+    const found = validatePhoto(values);
     setErrors(found);
 
     const firstError = Object.keys(found)[0];
@@ -368,29 +372,33 @@ export default function App() {
       return;
     }
 
-    // Allow only a few harmless tags; strip scripts and event handlers
-    const safeHtml = DOMPurify.sanitize(values.comment, { ALLOWED_TAGS: ["b", "i", "em", "strong", "a"] });
-    setPosted((p) => [...p, { id: crypto.randomUUID(), name: values.name, html: safeHtml }]);
-    setValues({ name: "", comment: "" });
-    setStatus("Comment posted.");
+    // Allow only a few harmless tags in captions; strip scripts and event handlers
+    const safeCaption = DOMPurify.sanitize(values.caption, { ALLOWED_TAGS: ["b", "i", "em", "strong", "a"] });
+    setPhotos((p) => [...p, { id: crypto.randomUUID(), url: values.url.trim(), alt: values.alt.trim(), caption: safeCaption }]);
+    setValues(EMPTY);
+    setStatus(`Photo added. The gallery has ${photos.length + 1} photos.`);
   }
 
   return (
-    <main style={{ maxWidth: 520, margin: "40px auto", fontFamily: "system-ui" }}>
-      <h1>Leave a comment</h1>
+    <main style={{ maxWidth: 640, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>My photo gallery</h1>
       <form onSubmit={handleSubmit} noValidate>
-        <TextField label="Your name" name="name" value={values.name} onChange={handleChange} error={errors.name} inputRef={refs.name} />
-        <TextField label="Comment (you can use <b> and <i>)" name="comment" value={values.comment} onChange={handleChange} error={errors.comment} inputRef={refs.comment} multiline />
-        <button type="submit">Post comment</button>
+        <TextField label="Image link" name="url" type="url" value={values.url} onChange={handleChange} error={errors.url} inputRef={refs.url} />
+        <TextField label="Description (alt text)" name="alt" value={values.alt} onChange={handleChange} error={errors.alt} inputRef={refs.alt} />
+        <TextField label="Caption (you can use <b> and <i>)" name="caption" value={values.caption} onChange={handleChange} error={errors.caption} inputRef={refs.caption} multiline />
+        <button type="submit">Add photo</button>
       </form>
 
       <p aria-live="polite" style={{ minHeight: 24 }}>{status}</p>
 
-      <h2>Comments</h2>
-      <ul>
-        {posted.map((c) => (
-          <li key={c.id}>
-            <strong>{c.name}</strong>: <span dangerouslySetInnerHTML={{ __html: c.html }} />
+      <h2>Photos</h2>
+      <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))" }}>
+        {photos.map((p) => (
+          <li key={p.id}>
+            <figure style={{ margin: 0 }}>
+              <img src={p.url} alt={p.alt} style={{ width: "100%", borderRadius: 8 }} />
+              <figcaption dangerouslySetInnerHTML={{ __html: p.caption }} />
+            </figure>
           </li>
         ))}
       </ul>
@@ -398,15 +406,15 @@ export default function App() {
   );
 }
 
-function TextField({ label, name, value, onChange, error, inputRef, multiline = false }) {
+function TextField({ label, name, value, onChange, error, inputRef, type = "text", multiline = false }) {
   const id = useId();
   const errorId = `${id}-error`;
   const Tag = multiline ? "textarea" : "input";
   return (
     <div style={{ display: "grid", gap: 4, marginBottom: 12 }}>
       <label htmlFor={id}>{label}</label>
-      <Tag id={id} name={name} value={value} onChange={onChange} ref={inputRef}
-        aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} rows={multiline ? 4 : undefined} />
+      <Tag id={id} name={name} value={value} onChange={onChange} ref={inputRef} type={multiline ? undefined : type}
+        aria-invalid={Boolean(error)} aria-describedby={error ? errorId : undefined} rows={multiline ? 3 : undefined} />
       {error && <span id={errorId} style={{ color: "#b00020" }}>{error}</span>}
     </div>
   );
@@ -415,15 +423,16 @@ function TextField({ label, name, value, onChange, error, inputRef, multiline = 
 
 ### How the project works
 - Every input has a real `<label htmlFor>`, so clicking the text focuses the field and screen readers read it out.
-- `aria-invalid` and `aria-describedby` connect each error message to its input. The `aria-live` paragraph announces "Comment posted." without moving focus.
+- The alt text is **required** and must say something useful. That's what a blind user hears instead of seeing the photo.
+- `aria-invalid` and `aria-describedby` connect each error message to its input. The `aria-live` paragraph announces "Photo added…" without moving focus.
 - On a failed submit, focus jumps to the first broken field, so keyboard users aren't lost.
-- Try posting `<img src=x onerror="alert('hacked')"> hello there`. DOMPurify strips the dangerous part before it ever reaches `dangerouslySetInnerHTML`.
+- Try the caption `<img src=x onerror="alert('hacked')"> sunset`. DOMPurify strips the dangerous part before it ever reaches `dangerouslySetInnerHTML`.
 - Validation is a small pure function in its own file, easy to read and to test.
 
 :::try Stretch goals
 - Use the form with only <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>Enter</kbd>. Fix anything that's awkward.
 - Run the Lighthouse accessibility audit in Chrome DevTools and aim for 100.
-- Remove `DOMPurify.sanitize` for a moment, post the `<img onerror>` example, and see why it matters (then put it back!).
+- Add a "Remove" button per photo with an `aria-label` like "Remove photo: sunset at the beach".
 :::
 
 :::quiz

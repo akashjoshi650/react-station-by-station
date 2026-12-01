@@ -265,16 +265,16 @@ Things that can "suspend":
 
 ```jsx
 // React Query with Suspense: no isPending checks in the component
-function CabinList() {
-  const { data: cabins } = useSuspenseQuery({ queryKey: ["cabins"], queryFn: getCabins });
-  return cabins.map((c) => <CabinCard key={c.id} cabin={c} />);
+function CommentList() {
+  const { data: comments } = useSuspenseQuery({ queryKey: ["comments"], queryFn: getComments });
+  return comments.map((c) => <CommentCard key={c.id} comment={c} />);
 }
 
-function CabinsPage() {
+function CommentsPage() {
   return (
     <ErrorBoundary FallbackComponent={ErrorMessage}>
       <Suspense fallback={<Spinner />}>
-        <CabinList />
+        <CommentList />
       </Suspense>
     </ErrorBoundary>
   );

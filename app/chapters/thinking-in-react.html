@@ -36,7 +36,7 @@
 <tr>
 <td>Presentational</td>
 <td>No: props in, JSX out</td>
-<td><code>Logo</code>, <code>Button</code>, <code>Movie</code></td>
+<td><code>Logo</code>, <code>Button</code>, <code>QuestionCard</code></td>
 </tr>
 <tr>
 <td>Stateful</td>
@@ -72,14 +72,14 @@
 <p>Two levels: fine. Five levels: painful. Fixes, in order of simplicity:</p>
 <ol>
 <li><strong>Component composition</strong> (next section),</li>
-<li><strong>Context API</strong> (chapter 11),</li>
-<li>A <strong>global store</strong> like Redux (chapters 13–16).</li>
+<li><strong>Context API</strong> (the Context station),</li>
+<li>A <strong>global store</strong> like Redux (the Redux stations).</li>
 </ol>
 <h2 id="thinking-in-react--component-composition">Component composition</h2>
-<p>Instead of a component deciding <em>what</em> to render inside it, let it accept <code>children</code>. The parent fills it in.</p>
-<div class="hl"><pre><span></span><code><span class="c1">// ❌ Main must accept "movies" just to pass it to ListBox</span>
-<span class="kd">function</span><span class="w"> </span><span class="nx">Main</span><span class="p">({</span><span class="w"> </span><span class="nx">movies</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;&lt;</span><span class="nt">ListBox</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">main</span><span class="p">&gt;;</span>
+<p>Instead of a component deciding <em>what</em> to render inside it, let it accept <code>children</code>. The parent fills it in. Our example for this station is a small <strong>help center</strong>: a list of questions people ask, and the ones you've saved.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ Main must accept "questions" just to pass it to ListBox</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">Main</span><span class="p">({</span><span class="w"> </span><span class="nx">questions</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;&lt;</span><span class="nt">ListBox</span><span class="w"> </span><span class="na">questions</span><span class="o">=</span><span class="p">{</span><span class="nx">questions</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">main</span><span class="p">&gt;;</span>
 <span class="p">}</span>
 
 <span class="c1">// ✅ Main is just an empty layout box</span>
@@ -101,21 +101,21 @@
 <span class="p">}</span>
 
 <span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">movies</span><span class="p">,</span><span class="w"> </span><span class="nx">setMovies</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">tempMovieData</span><span class="p">);</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">watched</span><span class="p">,</span><span class="w"> </span><span class="nx">setWatched</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">tempWatchedData</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">questions</span><span class="p">,</span><span class="w"> </span><span class="nx">setQuestions</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">sampleQuestions</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">saved</span><span class="p">,</span><span class="w"> </span><span class="nx">setSaved</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
 
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
 <span class="w">    </span><span class="p">&lt;</span><span class="nt">Main</span><span class="p">&gt;</span>
-<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">MovieList</span><span class="w"> </span><span class="na">movies</span><span class="o">=</span><span class="p">{</span><span class="nx">movies</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
-<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">WatchedSummary</span><span class="w"> </span><span class="na">watched</span><span class="o">=</span><span class="p">{</span><span class="nx">watched</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;</span><span class="nt">WatchedList</span><span class="w"> </span><span class="na">watched</span><span class="o">=</span><span class="p">{</span><span class="nx">watched</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">QuestionList</span><span class="w"> </span><span class="na">questions</span><span class="o">=</span><span class="p">{</span><span class="nx">questions</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Box</span><span class="p">&gt;&lt;</span><span class="nt">SavedSummary</span><span class="w"> </span><span class="na">saved</span><span class="o">=</span><span class="p">{</span><span class="nx">saved</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;</span><span class="nt">SavedList</span><span class="w"> </span><span class="na">saved</span><span class="o">=</span><span class="p">{</span><span class="nx">saved</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Box</span><span class="p">&gt;</span>
 <span class="w">    </span><span class="p">&lt;/</span><span class="nt">Main</span><span class="p">&gt;</span>
 <span class="w">  </span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Now <code>App</code> hands <code>movies</code> straight to <code>MovieList</code>. No drilling, and <code>Box</code> is reusable for anything.</p>
-<h2 id="thinking-in-react--the-eat-n-split-decisions">The Eat-'N-Split decisions</h2>
-<p>In this project you list friends, select one, and split a bill. Look at where each piece of state goes:</p>
+<p>Now <code>App</code> hands <code>questions</code> straight to <code>QuestionList</code>. No drilling, and <code>Box</code> is reusable for anything.</p>
+<h2 id="thinking-in-react--deciding-where-state-lives-the-help-center">Deciding where state lives: the help center</h2>
+<p>In the help center you list questions, select one to read its answer, ask a new question, and mark answers as helpful. Look at where each piece of state goes:</p>
 <table>
 <thead>
 <tr>
@@ -126,44 +126,44 @@
 </thead>
 <tbody>
 <tr>
-<td><code>friends</code> list</td>
-<td>FriendsList, FormSplitBill</td>
+<td><code>questions</code> list</td>
+<td>QuestionList, AnswerPanel</td>
 <td>App</td>
 </tr>
 <tr>
-<td><code>selectedFriend</code></td>
-<td>FriendsList (highlight), FormSplitBill</td>
+<td><code>selectedQuestion</code></td>
+<td>QuestionList (highlight), AnswerPanel</td>
 <td>App</td>
 </tr>
 <tr>
-<td><code>showAddFriend</code></td>
+<td><code>showAskForm</code></td>
 <td>the button and the form</td>
 <td>App</td>
 </tr>
 <tr>
-<td>bill, paidByUser, whoIsPaying</td>
-<td>only the split form</td>
-<td>FormSplitBill (local)</td>
+<td>text typed into the new question</td>
+<td>only the ask form</td>
+<td>AskForm (local)</td>
 </tr>
 <tr>
-<td>who owes whom</td>
+<td>how many are still unanswered</td>
 <td>—</td>
-<td>derived from <code>balance</code></td>
+<td>derived from <code>questions</code></td>
 </tr>
 </tbody>
 </table>
-<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">handleSplitBill</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="nx">setFriends</span><span class="p">((</span><span class="nx">friends</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
-<span class="w">    </span><span class="nx">friends</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">friend</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
-<span class="w">      </span><span class="nx">friend</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">selectedFriend</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">friend</span><span class="p">,</span><span class="w"> </span><span class="nx">balance</span><span class="o">:</span><span class="w"> </span><span class="nx">friend</span><span class="p">.</span><span class="nx">balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">friend</span>
+<div class="hl"><pre><span></span><code><span class="kd">function</span><span class="w"> </span><span class="nx">handleMarkHelpful</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">setQuestions</span><span class="p">((</span><span class="nx">questions</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">questions</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">q</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">      </span><span class="nx">q</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">selectedQuestion</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">q</span><span class="p">,</span><span class="w"> </span><span class="nx">helpfulCount</span><span class="o">:</span><span class="w"> </span><span class="nx">q</span><span class="p">.</span><span class="nx">helpfulCount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">value</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">q</span>
 <span class="w">    </span><span class="p">)</span>
 <span class="w">  </span><span class="p">);</span>
-<span class="w">  </span><span class="nx">setSelectedFriend</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">setSelectedQuestion</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
 
 <h2 id="thinking-in-react--building-a-reusable-component-starrating">Building a reusable component: StarRating</h2>
-<p>A reusable component is like a mini library. Other developers use it through its <strong>props</strong>, which are its "settings panel" (its <strong>API</strong>). Give every setting a sensible <strong>default</strong>.</p>
+<p>A help center needs a way to rate answers. Let's build that as a reusable component. A reusable component is like a mini library. Other developers use it through its <strong>props</strong>, which are its "settings panel" (its <strong>API</strong>). Give every setting a sensible <strong>default</strong>.</p>
 <div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">StarRating</span><span class="p">({</span>
 <span class="w">  </span><span class="nx">maxRating</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span>
 <span class="w">  </span><span class="nx">color</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"#fcc419"</span><span class="p">,</span>
@@ -208,7 +208,7 @@
 <span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="p">/&gt;</span>
 <span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">maxRating</span><span class="o">=</span><span class="p">{</span><span class="mf">10</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
 <span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">color</span><span class="o">=</span><span class="s">"red"</span><span class="w"> </span><span class="na">size</span><span class="o">=</span><span class="p">{</span><span class="mf">24</span><span class="p">}</span><span class="w"> </span><span class="na">messages</span><span class="o">=</span><span class="p">{[</span><span class="s2">"Terrible"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Bad"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Okay"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Good"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Amazing"</span><span class="p">]}</span><span class="w"> </span><span class="p">/&gt;</span>
-<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">onSetRating</span><span class="o">=</span><span class="p">{</span><span class="nx">setMovieRating</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;</span><span class="nt">StarRating</span><span class="w"> </span><span class="na">onSetRating</span><span class="o">=</span><span class="p">{</span><span class="nx">setAnswerRating</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
 </code></pre></div>
 
 <p>Two lessons hide in here:</p>
@@ -218,7 +218,7 @@
 </ol>
 <div class="box tip">
 <p class="box-t">TypeScript is the modern way to document props</p>
-<p>The course shows PropTypes. In most jobs, TypeScript does this job instead: <code>type Props = { maxRating?: number; onSetRating?: (r: number) =&gt; void }</code>. Learn basic TypeScript after this course.</p>
+<p>Older code uses PropTypes. In most jobs, TypeScript does this job instead: <code>type Props = { maxRating?: number; onSetRating?: (r: number) =&gt; void }</code>. The TypeScript station covers it.</p>
 </div>
 <div class="box try">
 <p class="box-t">Try it yourself: TextExpander</p>

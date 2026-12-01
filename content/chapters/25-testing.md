@@ -116,7 +116,7 @@ Every test has the same three steps, often called **Arrange, Act, Assert**:
 | `getByPlaceholderText` | Placeholder | `getByPlaceholderText("Search...")` |
 | `getByText` | Visible text | `getByText(/no items yet/i)` |
 | `getByDisplayValue` | Current value of an input | `getByDisplayValue("Pune")` |
-| `getByAltText` | Image alt text | `getByAltText("Cabin 001")` |
+| `getByAltText` | Image alt text | `getByAltText("Profile photo")` |
 | `getByTestId` | `data-testid` attribute (last resort) | `getByTestId("chart")` |
 
 Common roles: `button`, `link`, `heading`, `textbox`, `checkbox`, `combobox` (select), `listitem`, `dialog`, `alert`, `img`.
@@ -207,8 +207,8 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
 export const handlers = [
-  http.get("https://api.example.com/cabins", () =>
-    HttpResponse.json([{ id: 1, name: "001", maxCapacity: 2, regularPrice: 250 }])
+  http.get("https://api.example.com/todos", () =>
+    HttpResponse.json([{ id: 1, title: "Buy milk", done: false }])
   ),
 ];
 export const server = setupServer(...handlers);
@@ -221,16 +221,16 @@ afterAll(() => server.close());
 ```
 
 ```jsx
-it("shows cabins after loading", async () => {
-  render(<CabinTable />, { wrapper: AllProviders });
+it("shows todos after loading", async () => {
+  render(<TodoList />, { wrapper: AllProviders });
 
   expect(screen.getByRole("status")).toBeInTheDocument();          // spinner first (if it has role="status")
-  expect(await screen.findByText("001")).toBeInTheDocument();      // then the data
+  expect(await screen.findByText("Buy milk")).toBeInTheDocument(); // then the data
 });
 
 it("shows an error when the request fails", async () => {
-  server.use(http.get("https://api.example.com/cabins", () => new HttpResponse(null, { status: 500 })));
-  render(<CabinTable />, { wrapper: AllProviders });
+  server.use(http.get("https://api.example.com/todos", () => new HttpResponse(null, { status: 500 })));
+  render(<TodoList />, { wrapper: AllProviders });
   expect(await screen.findByText(/could not be loaded/i)).toBeInTheDocument();
 });
 ```
@@ -257,29 +257,30 @@ export function renderWithProviders(ui) {
 }
 ```
 
-`MemoryRouter` is a router that keeps its history in memory, made for tests. Use `initialEntries={["/cabins/1"]}` to start on a specific URL.
+`MemoryRouter` is a router that keeps its history in memory, made for tests. Use `initialEntries={["/todos/1"]}` to start on a specific URL.
 
 ## Testing reducers and Redux slices
 
 Reducers are **pure functions**, the easiest thing in the world to test:
 
 ```js
-import cartReducer, { addItem, deleteItem, getTotalCartPrice } from "./cartSlice";
+import todosReducer, { todoAdded, todoDeleted, todoToggled, selectRemaining } from "./todosSlice";
 
-const pizza = { pizzaId: 1, name: "Margherita", quantity: 1, unitPrice: 10, totalPrice: 10 };
+const todo = { id: 1, title: "Buy milk", done: false };
 
-it("adds an item", () => {
-  const state = cartReducer({ cart: [] }, addItem(pizza));
-  expect(state.cart).toEqual([pizza]);
+it("adds a todo", () => {
+  const state = todosReducer({ todos: [] }, todoAdded(todo));
+  expect(state.todos).toEqual([todo]);
 });
 
-it("deletes an item", () => {
-  const state = cartReducer({ cart: [pizza] }, deleteItem(1));
-  expect(state.cart).toHaveLength(0);
+it("deletes a todo", () => {
+  const state = todosReducer({ todos: [todo] }, todoDeleted(1));
+  expect(state.todos).toHaveLength(0);
 });
 
-it("calculates the total price", () => {
-  expect(getTotalCartPrice({ cart: { cart: [pizza, { ...pizza, pizzaId: 2, totalPrice: 24 }] } })).toBe(34);
+it("counts the todos still to do", () => {
+  const state = todosReducer({ todos: [todo, { ...todo, id: 2 }] }, todoToggled(2));
+  expect(selectRemaining({ todos: state })).toBe(1);
 });
 ```
 
@@ -307,7 +308,7 @@ act(() => vi.advanceTimersByTime(1000));
 vi.useRealTimers();
 
 // replace a whole module
-vi.mock("../services/apiCabins", () => ({ getCabins: vi.fn().mockResolvedValue([{ id: 1, name: "001" }]) }));
+vi.mock("../services/apiTodos", () => ({ getTodos: vi.fn().mockResolvedValue([{ id: 1, title: "Buy milk", done: false }]) }));
 ```
 
 ## End-to-end tests with Playwright
@@ -319,23 +320,21 @@ npm init playwright@latest
 ```
 
 ```js
-// e2e/order.spec.js
+// e2e/todos.spec.js
 import { test, expect } from "@playwright/test";
 
-test("a user can order a pizza", async ({ page }) => {
-  await page.goto("http://localhost:5173/");
-  await page.getByPlaceholder("Your full name").fill("Asha");
-  await page.getByRole("button", { name: /start ordering/i }).click();
+test("a user can sign up and finish a todo", async ({ page }) => {
+  await page.goto("http://localhost:5173/signup");
+  await page.getByLabel(/email/i).fill("asha@example.com");
+  await page.getByLabel(/password/i).fill("secret123");
+  await page.getByRole("button", { name: /create account/i }).click();
 
-  await page.getByRole("button", { name: /add to cart/i }).first().click();
-  await page.getByRole("link", { name: /open cart/i }).click();
-  await page.getByRole("link", { name: /order pizzas/i }).click();
+  await page.getByLabel(/new todo/i).fill("Write tests");
+  await page.getByRole("button", { name: /add/i }).click();
+  await expect(page.getByText("1 left")).toBeVisible();
 
-  await page.getByLabel(/phone/i).fill("9876543210");
-  await page.getByLabel(/address/i).fill("MG Road, Pune");
-  await page.getByRole("button", { name: /order now/i }).click();
-
-  await expect(page.getByText(/order #/i)).toBeVisible();
+  await page.getByRole("checkbox", { name: "Write tests" }).check();
+  await expect(page.getByText("0 left")).toBeVisible();
 });
 ```
 
@@ -362,7 +361,7 @@ Run with `npx playwright test`, or `npx playwright test --ui` to watch it click 
 :::
 
 :::try Try it yourself
-1. Write tests for the Far Away app: adding an item, packing it (checkbox), deleting it, and the stats text at 0%, 50% and 100%.
+1. Write tests for a small packing-list app: adding an item, ticking it as packed (checkbox), deleting it, and the stats text at 0%, 50% and 100%.
 2. Write a small counter reducer (`increment`, `decrement`, `reset`, never below 0) and test every action.
 3. Build a tiny search box that fetches from any free API, mock it with MSW, and test loading, results and "Nothing found".
 4. Write one Playwright test for a full flow in one of your projects.

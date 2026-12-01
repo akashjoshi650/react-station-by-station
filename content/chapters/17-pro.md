@@ -9,7 +9,7 @@
 - Build a mini project from scratch: Responsive Product Page
 :::
 
-This chapter uses a small pizza-ordering app as its running example, and every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.
+This chapter uses a small online shop, **Handmade Co.**, as its running example (the same theme as the mini project at the end). Every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.
 
 ## Step 1: plan before you code
 
@@ -19,7 +19,7 @@ Beginners open the editor and start typing. Professionals spend the first hour p
 Nobody pours concrete before the architect draws the plan. You decide the rooms (pages), what goes in each room (features), and where the water and electricity run (data flow) first. Changing a drawing is cheap; moving a wall is expensive.
 :::
 
-The course uses five planning steps:
+Professional teams often use five planning steps:
 
 1. **Gather requirements.** Write the business needs as plain sentences.
 2. **Divide into pages.** Which screens does the user see?
@@ -27,23 +27,23 @@ The course uses five planning steps:
 4. **Decide the data flow.** For every piece of state: is it UI state or server state? Local or global?
 5. **Choose the tech stack.**
 
-### The Fast React Pizza requirements
+### The Handmade Co. requirements
 
-- Users order pizzas from a menu. **No accounts**: they just type their name.
-- The menu is loaded from an API and can change.
-- Users can add several pizzas to a cart and change quantities before ordering.
+- Users buy handmade products from a shop page. **No accounts**: they just type their name.
+- The product list is loaded from an API and can change.
+- Users can add several products to a cart and change quantities before ordering.
 - Ordering needs a name, phone number and address. GPS position is optional.
-- An order can be marked **priority** for an extra 20% of the cart price.
+- An order can get **gift wrapping** for an extra 10% of the cart price.
 - Orders are sent as a POST request; payment is on delivery.
 - Each order gets a unique ID the user can search for, to see its status.
-- Users can make an order priority even after placing it.
+- Users can add gift wrapping even after placing the order.
 
 ### Pages
 
 | URL | Page |
 |---|---|
 | `/` | Home: enter your name |
-| `/menu` | The pizza menu |
+| `/shop` | All products |
 | `/cart` | Your cart |
 | `/order/new` | Place a new order |
 | `/order/:orderId` | Look up an order |
@@ -53,12 +53,12 @@ The course uses five planning steps:
 | State | Kind | Tool |
 |---|---|---|
 | User name | Global UI state (no accounts, so it's only in the browser) | Redux |
-| Menu | Global server state | React Router loader |
+| Products | Global server state | React Router loader |
 | Cart | Global UI state | Redux |
 | Order | Global server state | Router loader + action |
 
 :::key Server state ≠ UI state
-The menu lives on a server and can change without you; it's **server state**. The cart only exists in this browser until you order; it's **UI state**. Mixing them up is the most common planning mistake.
+The product list lives on a server and can change without you; it's **server state**. The cart only exists in this browser until you order; it's **UI state**. Mixing them up is the most common planning mistake.
 :::
 
 ### The stack
@@ -68,7 +68,7 @@ The menu lives on a server and can change without you; it's **server state**. Th
 | Routing | React Router (data router) | Loaders and actions handle server data simply |
 | Styling | Tailwind CSS | Fast to build, consistent design |
 | Global UI state | Redux Toolkit | Cart logic is complex and used everywhere |
-| Server state | Router loaders/actions | Enough for a small app (React Query in the next project) |
+| Server state | Router loaders/actions | Enough for a small app (React Query for bigger ones) |
 
 ## Step 2: a feature-based folder structure
 
@@ -80,11 +80,11 @@ Products are grouped by aisle (dairy, snacks, vegetables), not by packaging ("al
 src/
 ├── features/            ← one folder per feature (the "aisles")
 │   ├── cart/            Cart.jsx, CartItem.jsx, CartOverview.jsx, cartSlice.js
-│   ├── menu/            Menu.jsx, MenuItem.jsx
+│   ├── shop/            Shop.jsx, ProductItem.jsx
 │   ├── order/           CreateOrder.jsx, Order.jsx, OrderItem.jsx, SearchOrder.jsx, UpdateOrder.jsx
 │   └── user/            CreateUser.jsx, Username.jsx, userSlice.js
 ├── ui/                  ← reusable, feature-free pieces: Button, Header, Loader, LinkButton, AppLayout, Error
-├── services/            ← talking to APIs: apiRestaurant.js, apiGeocoding.js
+├── services/            ← talking to APIs: apiShop.js, apiGeocoding.js
 ├── utils/               ← small helpers: helpers.js (formatCurrency, formatDate, calcMinutesLeft)
 ├── App.jsx
 ├── main.jsx
@@ -95,16 +95,16 @@ src/
 Rules of thumb:
 
 - If a component is used by **one feature**, it goes in that feature's folder.
-- If it's used **everywhere** and knows nothing about pizzas, it goes in `ui/`.
+- If it's used **everywhere** and knows nothing about products, it goes in `ui/`.
 - **All API calls** go in `services/`, so components never call `fetch` directly.
 
 ```js
-// services/apiRestaurant.js
-const API_URL = "https://react-fast-pizza-api.jonas.io/api";
+// services/apiShop.js
+const API_URL = "https://api.handmade-co.example/api";   // your shop's API
 
-export async function getMenu() {
-  const res = await fetch(`${API_URL}/menu`);
-  if (!res.ok) throw Error("Failed getting menu");
+export async function getProducts() {
+  const res = await fetch(`${API_URL}/products`);
+  if (!res.ok) throw Error("Failed getting products");
   const { data } = await res.json();
   return data;
 }
@@ -175,7 +175,7 @@ export default defineConfig({ plugins: [react(), tailwindcss()] });
 @import "tailwindcss";
 ```
 
-:::tip The course used Tailwind v3
+:::tip Older projects use Tailwind v3
 In v3 you ran `npx tailwindcss init`, edited `tailwind.config.js`, and wrote `@tailwind base; @tailwind components; @tailwind utilities;` in your CSS. In v4 there's no config file by default; you customise with `@theme` in CSS. **The class names in your JSX work the same in both.**
 :::
 
@@ -218,7 +218,7 @@ Tailwind styles are **mobile-first**. A class without a prefix applies to **all*
 
 ```jsx
 // small text on phones, bigger from tablet up; stacked on phones, side by side from sm up
-<h1 className="text-xl md:text-3xl">The best pizza.</h1>
+<h1 className="text-xl md:text-3xl">Made by hand.</h1>
 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">...</div>
 ```
 
@@ -258,7 +258,7 @@ function AppLayout() {
 function Header() {
   return (
     <header className="flex items-center justify-between border-b border-stone-200 bg-yellow-400 px-4 py-3 uppercase sm:px-6">
-      <Link to="/" className="tracking-widest">Fast React Pizza Co.</Link>
+      <Link to="/" className="tracking-widest">Handmade Co.</Link>
       <SearchOrder />
       <Username />
     </header>
@@ -267,7 +267,7 @@ function Header() {
 
 // A list with lines between the items
 <ul className="divide-y divide-stone-200 px-2">
-  {menu.map((pizza) => <MenuItem pizza={pizza} key={pizza.id} />)}
+  {products.map((product) => <ProductItem product={product} key={product.id} />)}
 </ul>
 ```
 
@@ -279,18 +279,18 @@ function Header() {
 
 @theme {
   --font-sans: "Roboto Mono", monospace;
-  --color-pizza: #123456;
+  --color-brand: #123456;
 }
-/* now you can use font-sans and bg-pizza, text-pizza ... */
+/* now you can use font-sans and bg-brand, text-brand ... */
 ```
 
 ```js
-// Tailwind v3 (the course): tailwind.config.js
+// Tailwind v3 (older projects): tailwind.config.js
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     fontFamily: { sans: "Roboto Mono, monospace" },
-    extend: { colors: { pizza: "#123456" }, height: { screen: "100dvh" } },
+    extend: { colors: { brand: "#123456" }, height: { screen: "100dvh" } },
   },
 };
 ```
@@ -321,7 +321,7 @@ function Button({ children, disabled, to, type = "primary", onClick }) {
 }
 
 // One component, four looks, links or buttons
-<Button to="/menu">Start ordering</Button>
+<Button to="/shop">Start shopping</Button>
 <Button type="small" onClick={handleAddToCart}>Add to cart</Button>
 <Button type="round" onClick={increase}>+</Button>
 <Button type="secondary" onClick={clearCart}>Clear cart</Button>
@@ -347,24 +347,24 @@ Use it rarely. If something has logic or variants, it should be a React componen
 
 ## Step 4: useFetcher, updating without navigating
 
-On the order page there's a "Make priority" button. Clicking it should update the order **without leaving the page**. React Router's `useFetcher` lets you call a loader or action from anywhere, without navigating.
+On the order page there's an "Add gift wrap" button. Clicking it should update the order **without leaving the page**. React Router's `useFetcher` lets you call a loader or action from anywhere, without navigating.
 
 ```jsx
 // features/order/UpdateOrder.jsx
 import { useFetcher } from "react-router-dom";
-import { updateOrder } from "../../services/apiRestaurant";
+import { updateOrder } from "../../services/apiShop";
 
 function UpdateOrder({ order }) {
   const fetcher = useFetcher();
   return (
     <fetcher.Form method="PATCH" className="text-right">
-      <Button type="primary">Make priority</Button>
+      <Button type="primary">Add gift wrap</Button>
     </fetcher.Form>
   );
 }
 
 export async function action({ params }) {
-  await updateOrder(params.orderId, { priority: true });
+  await updateOrder(params.orderId, { giftWrap: true });
   return null;   // the page's loader re-runs automatically ("revalidation"), so the page updates
 }
 
@@ -375,14 +375,14 @@ export async function action({ params }) {
 You can also **load another route's data** in the background:
 
 ```jsx
-// Load the menu (for ingredient lists) while showing an order
+// Load the product list (for materials) while showing an order
 const fetcher = useFetcher();
 
 useEffect(() => {
-  if (!fetcher.data && fetcher.state === "idle") fetcher.load("/menu");
+  if (!fetcher.data && fetcher.state === "idle") fetcher.load("/shop");
 }, [fetcher]);
 
-const ingredients = fetcher.data?.find((pizza) => pizza.id === item.pizzaId)?.ingredients ?? [];
+const materials = fetcher.data?.find((product) => product.id === item.productId)?.materials ?? [];
 ```
 
 ## Small helpers that every project has
@@ -409,7 +409,7 @@ export function calcMinutesLeft(dateStr) {
 :::
 
 :::try Try it yourself
-1. Rebuild the Fast React Pizza header and menu item with Tailwind, phone layout first, then improve it for `sm:` and up.
+1. Build the Handmade Co. header and a product item with Tailwind, phone layout first, then improve it for `sm:` and up.
 2. Make a `Button` with `primary`, `small` and `secondary` types that can render as a `Link` or a `button`.
 3. Add a dark mode: put `dark:` classes on the layout (`dark:bg-stone-900 dark:text-stone-100`) and test with your system's dark setting.
 :::
@@ -536,7 +536,7 @@ Q: You use the same 15 Tailwind classes on 20 buttons. Best fix?
 - Write inline styles instead
 > Components are the main way to reuse styles in React + Tailwind.
 
-Q: Where should the menu data live in Fast React Pizza?
+Q: Where should the product list live in the Handmade Co. shop?
 - In Redux
 - *It's server state: load it with a route loader (or React Query)
 - In localStorage

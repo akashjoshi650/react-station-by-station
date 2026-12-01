@@ -40,7 +40,7 @@ Every station ends with its **own small project** that you build from an empty f
 
 | Station | Mini project |
 |---|---|
-| 1. [JavaScript You Need for React](#javascript) | Trip Expense Splitter |
+| 1. [JavaScript You Need for React](#javascript) | Class Marks Report |
 | 2. [Your First React App](#first-app) | Team Profile Cards |
 | 3. [State: Giving Components a Memory](#state) | Flashcards |
 | 4. [Forms, Lifting State and Derived State](#forms) | Expense Tracker |
@@ -51,13 +51,13 @@ Every station ends with its **own small project** that you build from an empty f
 | 9. [useReducer: From Zero to Hero](#usereducer) | Task Board |
 | 10. [React Router: Pages Without Page Reloads](#router) | Recipe Book |
 | 11. [The Context API: Sharing Data Without Prop Drilling](#context) | Toast Notifications |
-| 12. [Performance: Making Apps Fast](#performance) | Fast Product Search |
+| 12. [Performance: Making Apps Fast](#performance) | Fast Song Search |
 | 13. [Redux, Part 1: The Big Idea](#redux-basics) | Live Poll |
 | 14. [Redux, Part 2: Redux Toolkit, Step by Step](#redux-toolkit) | Movie Watchlist |
 | 15. [Redux, Part 3: Async Redux (Thunks and RTK Query)](#async-redux) | User Directory |
 | 16. [Redux, Part 4: Choosing Tools and Best Practices](#choosing-tools) | Notes App with the Right State in the Right Place |
 | 17. [Professional React: Planning and Tailwind CSS](#tailwind) | Responsive Product Page |
-| 18. [Styled Components, Supabase and Auth](#wild-oasis) | Guestbook with Login |
+| 18. [Styled Components, Supabase and Auth](#wild-oasis) | Pet Adoption Board with Login |
 | 19. [React Query: Managing Server Data](#react-query) | Reading List |
 | 20. [Advanced React Patterns](#patterns) | A Compound Modal and a Render-Prop List |
 | 21. [Next.js with the App Router](#next-js) | Mini Blog with the App Router |
@@ -66,7 +66,7 @@ Every station ends with its **own small project** that you build from an empty f
 | 24. [Forms Done Right: React Hook Form and Zod](#forms-and-zod) | Sign-up Form That Validates Itself |
 | 25. [Testing React Apps](#testing) | Test a Todo App |
 | 26. [Modern React: React 19, Suspense and the Compiler](#react-19) | Comment Box with React 19 Features |
-| 27. [Clean Code, Accessibility and Security](#clean-and-safe-code) | An Accessible, Safe Comment Form |
+| 27. [Clean Code, Accessibility and Security](#clean-and-safe-code) | An Accessible, Safe Photo Gallery |
 | 28. [Tools, Git and Deployment](#tools-and-deploy) | Ship a Tiny App, the Professional Way |
 | 30. [Server or useEffect? Where Should Data Fetching Live?](#server-or-useeffect) | Same Data, Two Ways |
 

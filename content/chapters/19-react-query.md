@@ -13,7 +13,7 @@
 
 ## Why server data is different
 
-UI state (is the menu open?) lives in your app and only changes when **you** change it. **Server state** (the list of cabins) lives on a server:
+UI state (is the menu open?) lives in your app and only changes when **you** change it. **Server state** (your list of books) lives on a server:
 
 - it's **asynchronous**: loading takes time and can fail,
 - it's **shared**: other users can change it while you're looking at it,
@@ -33,7 +33,7 @@ The **server** is the market: that's where the real, fresh food is. React Query 
 ## What React Query does for you
 
 - **Caching**: revisit a page and the data shows instantly.
-- **Deduplication**: ten components asking for `["cabins"]` → one request.
+- **Deduplication**: ten components asking for `["books"]` → one request.
 - **Background refetching** when data is stale: on window focus, reconnect, or a timer.
 - **Loading and error states** out of the box.
 - **Retries** failed requests automatically (3 times by default).
@@ -64,9 +64,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ReactQueryDevtools initialIsOpen={false} />
-      <GlobalStyles />
-      <BrowserRouter>{/* routes */}</BrowserRouter>
-      <Toaster position="top-center" />
+      <BookList />
     </QueryClientProvider>
   );
 }
@@ -78,18 +76,18 @@ The **QueryClient** holds the cache. The **Provider** makes it available to ever
 
 ```jsx
 import { useQuery } from "@tanstack/react-query";
-import { getCabins } from "../../services/apiCabins";
+import { getBooks } from "../../services/apiBooks";
 
-function CabinTable() {
-  const { isPending, data: cabins, error } = useQuery({
-    queryKey: ["cabins"],     // the name of this data in the cache
-    queryFn: getCabins,       // a function that returns a Promise
+function BookList() {
+  const { isPending, data: books, error } = useQuery({
+    queryKey: ["books"],     // the name of this data in the cache
+    queryFn: getBooks,       // a function that returns a Promise
   });
 
   if (isPending) return <Spinner />;
   if (error) return <ErrorMessage message={error.message} />;
 
-  return cabins.map((cabin) => <CabinRow cabin={cabin} key={cabin.id} />);
+  return books.map((book) => <BookRow book={book} key={book.id} />);
 }
 ```
 
@@ -99,15 +97,15 @@ That's it. No `useEffect`, no `useState`, no AbortController.
 
 The **query key** is the label on the box in the fridge. It identifies the data in the cache.
 
-- It's always an **array**: `["cabins"]`, `["booking", 42]`, `["bookings", filter, sortBy, page]`.
+- It's always an **array**: `["books"]`, `["book", 42]`, `["books", filter, sortBy, page]`.
 - **Every variable the query depends on goes in the key.** When any part changes, React Query treats it as different data, fetches it, and caches it separately.
 
 ```jsx
-// ✅ the id is in the key — booking 42 and booking 43 are cached separately
-useQuery({ queryKey: ["booking", bookingId], queryFn: () => getBooking(bookingId) });
+// ✅ the id is in the key — book 42 and book 43 are cached separately
+useQuery({ queryKey: ["book", bookId], queryFn: () => getBook(bookId) });
 
-// ❌ bug: every booking shares one cache entry, so you'll see the wrong booking
-useQuery({ queryKey: ["booking"], queryFn: () => getBooking(bookingId) });
+// ❌ bug: every book shares one cache entry, so you'll see the wrong book
+useQuery({ queryKey: ["book"], queryFn: () => getBook(bookId) });
 ```
 
 ### isPending vs isFetching
@@ -119,7 +117,7 @@ useQuery({ queryKey: ["booking"], queryFn: () => getBooking(bookingId) });
 | `isError` / `error` | the request failed (after retries) | error message |
 
 :::tip Version note
-In React Query v5 (current), the first-load flag is `isPending`. Older code and the course videos use `isLoading`, which in v5 means "pending **and** fetching". For the first-load spinner, either works.
+In React Query v5 (current), the first-load flag is `isPending`. Older code and tutorials use `isLoading`, which in v5 means "pending **and** fetching". For the first-load spinner, either works.
 :::
 
 ### Fresh, stale, and garbage collection
@@ -139,95 +137,95 @@ The default `staleTime` is **0**: data is stale immediately. That's why you ofte
 Don't scatter `useQuery` calls everywhere. Wrap each in a small custom hook inside its feature folder:
 
 ```jsx
-// features/cabins/useCabins.js
-export function useCabins() {
-  const { isPending, data: cabins, error } = useQuery({
-    queryKey: ["cabins"],
-    queryFn: getCabins,
+// features/books/useBooks.js
+export function useBooks() {
+  const { isPending, data: books, error } = useQuery({
+    queryKey: ["books"],
+    queryFn: getBooks,
   });
-  return { isPending, cabins, error };
+  return { isPending, books, error };
 }
 
-// features/bookings/useBooking.js — reading the id from the URL
-export function useBooking() {
-  const { bookingId } = useParams();
-  const { isPending, data: booking, error } = useQuery({
-    queryKey: ["booking", bookingId],
-    queryFn: () => getBooking(bookingId),
-    retry: false,                  // a missing booking won't appear on retry
+// features/books/useBook.js — reading the id from the URL
+export function useBook() {
+  const { bookId } = useParams();
+  const { isPending, data: book, error } = useQuery({
+    queryKey: ["book", bookId],
+    queryFn: () => getBook(bookId),
+    retry: false,                  // a missing book won't appear on retry
   });
-  return { isPending, booking, error };
+  return { isPending, book, error };
 }
 ```
 
-Components become one line: `const { isPending, cabins } = useCabins();`.
+Components become one line: `const { isPending, books } = useBooks();`.
 
 ## Changing data: useMutation
 
 A **mutation** is any create, update or delete. After it succeeds, you **invalidate** the related queries so they refetch.
 
 ```jsx
-// features/cabins/useDeleteCabin.js
+// features/books/useDeleteBook.js
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { deleteCabin as deleteCabinApi } from "../../services/apiCabins";
+import { deleteBook as deleteBookApi } from "../../services/apiBooks";
 
-export function useDeleteCabin() {
+export function useDeleteBook() {
   const queryClient = useQueryClient();
 
-  const { isPending: isDeleting, mutate: deleteCabin } = useMutation({
-    mutationFn: deleteCabinApi,          // receives whatever you pass to mutate()
+  const { isPending: isDeleting, mutate: deleteBook } = useMutation({
+    mutationFn: deleteBookApi,          // receives whatever you pass to mutate()
     onSuccess: () => {
-      toast.success("Cabin successfully deleted");
-      queryClient.invalidateQueries({ queryKey: ["cabins"] });   // mark stale → refetch
+      toast.success("Book removed");
+      queryClient.invalidateQueries({ queryKey: ["books"] });   // mark stale → refetch
     },
     onError: (err) => toast.error(err.message),
   });
 
-  return { isDeleting, deleteCabin };
+  return { isDeleting, deleteBook };
 }
 
-// in CabinRow
-const { isDeleting, deleteCabin } = useDeleteCabin();
-<button onClick={() => deleteCabin(cabin.id)} disabled={isDeleting}>Delete</button>
+// in BookRow
+const { isDeleting, deleteBook } = useDeleteBook();
+<button onClick={() => deleteBook(book.id)} disabled={isDeleting}>Delete</button>
 ```
 
 :::key You never update lists by hand
-After creating, editing or deleting, you don't write `setCabins(...)`. You just say "the cabins are out of date", and React Query refetches, and **every** component showing cabins updates by itself.
+After creating, editing or deleting, you don't write `setBooks(...)`. You just say "the books are out of date", and React Query refetches, and **every** component showing books updates by itself.
 :::
 
 ### Create and edit
 
 ```jsx
-export function useCreateCabin() {
+export function useCreateBook() {
   const queryClient = useQueryClient();
-  const { mutate: createCabin, isPending: isCreating } = useMutation({
-    mutationFn: createEditCabin,
+  const { mutate: createBook, isPending: isCreating } = useMutation({
+    mutationFn: createEditBook,
     onSuccess: () => {
-      toast.success("New cabin successfully created");
-      queryClient.invalidateQueries({ queryKey: ["cabins"] });
+      toast.success("Book added");
+      queryClient.invalidateQueries({ queryKey: ["books"] });
     },
     onError: (err) => toast.error(err.message),
   });
-  return { isCreating, createCabin };
+  return { isCreating, createBook };
 }
 
-export function useEditCabin() {
+export function useEditBook() {
   const queryClient = useQueryClient();
-  const { mutate: editCabin, isPending: isEditing } = useMutation({
+  const { mutate: editBook, isPending: isEditing } = useMutation({
     // mutationFn takes ONE argument, so pass an object
-    mutationFn: ({ newCabinData, id }) => createEditCabin(newCabinData, id),
+    mutationFn: ({ newBookData, id }) => createEditBook(newBookData, id),
     onSuccess: () => {
-      toast.success("Cabin successfully edited");
-      queryClient.invalidateQueries({ queryKey: ["cabins"] });
+      toast.success("Book updated");
+      queryClient.invalidateQueries({ queryKey: ["books"] });
     },
     onError: (err) => toast.error(err.message),
   });
-  return { isEditing, editCabin };
+  return { isEditing, editBook };
 }
 
 // in the form: per-call callbacks run in addition to the hook's own
-editCabin({ newCabinData: { ...data, image }, id: editId }, { onSuccess: () => { reset(); onCloseModal?.(); } });
+editBook({ newBookData: { ...data, cover }, id: editId }, { onSuccess: () => { reset(); onCloseModal?.(); } });
 ```
 
 ### Updating the cache directly
@@ -242,10 +240,10 @@ onSuccess: (user) => {
 
 ## Filters, sorting and pagination from the URL
 
-Putting these in the URL (`?status=checked-in&sortBy=startDate-desc&page=2`) makes views shareable. The hook reads the URL and builds the query key from it:
+Putting these in the URL (`?status=reading&sortBy=addedAt-desc&page=2`) makes views shareable. The hook reads the URL and builds the query key from it:
 
 ```jsx
-export function useBookings() {
+export function useBooks() {   // a bigger version, with filter, sort and pages
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
 
@@ -254,32 +252,32 @@ export function useBookings() {
   const filter = !filterValue || filterValue === "all" ? null : { field: "status", value: filterValue };
 
   // SORT
-  const sortByRaw = searchParams.get("sortBy") || "startDate-desc";
+  const sortByRaw = searchParams.get("sortBy") || "addedAt-desc";
   const [field, direction] = sortByRaw.split("-");
   const sortBy = { field, direction };
 
   // PAGINATION
   const page = !searchParams.get("page") ? 1 : Number(searchParams.get("page"));
 
-  const { isPending, data: { data: bookings, count } = {}, error } = useQuery({
-    queryKey: ["bookings", filter, sortBy, page],
-    queryFn: () => getBookings({ filter, sortBy, page }),
+  const { isPending, data: { data: books, count } = {}, error } = useQuery({
+    queryKey: ["books", filter, sortBy, page],
+    queryFn: () => getBooks({ filter, sortBy, page }),
   });
 
   // PRE-FETCH the next and previous pages so clicking feels instant
   const pageCount = Math.ceil(count / PAGE_SIZE);
   if (page < pageCount)
     queryClient.prefetchQuery({
-      queryKey: ["bookings", filter, sortBy, page + 1],
-      queryFn: () => getBookings({ filter, sortBy, page: page + 1 }),
+      queryKey: ["books", filter, sortBy, page + 1],
+      queryFn: () => getBooks({ filter, sortBy, page: page + 1 }),
     });
   if (page > 1)
     queryClient.prefetchQuery({
-      queryKey: ["bookings", filter, sortBy, page - 1],
-      queryFn: () => getBookings({ filter, sortBy, page: page - 1 }),
+      queryKey: ["books", filter, sortBy, page - 1],
+      queryFn: () => getBooks({ filter, sortBy, page: page - 1 }),
     });
 
-  return { isPending, error, bookings, count };
+  return { isPending, error, books, count };
 }
 ```
 
@@ -309,9 +307,9 @@ function Filter({ filterField, options }) {
 
 <Filter filterField="status" options={[
   { value: "all", label: "All" },
-  { value: "checked-out", label: "Checked out" },
-  { value: "checked-in", label: "Checked in" },
-  { value: "unconfirmed", label: "Unconfirmed" },
+  { value: "to-read", label: "To read" },
+  { value: "reading", label: "Reading" },
+  { value: "finished", label: "Finished" },
 ]} />
 ```
 
@@ -343,23 +341,23 @@ export function useToggleFavourite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, isFav }) => updateCabin(id, { isFav }),
+    mutationFn: ({ id, isFav }) => updateBook(id, { isFav }),
 
     onMutate: async ({ id, isFav }) => {
-      await queryClient.cancelQueries({ queryKey: ["cabins"] });        // stop refetches overwriting us
-      const previous = queryClient.getQueryData(["cabins"]);             // remember the old data
-      queryClient.setQueryData(["cabins"], (old) =>
+      await queryClient.cancelQueries({ queryKey: ["books"] });        // stop refetches overwriting us
+      const previous = queryClient.getQueryData(["books"]);             // remember the old data
+      queryClient.setQueryData(["books"], (old) =>
         old.map((c) => (c.id === id ? { ...c, isFav } : c))              // change the cache now
       );
       return { previous };                                              // passed to onError
     },
 
     onError: (err, vars, context) => {
-      queryClient.setQueryData(["cabins"], context.previous);            // roll back
+      queryClient.setQueryData(["books"], context.previous);            // roll back
       toast.error("Couldn't update");
     },
 
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["cabins"] }),   // sync with the server
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["books"] }),   // sync with the server
   });
 }
 ```
@@ -385,7 +383,7 @@ The floating flower icon opens the DevTools. You'll see every query key, its sta
 
 | | Holds | Example |
 |---|---|---|
-| React Query | **Server state**: anything from an API | cabins, bookings, user |
+| React Query | **Server state**: anything from an API | books, reviews, user |
 | Redux / Zustand | Complex **global UI state** | a big editor, a cart before checkout |
 | Context | Small, rarely-changing **UI state** | dark mode, current language |
 | useState | **Local** UI state | is this dropdown open |
@@ -551,11 +549,11 @@ Q: What is the queryKey for?
 - Choosing the HTTP method
 > Put every variable the query depends on into the key.
 
-Q: After deleting a cabin, how should the list update?
+Q: After deleting a book, how should the list update?
 - Reload the page
-- *`queryClient.invalidateQueries({ queryKey: ["cabins"] })` in onSuccess
+- *`queryClient.invalidateQueries({ queryKey: ["books"] })` in onSuccess
 - Remove it with useState
-> Invalidation marks the cached cabins stale, and every component showing them refetches.
+> Invalidation marks the cached books stale, and every component showing them refetches.
 
 Q: Data is stale. What does React Query show?
 - A spinner until the new data arrives

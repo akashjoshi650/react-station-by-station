@@ -104,20 +104,20 @@ window.Demos = {
 
   /* ---------- useEffect timeline ---------- */
   effect(el) {
-    const titles = ["Inception", "Interstellar", "Dune"];
+    const titles = ["gaearon", "torvalds", "sindresorhus"];
     let mounted = false, ti = 0, current = null, mode = "title";
-    frame(el, "when effects run", "A pretend <code>&lt;MovieDetails title={title} /&gt;</code> with an effect that sets the tab title. Choose a dependency array, then click.", `
+    frame(el, "when effects run", "A pretend <code>&lt;UserProfile username={username} /&gt;</code> with an effect that sets the tab title. Choose a dependency array, then click.", `
       <div class="row"><label>Dependency array:
-        <select data-mode class="dbtn" style="margin-left:6px"><option value="title">[title]</option><option value="none">[]</option><option value="every">no array</option></select></label></div>
-      <div class="row"><button class="dbtn pri" data-a="mount">Mount</button><button class="dbtn" data-a="change">Change title</button><button class="dbtn" data-a="same">Re-render, same title</button><button class="dbtn" data-a="unmount">Unmount</button><button class="dbtn" data-a="clear">Clear log</button></div>
+        <select data-mode class="dbtn" style="margin-left:6px"><option value="title">[username]</option><option value="none">[]</option><option value="every">no array</option></select></label></div>
+      <div class="row"><button class="dbtn pri" data-a="mount">Mount</button><button class="dbtn" data-a="change">Change user</button><button class="dbtn" data-a="same">Re-render, same user</button><button class="dbtn" data-a="unmount">Unmount</button><button class="dbtn" data-a="clear">Clear log</button></div>
       <div class="panes"><div class="pane"><h4>Component</h4><div data-state></div></div><div class="pane"><h4>Order of events (newest first)</h4><div class="log" data-log></div></div></div>`);
     const log = $(el, "[data-log]");
     const paint = () => {
-      $(el, "[data-state]").innerHTML = mounted ? `<b>mounted</b><br>title = "${titles[ti]}"<br><span style="color:var(--muted)">document.title = "Movie | ${esc(current || "")}"</span>` : `<span style="color:var(--muted)">not on screen</span>`;
+      $(el, "[data-state]").innerHTML = mounted ? `<b>mounted</b><br>username = "${titles[ti]}"<br><span style="color:var(--muted)">document.title = "GitHub | ${esc(current || "")}"</span>` : `<span style="color:var(--muted)">not on screen</span>`;
       el.querySelectorAll('[data-a="change"],[data-a="same"],[data-a="unmount"]').forEach((b) => (b.disabled = !mounted));
       $(el, '[data-a="mount"]').disabled = mounted;
     };
-    const runEffect = () => { current = titles[ti]; addLog(log, "effect", `set document.title = "Movie | ${titles[ti]}"`); };
+    const runEffect = () => { current = titles[ti]; addLog(log, "effect", `set document.title = "GitHub | ${titles[ti]}"`); };
     const cleanup = () => addLog(log, "cleanup", `reset title (cleanup for "${current}")`);
     $(el, "[data-mode]").addEventListener("change", (e) => (mode = e.target.value));
     el.addEventListener("click", (e) => {
@@ -128,7 +128,7 @@ window.Demos = {
       if (a === "change" || a === "same") {
         const changed = a === "change";
         if (changed) ti = (ti + 1) % titles.length;
-        addLog(log, "render", `re-render, title = "${titles[ti]}"`);
+        addLog(log, "render", `re-render, username = "${titles[ti]}"`);
         addLog(log, "commit", "DOM updated, browser paints");
         const shouldRun = mode === "every" || (mode === "title" && changed);
         if (shouldRun) { cleanup(); runEffect(); }
@@ -209,7 +209,7 @@ window.Demos = {
 
   /* ---------- cart reducer ---------- */
   cart(el) {
-    const products = [{ id: 1, name: "Margherita", price: 10 }, { id: 2, name: "Pepperoni", price: 12 }, { id: 3, name: "Funghi", price: 11 }];
+    const products = [{ id: 1, name: "Notebook", price: 10 }, { id: 2, name: "Pen set", price: 12 }, { id: 3, name: "Desk lamp", price: 11 }];
     const initial = { items: [] };
     function cartReducer(state, action) {
       switch (action.type) {
@@ -226,7 +226,7 @@ window.Demos = {
       }
     }
     let state = initial, last = null;
-    frame(el, "a shopping cart reducer", "Add pizzas, change quantities, clear the cart. Every button is one <code>dispatch</code>. Turn on Predict mode to test yourself first.", `
+    frame(el, "a shopping cart reducer", "Add items, change quantities, clear the cart. Every button is one <code>dispatch</code>. Turn on Predict mode to test yourself first.", `
       <div class="row" data-prods>${products.map((p) => `<button class="dbtn" data-add="${p.id}">Add ${p.name} · ${money(p.price)}</button>`).join("")}</div>
       <div class="row">${predictToggle}</div>
       <div class="predict" data-pred hidden></div>
@@ -239,7 +239,7 @@ window.Demos = {
         ? state.items.map((i) => `<div class="cart-l"><span>${i.qty}× ${esc(i.name)}</span><span class="row" style="margin:0;gap:4px">
             <button class="dbtn" data-dec="${i.id}" aria-label="Decrease">−</button><button class="dbtn" data-add="${i.id}" aria-label="Increase">+</button><button class="dbtn" data-rm="${i.id}">Remove</button></span>
             <span class="price">${money(i.qty * i.price)}</span></div>`).join("") +
-          `<p style="margin:10px 0 0"><b>${totalQty} pizzas · ${money(total)}</b> <span style="color:var(--muted)">(derived, not stored)</span></p>
+          `<p style="margin:10px 0 0"><b>${totalQty} items · ${money(total)}</b> <span style="color:var(--muted)">(derived, not stored)</span></p>
            <button class="dbtn" data-clear style="margin-top:8px">Clear cart</button>`
         : `<p style="color:var(--muted);margin:0">Your cart is empty.</p>`;
       $(el, "[data-act]").innerHTML = last ? J(last) : "—";
@@ -252,7 +252,7 @@ window.Demos = {
       const next = cartReducer(state, a);
       const totals = ` Total: ${money(totalOf(state))} → ${money(totalOf(next))}.`;
       if (a.type === "cart/cleared") {
-        const q = shuffleWith("The cart becomes empty", ["Nothing changes", "Only the last pizza is removed"]);
+        const q = shuffleWith("The cart becomes empty", ["Nothing changes", "Only the last item is removed"]);
         return { question: "What happens after <code>cart/cleared</code>?", ...q, explain: "The reducer returns <code>initialState</code>: a brand-new empty cart." + totals };
       }
       const id = a.type === "cart/itemAdded" ? a.payload.id : a.payload;
@@ -262,7 +262,7 @@ window.Demos = {
       const label = (n) => (n <= 0 ? "Removed from the cart" : `Quantity ${n}`);
       let others = [], explain = "";
       if (a.type === "cart/itemAdded" && now > 0) {
-        others = ["A second Margherita line is added with quantity 1".replace("Margherita", name), label(now)];
+        others = ["A second " + name + " line is added with quantity 1", label(now)];
         explain = `${name} is already in the cart, so the reducer maps over items and adds 1 to its quantity (${now} → ${after}). It doesn't add a second line.`;
       } else if (a.type === "cart/itemAdded") {
         others = ["Quantity 0", "Quantity 2"];
@@ -551,10 +551,10 @@ Object.assign(window.Demos, {
   rq(el) {
     const STALE = 5000, GC = 15000;
     let server = ["001", "002", "003", "004"], entry = null, observers = 0, fetches = 0, gcTimer = null, inflight = null;
-    frame(el, "the React Query cache", `A pretend <code>useQuery({ queryKey: ["cabins"] })</code> with <code>staleTime: 5s</code> and <code>gcTime: 15s</code> (shortened so you can watch). Mount components, wait, and see when React Query fetches.`, `
-      <div class="row"><button class="dbtn pri" data-a="mount">Mount a component using ["cabins"]</button><button class="dbtn" data-a="focus">Window regains focus</button></div>
-      <div class="row"><button class="dbtn" data-a="mutate">Delete a cabin (mutation + invalidate)</button><button class="dbtn" data-a="unmount">Unmount all components</button></div>
-      <div class="panes"><div class="pane"><h4>Cache entry ["cabins"]</h4><div data-st></div></div>
+    frame(el, "the React Query cache", `A pretend <code>useQuery({ queryKey: ["books"] })</code> with <code>staleTime: 5s</code> and <code>gcTime: 15s</code> (shortened so you can watch). Mount components, wait, and see when React Query fetches.`, `
+      <div class="row"><button class="dbtn pri" data-a="mount">Mount a component using ["books"]</button><button class="dbtn" data-a="focus">Window regains focus</button></div>
+      <div class="row"><button class="dbtn" data-a="mutate">Delete a book (mutation + invalidate)</button><button class="dbtn" data-a="unmount">Unmount all components</button></div>
+      <div class="panes"><div class="pane"><h4>Cache entry ["books"]</h4><div data-st></div></div>
       <div class="pane"><h4>What React Query did</h4><div class="log" data-log></div></div></div>`);
     const log = $(el, "[data-log]");
     const status = () => !entry ? "empty" : inflight ? "fetching" : observers === 0 ? "inactive" : Date.now() - entry.at < STALE ? "fresh" : "stale";
@@ -573,7 +573,7 @@ Object.assign(window.Demos, {
       inflight = setTimeout(() => {
         inflight = null;
         entry = { data: [...server], at: Date.now() };
-        addLog(log, "effect", `data arrived (${server.length} cabins); every component using ["cabins"] re-renders`);
+        addLog(log, "effect", `data arrived (${server.length} books); every component using ["books"] re-renders`);
         paint();
       }, 900);
     };
@@ -594,7 +594,7 @@ Object.assign(window.Demos, {
       }
       if (a === "mutate") {
         if (server.length) server = server.slice(0, -1);
-        addLog(log, "cleanup", `mutation succeeded on the server → invalidateQueries(["cabins"])`);
+        addLog(log, "cleanup", `mutation succeeded on the server → invalidateQueries(["books"])`);
         if (entry) entry.at = 0;
         if (observers) fetchNow("invalidated and in use → refetch now");
         else addLog(log, "skip", "marked stale; it'll refetch when a component uses it again");
@@ -613,11 +613,11 @@ Object.assign(window.Demos, {
 
   /* ---------- optimistic update ---------- */
   optimistic(el) {
-    let cabins = [{ id: 1, name: "Cabin 001", fav: false }, { id: 2, name: "Cabin 002", fav: true }, { id: 3, name: "Cabin 003", fav: false }];
+    let cabins = [{ id: 1, name: "Atomic Habits", fav: false }, { id: 2, name: "Deep Work", fav: true }, { id: 3, name: "The Pragmatic Programmer", fav: false }];
     const pending = new Set();
     frame(el, "optimistic update", "Click a heart. The screen changes <b>immediately</b>; the pretend server answers 1.2 seconds later.", `
       <div class="row"><label><input type="checkbox" data-fail> Make the server fail</label></div>
-      <div class="panes"><div class="pane"><h4>Cabins</h4><div data-list></div></div><div class="pane"><h4>Timeline</h4><div class="log" data-log></div></div></div>`);
+      <div class="panes"><div class="pane"><h4>Books</h4><div data-list></div></div><div class="pane"><h4>Timeline</h4><div class="log" data-log></div></div></div>`);
     const log = $(el, "[data-log]");
     const paint = () => {
       $(el, "[data-list]").innerHTML = cabins.map((c) => `<div class="cabin-l"><span>${esc(c.name)}${pending.has(c.id) ? ' <small style="color:var(--muted)">saving…</small>' : ""}</span>

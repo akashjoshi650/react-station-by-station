@@ -28,39 +28,37 @@ A normal action is like saying "bring me water": the waiter can do it instantly.
 
 [[fig:thunk-flow|A thunk sits between dispatch and the store. It runs async work, then dispatches normal actions with the results.]]
 
-## A thunk by hand: deposit in another currency
+## A thunk by hand: loading one user
 
-The bank lets you deposit in EUR or GBP; we must convert to USD with an API first.
+Our example for this station is a **user directory**: a list of people, each with a profile page. Let's load one user's profile from an API.
 
 ```js
-// accountSlice.js (classic Redux style — works with RTK too)
-export function deposit(amount, currency) {
-  // USD: no conversion needed, return a normal action
-  if (currency === "USD") return { type: "account/deposit", payload: amount };
-
-  // other currencies: return a FUNCTION — that's the thunk
+// usersSlice.js (classic Redux style — works with RTK too)
+export function loadUser(id) {
+  // return a FUNCTION instead of an action object — that's the thunk
   return async function (dispatch, getState) {
-    dispatch({ type: "account/convertingCurrency" });      // show a loading state
+    if (getState().users.byId[id]) return;                 // read the store first
 
-    const res = await fetch(
-      `https://api.frankfurter.app/latest?amount=${amount}&from=${currency}&to=USD`
-    );
-    const data = await res.json();
-    const converted = data.rates.USD;
+    dispatch({ type: "users/loading" });                     // show a loading state
 
-    dispatch({ type: "account/deposit", payload: converted });   // the real action
+    const res = await fetch(`https://jsonplaceholder.typicode.com/users/${id}`);
+    const user = await res.json();
+
+    dispatch({ type: "users/loaded", payload: user });       // the real action
   };
 }
 ```
 
 ```jsx
-// AccountOperations.jsx — the component doesn't know or care that it's async
-dispatch(deposit(depositAmount, currency));
+// UserProfile.jsx — the component doesn't know or care that it's async
+useEffect(() => {
+  dispatch(loadUser(userId));
+}, [dispatch, userId]);
 
-const isLoading = useSelector((state) => state.account.isLoading);
-<button onClick={handleDeposit} disabled={isLoading}>
-  {isLoading ? "Converting..." : `Deposit ${depositAmount}`}
-</button>
+const isLoading = useSelector((state) => state.users.isLoading);
+const user = useSelector((state) => state.users.byId[userId]);
+if (isLoading || !user) return <p>Loading profile...</p>;
+return <h2>{user.name} · {user.company.name}</h2>;
 ```
 
 In classic Redux you must install and add the thunk middleware:
@@ -89,7 +87,7 @@ Try it: click the button and watch the three actions appear in the log over time
 
 [[demo:thunk]]
 
-### Fast React Pizza: getting the user's address
+### Joining the directory: getting your address
 
 ```js
 // features/user/userSlice.js
@@ -157,7 +155,7 @@ export default userSlice.reducer;
 ### Using it in a component
 
 ```jsx
-function CreateOrder() {
+function JoinDirectoryForm() {
   const dispatch = useDispatch();
   const { username, status: addressStatus, position, address, error: errorAddress } =
     useSelector((state) => state.user);
@@ -218,34 +216,33 @@ dispatch(fetchOrders(2));
 
 ## RTK Query: let Redux handle server data for you
 
-Writing `status`, `error`, pending/fulfilled/rejected for **every** API call gets repetitive. **RTK Query** (included in Redux Toolkit) does it for you, with caching. The course uses React Query for this job, but RTK Query appears in many job codebases that already use Redux, so it's worth knowing.
+Writing `status`, `error`, pending/fulfilled/rejected for **every** API call gets repetitive. **RTK Query** (included in Redux Toolkit) does it for you, with caching. This guide uses React Query for this job (see the React Query station), but RTK Query appears in many job codebases that already use Redux, so it's worth knowing.
 
 ```js
-// services/pizzaApi.js
+// services/directoryApi.js
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 
-export const pizzaApi = createApi({
-  reducerPath: "pizzaApi",
-  baseQuery: fetchBaseQuery({ baseUrl: "https://react-fast-pizza-api.jonas.io/api" }),
-  tagTypes: ["Order"],
+export const directoryApi = createApi({
+  reducerPath: "directoryApi",
+  baseQuery: fetchBaseQuery({ baseUrl: "https://jsonplaceholder.typicode.com" }),
+  tagTypes: ["User"],
   endpoints: (builder) => ({
-    getMenu: builder.query({
-      query: () => "menu",
-      transformResponse: (res) => res.data,
+    getUsers: builder.query({
+      query: () => "users",
     }),
-    getOrder: builder.query({
-      query: (id) => `order/${id}`,
-      providesTags: (result, error, id) => [{ type: "Order", id }],
+    getUser: builder.query({
+      query: (id) => `users/${id}`,
+      providesTags: (result, error, id) => [{ type: "User", id }],
     }),
-    updateOrder: builder.mutation({
-      query: ({ id, ...patch }) => ({ url: `order/${id}`, method: "PATCH", body: patch }),
-      invalidatesTags: (result, error, { id }) => [{ type: "Order", id }],   // refetch that order
+    updateUser: builder.mutation({
+      query: ({ id, ...patch }) => ({ url: `users/${id}`, method: "PATCH", body: patch }),
+      invalidatesTags: (result, error, { id }) => [{ type: "User", id }],   // refetch that user
     }),
   }),
 });
 
 // RTK Query GENERATES these hooks from the endpoint names
-export const { useGetMenuQuery, useGetOrderQuery, useUpdateOrderMutation } = pizzaApi;
+export const { useGetUsersQuery, useGetUserQuery, useUpdateUserMutation } = directoryApi;
 ```
 
 ```js
@@ -253,26 +250,25 @@ export const { useGetMenuQuery, useGetOrderQuery, useUpdateOrderMutation } = piz
 const store = configureStore({
   reducer: {
     user: userReducer,
-    cart: cartReducer,
-    [pizzaApi.reducerPath]: pizzaApi.reducer,
+    [directoryApi.reducerPath]: directoryApi.reducer,
   },
-  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(pizzaApi.middleware),
+  middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(directoryApi.middleware),
 });
 ```
 
 ```jsx
-function Menu() {
-  const { data: menu, isLoading, error } = useGetMenuQuery();
+function UserList() {
+  const { data: users, isLoading, error } = useGetUsersQuery();
   if (isLoading) return <Loader />;
   if (error) return <Error />;
-  return <ul>{menu.map((pizza) => <MenuItem pizza={pizza} key={pizza.id} />)}</ul>;
+  return <ul>{users.map((user) => <UserRow user={user} key={user.id} />)}</ul>;
 }
 
-function MakePriority({ orderId }) {
-  const [updateOrder, { isLoading }] = useUpdateOrderMutation();
+function MarkFavourite({ userId }) {
+  const [updateUser, { isLoading }] = useUpdateUserMutation();
   return (
-    <button disabled={isLoading} onClick={() => updateOrder({ id: orderId, priority: true })}>
-      Make priority
+    <button disabled={isLoading} onClick={() => updateUser({ id: userId, favourite: true })}>
+      ⭐ Mark as favourite
     </button>
   );
 }
@@ -283,7 +279,7 @@ No slice, no thunk, no status field: loading, errors, caching and refetching are
 :::key Which one should I use?
 - A few async actions tied to **app logic** (like "get my location") → **createAsyncThunk**.
 - Lots of **server data** (lists, details, create/update/delete) in an app that already uses Redux → **RTK Query**.
-- Server data in an app **without** Redux → **React Query** (chapter 19).
+- Server data in an app **without** Redux → **React Query** (the React Query station).
 :::
 
 :::try Try it yourself
@@ -440,10 +436,10 @@ Q: Where do you handle a thunk's actions in a slice?
 - In `initialState`
 > `extraReducers` responds to actions created outside the slice's own `reducers`.
 
-Q: What does RTK Query generate from an endpoint named `getMenu`?
-- A slice called getMenu
-- *A hook called `useGetMenuQuery`
-- A thunk called fetchMenu
+Q: What does RTK Query generate from an endpoint named `getUsers`?
+- A slice called getUsers
+- *A hook called `useGetUsersQuery`
+- A thunk called fetchUsers
 > Queries become `use<Name>Query`, mutations become `use<Name>Mutation`.
 :::
 

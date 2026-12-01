@@ -14,21 +14,21 @@
 
 ## One feature, five ways
 
-Let's take one simple feature: **show the list of cabins**. Here it is built five different ways, from oldest to newest.
+Let's take one simple feature: **show a list of users**. Here it is built five different ways, from oldest to newest.
 
 ### 1. useEffect + useState (classic client fetching)
 
 ```jsx
-function CabinList() {
-  const [cabins, setCabins] = useState([]);
+function UserList() {
+  const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/cabins", { signal: controller.signal })
+    fetch("/api/users", { signal: controller.signal })
       .then((res) => res.json())
-      .then(setCabins)
+      .then(setUsers)
       .catch((err) => err.name !== "AbortError" && setError(err.message))
       .finally(() => setIsLoading(false));
     return () => controller.abort();
@@ -36,7 +36,7 @@ function CabinList() {
 
   if (isLoading) return <Spinner />;
   if (error) return <ErrorMessage message={error} />;
-  return cabins.map((c) => <CabinCard key={c.id} cabin={c} />);
+  return users.map((c) => <UserCard key={c.id} user={c} />);
 }
 ```
 
@@ -45,11 +45,11 @@ Works anywhere, but **you** write the loading, error, cancelling and caching log
 ### 2. React Query (client fetching, with a cache)
 
 ```jsx
-function CabinList() {
-  const { isPending, data: cabins, error } = useQuery({ queryKey: ["cabins"], queryFn: getCabins });
+function UserList() {
+  const { isPending, data: users, error } = useQuery({ queryKey: ["users"], queryFn: getUsers });
   if (isPending) return <Spinner />;
   if (error) return <ErrorMessage message={error.message} />;
-  return cabins.map((c) => <CabinCard key={c.id} cabin={c} />);
+  return users.map((c) => <UserCard key={c.id} user={c} />);
 }
 ```
 
@@ -59,12 +59,12 @@ Still fetched in the browser, but with caching, deduplication, background refres
 
 ```jsx
 export async function loader() {
-  return getCabins();               // starts as soon as the user navigates
+  return getUsers();               // starts as soon as the user navigates
 }
 
-function CabinList() {
-  const cabins = useLoaderData();   // already there when the component renders
-  return cabins.map((c) => <CabinCard key={c.id} cabin={c} />);
+function UserList() {
+  const users = useLoaderData();   // already there when the component renders
+  return users.map((c) => <UserCard key={c.id} user={c} />);
 }
 ```
 
@@ -73,10 +73,10 @@ The fetch starts **at the same time** as the page's code loads, not after the co
 ### 4. Server Component (fetch on the server)
 
 ```jsx
-// app/cabins/page.js (Next.js)
+// app/users/page.js (Next.js)
 export default async function Page() {
-  const cabins = await getCabins();      // runs on the server, next to the database
-  return cabins.map((c) => <CabinCard key={c.id} cabin={c} />);
+  const users = await getUsers();      // runs on the server, next to the database
+  return users.map((c) => <UserCard key={c.id} user={c} />);
 }
 ```
 
@@ -86,11 +86,11 @@ The data is fetched **before** the HTML is sent. The user receives a finished pa
 
 ```jsx
 "use server";
-export async function deleteCabin(id) {
+export async function deleteUser(id) {
   const session = await auth();
   if (!session) throw new Error("Not allowed");
-  await db.cabins.delete(id);
-  revalidatePath("/cabins");             // the Server Component above re-renders with fresh data
+  await db.users.delete(id);
+  revalidatePath("/users");             // the Server Component above re-renders with fresh data
 }
 ```
 
@@ -113,7 +113,7 @@ Press the buttons to compare (the times are illustrative, not measured):
 [[demo:fetchtimeline]]
 
 :::warn Nested waterfalls are even worse
-If `CabinList` fetches cabins in an effect, and each `CabinCard` then fetches its own reviews in another effect, the reviews can't even *start* until the cabins arrive. On the server you can start both at once with `Promise.all`, or let each part stream in with `<Suspense>`.
+If `UserList` fetches users in an effect, and each `UserCard` then fetches that user's posts in another effect, the posts can't even *start* until the users arrive. On the server you can start both at once with `Promise.all`, or let each part stream in with `<Suspense>`.
 :::
 
 ## The decision flow
@@ -290,7 +290,7 @@ Q: A search box that filters products as the user types. Where should the fetchi
 - In a Server Action
 > It depends on interaction after the page loaded, so the browser is right.
 
-Q: Where should "delete this cabin" go in a Next.js app?
+Q: Where should "delete this user" go in a Next.js app?
 - A useEffect
 - A Server Component
 - *A Server Action (or an event handler calling an API)

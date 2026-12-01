@@ -9,7 +9,7 @@
 - Build a mini project from scratch: Mini Blog with the App Router
 :::
 
-This station teaches **Next.js** on its own: you don't need any earlier project. The examples use a cabin-booking website, and the mini project at the end builds a small blog from scratch.
+This station teaches **Next.js** on its own: you don't need any earlier project. All the examples build one small blog, and the mini project at the end puts the pieces together from scratch.
 
 ## What is Next.js?
 
@@ -51,13 +51,13 @@ The server sends dried noodles: they look like the real thing (the HTML is all t
 | Search engines (SEO) | Weak | Excellent |
 | Where data is fetched | Browser | Server, close to the database |
 | JavaScript sent | Everything | Less (Server Components send none) |
-| Best for | Dashboards, tools behind login | Public sites: shops, blogs, booking sites |
+| Best for | Dashboards, tools behind login | Public sites: shops, blogs, news sites |
 
 ## Creating a Next.js app
 
 ```bash
-npx create-next-app@latest the-wild-oasis-website
-cd the-wild-oasis-website
+npx create-next-app@latest my-blog
+cd my-blog
 npm run dev
 ```
 
@@ -68,7 +68,7 @@ The setup asks a few questions (TypeScript, ESLint, Tailwind, `src/` folder, App
 In the **App Router**, the folder structure inside `app/` **is** your URL structure. A route becomes a page when its folder has a **`page.js`** file.
 
 :::analogy Think of folders as street addresses
-`app/cabins/page.js` lives at "/cabins street". `app/cabins/[cabinId]/page.js` is "house number anything on cabins street". No routes file needed: the address is the folder path.
+`app/posts/page.js` lives at "/posts street". `app/posts/[postId]/page.js` is "house number anything on posts street". No routes file needed: the address is the folder path.
 :::
 
 ```text
@@ -80,17 +80,17 @@ app/
 ├── not-found.js               ← 404 page
 ├── about/
 │   └── page.js                ← "/about"
-├── cabins/
-│   ├── page.js                ← "/cabins"
-│   ├── loading.js             ← loading UI just for cabins
-│   └── [cabinId]/
-│       ├── page.js            ← "/cabins/1", "/cabins/89" …
+├── posts/
+│   ├── page.js                ← "/posts"
+│   ├── loading.js             ← loading UI just for posts
+│   └── [postId]/
+│       ├── page.js            ← "/posts/1", "/posts/89" …
 │       └── not-found.js
 ├── account/
 │   ├── layout.js              ← nested layout: sidebar for all account pages
 │   ├── page.js                ← "/account"
 │   ├── profile/page.js        ← "/account/profile"
-│   └── reservations/page.js   ← "/account/reservations"
+│   └── bookmarks/page.js      ← "/account/bookmarks"
 ├── login/page.js
 ├── api/
 │   └── auth/[...nextauth]/route.js   ← an API endpoint
@@ -119,9 +119,9 @@ import Link from "next/link";
 export default function Page() {
   return (
     <main>
-      <h1>Welcome to paradise.</h1>
-      <Link href="/cabins" className="bg-accent-500 px-8 py-6 text-lg font-semibold">
-        Explore luxury cabins
+      <h1>Notes from a small dev team.</h1>
+      <Link href="/posts" className="bg-accent-500 px-8 py-6 text-lg font-semibold">
+        Read the latest posts
       </Link>
     </main>
   );
@@ -137,8 +137,8 @@ import "@/app/_styles/globals.css";
 const josefin = Josefin_Sans({ subsets: ["latin"], display: "swap" });
 
 export const metadata = {
-  title: { template: "%s | The Wild Oasis", default: "Welcome | The Wild Oasis" },
-  description: "Luxurious cabin hotel, located in the heart of the Italian Dolomites",
+  title: { template: "%s | The Mini Blog", default: "Welcome | The Mini Blog" },
+  description: "Short, practical posts about building things with React",
 };
 
 export default function RootLayout({ children }) {
@@ -176,7 +176,7 @@ Layouts **nest**: `/account/profile` is wrapped by the root layout, then the acc
 ```jsx
 import Link from "next/link";
 
-<Link href="/cabins" className="hover:text-accent-400 transition-colors">Cabins</Link>
+<Link href="/posts" className="hover:text-accent-400 transition-colors">Posts</Link>
 ```
 
 `Link` navigates without a page reload and **prefetches** linked pages in the background, so they open almost instantly.
@@ -208,31 +208,31 @@ This is the biggest new idea in modern React. Take your time here.
 ### Fetching data in a Server Component
 
 ```jsx
-// app/cabins/page.js
-import CabinList from "@/app/_components/CabinList";
+// app/posts/page.js
+import PostList from "@/app/_components/PostList";
 
-export const metadata = { title: "Cabins" };
+export const metadata = { title: "Posts" };
 
 export default function Page() {
   return (
     <div>
-      <h1 className="mb-5 text-4xl font-medium text-accent-400">Our Luxury Cabins</h1>
-      <p className="mb-10 text-lg text-primary-200">Cozy yet luxurious cabins, located right in the heart of the Italian Dolomites.</p>
-      <CabinList />
+      <h1 className="mb-5 text-4xl font-medium text-accent-400">All posts</h1>
+      <p className="mb-10 text-lg text-primary-200">Short, practical posts. New ones every week.</p>
+      <PostList />
     </div>
   );
 }
 
-// app/_components/CabinList.js — an async Server Component
-import { getCabins } from "@/app/_lib/data-service";
+// app/_components/PostList.js — an async Server Component
+import { getPosts } from "@/app/_lib/data-service";
 
-export default async function CabinList() {
-  const cabins = await getCabins();         // runs on the server, straight from Supabase
-  if (!cabins.length) return null;
+export default async function PostList() {
+  const posts = await getPosts();         // runs on the server, straight from Supabase
+  if (!posts.length) return null;
 
   return (
     <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:gap-12 xl:gap-14">
-      {cabins.map((cabin) => <CabinCard cabin={cabin} key={cabin.id} />)}
+      {posts.map((post) => <PostCard post={post} key={post.id} />)}
     </div>
   );
 }
@@ -245,12 +245,12 @@ No `useEffect`, no `useState`, no loading flag: the component simply **awaits** 
 import "server-only";               // build error if a Client Component ever imports this file
 import { supabase } from "./supabase";
 
-export async function getCabins() {
+export async function getPosts() {
   const { data, error } = await supabase
-    .from("cabins")
-    .select("id, name, maxCapacity, regularPrice, discount, image")
-    .order("name");
-  if (error) throw new Error("Cabins could not be loaded");
+    .from("posts")
+    .select("id, title, excerpt, readMins, coverImage, publishedAt")
+    .order("publishedAt", { ascending: false });
+  if (error) throw new Error("Posts could not be loaded");
   return data;
 }
 ```
@@ -284,12 +284,12 @@ export default function Counter({ users }) {
 
 ```jsx
 // ✅ Server page renders a client component, which receives server content as children
-// app/cabins/[cabinId]/page.js (server)
-<TextExpander>{description}</TextExpander>      // TextExpander is "use client"
+// app/posts/[postId]/page.js (server)
+<TextExpander>{excerpt}</TextExpander>          // TextExpander is "use client"
 
 // ✅ Passing a Server Component through a Client Component
 <ClientTabs>
-  <ServerReviews cabinId={id} />                 // rendered on the server, slotted in as children
+  <ServerComments postId={id} />                 // rendered on the server, slotted in as children
 </ClientTabs>
 ```
 
@@ -298,34 +298,34 @@ export default function Counter({ users }) {
 A folder in **square brackets** is a dynamic segment. Its value arrives in `params`:
 
 ```jsx
-// app/cabins/[cabinId]/page.js
-import { getCabin, getCabins } from "@/app/_lib/data-service";
+// app/posts/[postId]/page.js
+import { getPost, getPosts } from "@/app/_lib/data-service";
 
 // dynamic metadata for the browser tab and SEO
 export async function generateMetadata({ params }) {
-  const { cabinId } = await params;          // params is a Promise in Next.js 15+
-  const { name } = await getCabin(cabinId);
-  return { title: `Cabin ${name}` };
+  const { postId } = await params;          // params is a Promise in Next.js 15+
+  const { title } = await getPost(postId);
+  return { title };
 }
 
-// pre-build every cabin page at build time (static generation)
+// pre-build every post page at build time (static generation)
 export async function generateStaticParams() {
-  const cabins = await getCabins();
-  return cabins.map((cabin) => ({ cabinId: String(cabin.id) }));
+  const posts = await getPosts();
+  return posts.map((post) => ({ postId: String(post.id) }));
 }
 
 export default async function Page({ params }) {
-  const { cabinId } = await params;
-  const cabin = await getCabin(cabinId);
+  const { postId } = await params;
+  const post = await getPost(postId);
 
   return (
     <div className="mx-auto mt-8 max-w-6xl">
-      <Cabin cabin={cabin} />
-      <h2 className="mb-10 text-center text-5xl font-semibold text-accent-400">
-        Reserve {cabin.name} today. Pay on arrival.
+      <Post post={post} />
+      <h2 className="mb-10 text-center text-3xl font-semibold text-accent-400">
+        Comments
       </h2>
       <Suspense fallback={<Spinner />}>
-        <Reservation cabin={cabin} />
+        <Comments postId={post.id} />
       </Suspense>
     </div>
   );
@@ -333,7 +333,7 @@ export default async function Page({ params }) {
 ```
 
 :::warn Next.js 15+ change: await params
-In Next.js 14 (the course videos) you wrote `params.cabinId` directly. From Next.js 15, `params` and `searchParams` are **Promises**: write `const { cabinId } = await params;`.
+In Next.js 14 and older you wrote `params.postId` directly. From Next.js 15, `params` and `searchParams` are **Promises**: write `const { postId } = await params;`.
 :::
 
 Other folder tricks:
@@ -348,14 +348,14 @@ Other folder tricks:
 Put a `loading.js` next to a `page.js` and Next.js shows it **instantly** while the page's data loads:
 
 ```jsx
-// app/cabins/loading.js
+// app/posts/loading.js
 import Spinner from "@/app/_components/Spinner";
 
 export default function Loading() {
   return (
     <div className="grid items-center justify-center">
       <Spinner />
-      <p className="text-xl text-primary-200">Loading cabin data...</p>
+      <p className="text-xl text-primary-200">Loading posts...</p>
     </div>
   );
 }
@@ -367,9 +367,9 @@ Instead of waiting for the whole page, wrap a slow part in `<Suspense>`. The res
 
 ```jsx
 <div>
-  <h1>Our Luxury Cabins</h1>                 {/* shown immediately */}
+  <h1>All posts</h1>                         {/* shown immediately */}
   <Suspense fallback={<Spinner />} key={filter}>
-    <CabinList filter={filter} />            {/* streamed in when the data arrives */}
+    <PostList filter={filter} />            {/* streamed in when the data arrives */}
   </Suspense>
 </div>
 ```
@@ -404,7 +404,7 @@ export default function NotFound() {
 
 // trigger it from any page or data function
 import { notFound } from "next/navigation";
-if (!cabin) notFound();
+if (!post) notFound();
 ```
 
 ## Images and fonts
@@ -414,11 +414,11 @@ import Image from "next/image";
 import bg from "@/public/bg.png";
 
 // local image: width/height known automatically, blur placeholder for free
-<Image src={bg} fill placeholder="blur" quality={80} className="object-cover object-top" alt="Mountains and forests with two cabins" />
+<Image src={bg} fill placeholder="blur" quality={80} className="object-cover object-top" alt="A desk with a laptop and a cup of tea" />
 
 // remote image: give sizes (or use fill inside a positioned parent)
 <div className="relative aspect-square">
-  <Image src={cabin.image} fill className="object-cover" alt={`Cabin ${cabin.name}`} />
+  <Image src={post.coverImage} fill className="object-cover" alt={post.title} />
 </div>
 ```
 
@@ -429,7 +429,7 @@ import bg from "@/public/bg.png";
 const nextConfig = {
   images: {
     remotePatterns: [
-      { protocol: "https", hostname: "your-project.supabase.co", pathname: "/storage/v1/object/public/cabin-images/**" },
+      { protocol: "https", hostname: "your-project.supabase.co", pathname: "/storage/v1/object/public/post-covers/**" },
     ],
   },
 };
@@ -442,7 +442,7 @@ export default nextConfig;
 
 ```jsx
 // static
-export const metadata = { title: "About", description: "Our family story" };
+export const metadata = { title: "About", description: "Who writes this blog" };
 
 // dynamic: export generateMetadata (see dynamic routes above)
 
@@ -465,21 +465,21 @@ function SideNavigation() {
 }
 ```
 
-## Sharing state through the URL: the cabin filter
+## Sharing state through the URL: the post filter
 
 Server Components can't use `useState`, but they **can** read the URL. So filters live in the URL:
 
 ```jsx
-// app/cabins/page.js (server) — read the filter from searchParams
+// app/posts/page.js (server) — read the filter from searchParams
 export default async function Page({ searchParams }) {
-  const { capacity } = await searchParams;
-  const filter = capacity ?? "all";
+  const { length } = await searchParams;
+  const filter = length ?? "all";
 
   return (
     <div>
       <div className="mb-8 flex justify-end"><Filter /></div>
       <Suspense fallback={<Spinner />} key={filter}>
-        <CabinList filter={filter} />
+        <PostList filter={filter} />
       </Suspense>
     </div>
   );
@@ -493,17 +493,17 @@ export default function Filter() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  const active = searchParams.get("capacity") ?? "all";
+  const active = searchParams.get("length") ?? "all";
 
   function handleFilter(filter) {
     const params = new URLSearchParams(searchParams);
-    params.set("capacity", filter);
+    params.set("length", filter);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   return (
     <div className="flex border border-primary-800">
-      {["all", "small", "medium", "large"].map((f) => (
+      {["all", "short", "medium", "long"].map((f) => (
         <button key={f} onClick={() => handleFilter(f)} className={`px-5 py-2 hover:bg-primary-700 ${f === active ? "bg-primary-700" : ""}`}>
           {f}
         </button>
@@ -512,41 +512,40 @@ export default function Filter() {
   );
 }
 
-// CabinList (server) filters the data
+// PostList (server) filters the data
 let displayed;
-if (filter === "all") displayed = cabins;
-if (filter === "small") displayed = cabins.filter((c) => c.maxCapacity <= 3);
-if (filter === "medium") displayed = cabins.filter((c) => c.maxCapacity >= 4 && c.maxCapacity <= 7);
-if (filter === "large") displayed = cabins.filter((c) => c.maxCapacity >= 8);
+if (filter === "all") displayed = posts;
+if (filter === "short") displayed = posts.filter((p) => p.readMins <= 3);
+if (filter === "medium") displayed = posts.filter((p) => p.readMins >= 4 && p.readMins <= 7);
+if (filter === "long") displayed = posts.filter((p) => p.readMins >= 8);
 ```
 
 ## Sharing state between Client Components: Context
 
-The reservation form and the date picker are siblings, both client components, and both need the selected date range. Use Context, with the provider as a **Client Component** placed in a layout:
+The "Save for later" button on each post card and the saved-posts counter in the header are both client components, far apart in the tree, and both need the list of saved posts. Use Context, with the provider as a **Client Component** placed in a layout:
 
 ```jsx
-// app/_components/ReservationContext.js
+// app/_components/BookmarksContext.js
 "use client";
 import { createContext, useContext, useState } from "react";
 
-const ReservationContext = createContext();
-const initialState = { from: undefined, to: undefined };
+const BookmarksContext = createContext();
 
-function ReservationProvider({ children }) {
-  const [range, setRange] = useState(initialState);
-  const resetRange = () => setRange(initialState);
-  return <ReservationContext.Provider value={{ range, setRange, resetRange }}>{children}</ReservationContext.Provider>;
+function BookmarksProvider({ children }) {
+  const [saved, setSaved] = useState([]);
+  const toggleSaved = (id) => setSaved((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  return <BookmarksContext.Provider value={{ saved, toggleSaved }}>{children}</BookmarksContext.Provider>;
 }
 
-function useReservation() {
-  const context = useContext(ReservationContext);
+function useBookmarks() {
+  const context = useContext(BookmarksContext);
   if (context === undefined) throw new Error("Context was used outside provider");
   return context;
 }
-export { ReservationProvider, useReservation };
+export { BookmarksProvider, useBookmarks };
 
 // app/layout.js (server) can render the client provider around {children}
-<ReservationProvider>{children}</ReservationProvider>
+<BookmarksProvider>{children}</BookmarksProvider>
 ```
 
 The children are still Server Components; only the provider is client code.
@@ -563,11 +562,11 @@ NEXT_PUBLIC_SITE_NAME=...       # NEXT_PUBLIC_ = also sent to the browser
 Anything **without** `NEXT_PUBLIC_` stays on the server. Never prefix a secret with `NEXT_PUBLIC_`.
 
 :::try Try it yourself
-Build a small "Recipes" site with Next.js:
-1. `/` home page, `/recipes` list (Server Component fetching from `https://dummyjson.com/recipes`), `/recipes/[id]` detail page with `generateMetadata` and `generateStaticParams`.
+Build a small "Countries" site with Next.js:
+1. `/` home page, `/countries` list (Server Component fetching from `https://restcountries.com/v3.1/all?fields=name,cca3,region,flags`), `/countries/[code]` detail page with `generateMetadata` and `generateStaticParams`.
 2. Add `loading.js`, `error.js` and `not-found.js`.
-3. Add a client `Filter` for cuisine using the URL, and a client "Save to favourites" button.
-4. Use `next/image` for the photos (allow the domain in `next.config`).
+3. Add a client `Filter` for region using the URL, and a client "Save to favourites" button.
+4. Use `next/image` for the flags (allow the domain in `next.config`).
 :::
 
 ## Mini project: Mini Blog with the App Router
@@ -733,11 +732,11 @@ Q: Can a Server Component use useState or onClick?
 - *No; state, effects and event handlers need a Client Component
 > Server Components run only on the server and ship no JavaScript.
 
-Q: Which file creates the page at `/cabins/42`?
-- `app/cabins/42.js`
-- *`app/cabins/[cabinId]/page.js`
-- `pages/cabins.js`
-> Square brackets make a dynamic segment; `cabinId` will be "42".
+Q: Which file creates the page at `/posts/42`?
+- `app/posts/42.js`
+- *`app/posts/[postId]/page.js`
+- `pages/posts.js`
+> Square brackets make a dynamic segment; `postId` will be "42".
 
 Q: What is hydration?
 - Fetching data on the server

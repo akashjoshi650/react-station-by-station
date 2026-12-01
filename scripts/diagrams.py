@@ -8,7 +8,7 @@ BLUE, ORANGE, PURPLE, GREEN, RED, GREY = "#087ea4", "#f97316", "#7c3aed", "#10b9
 
 # 1. UI = f(state)
 d = D(680, 210)
-d.box("state", 20, 40, 170, 80, "State (data)|~cart: [pizza, pizza]|~isOpen: true", "orange")
+d.box("state", 20, 40, 170, 80, "State (data)|~cart: [mug, lamp]|~isOpen: true", "orange")
 d.box("react", 255, 40, 170, 80, "React|calls your components|and updates the DOM", "dark")
 d.box("ui", 490, 40, 170, 80, "UI on screen|2 items in cart|panel open", "blue")
 d.arrow("state", "react", "render")
@@ -21,11 +21,11 @@ figs["ui-sync"] = d
 d = D(680, 250)
 d.box("app", 280, 15, 120, 44, "<App />", "dark")
 d.box("h", 60, 100, 120, 44, "<Header />", "blue")
-d.box("m", 280, 100, 120, 44, "<Menu />", "blue")
+d.box("m", 280, 100, 120, 44, "<TeamList />", "blue")
 d.box("f", 500, 100, 120, 44, "<Footer />", "blue")
 for i, x in enumerate([150, 280, 410]):
-    d.box(f"p{i}", x, 190, 120, 50, f"<Pizza />|~name=\"{['Focaccia','Margherita','Spinaci'][i]}\"", "green", fs=12)
-d.box("o", 545, 190, 115, 50, "<Order />|~closeHour={22}", "green", fs=12)
+    d.box(f"p{i}", x, 190, 120, 50, f"<ProfileCard />|~name=\"{['Asha','Ravi','Meera'][i]}\"", "green", fs=12)
+d.box("o", 545, 190, 115, 50, "<OnlineBadge />|~until={18}", "green", fs=12)
 for c in ["h", "m", "f"]:
     d.arrow("app", c)
 for i in range(3):
@@ -51,14 +51,14 @@ figs["state-flow"] = d
 
 # 4. Lifting state up
 d = D(680, 265)
-d.box("app", 220, 15, 240, 70, "<App />|~const [items, setItems] = useState([])|~handleAdd · handleDelete · handleToggle", "dark", fs=12.5)
-d.box("form", 30, 170, 170, 60, "<Form />|adds new items", "orange")
-d.box("list", 255, 170, 170, 60, "<PackingList />|shows items", "blue")
-d.box("stats", 480, 170, 170, 60, "<Stats />|derives % packed", "green")
-d.arrow("app", "form", "onAddItem", sa="b", sb="t", ta=0.25, tb=0.65, color=ORANGE, lx=-10)
-d.arrow("form", "app", "onAddItem(newItem)", sa="t", sb="l", ta=0.3, tb=0.75, via=[(81, 68)], color=ORANGE, dashed=True, ly=0, lx=0)
-d.arrow("app", "list", "items + handlers", sa="b", sb="t", color=BLUE)
-d.arrow("app", "stats", "items", sa="b", sb="t", ta=0.8, tb=0.4, color=GREEN)
+d.box("app", 220, 15, 240, 70, "<App />|~[expenses, setExpenses] = useState([])|~handleAdd · handleDelete · handleToggle", "dark", fs=12.5)
+d.box("form", 30, 170, 170, 60, "<ExpenseForm />|adds expenses", "orange")
+d.box("list", 255, 170, 170, 60, "<ExpenseList />|shows expenses", "blue")
+d.box("stats", 480, 170, 170, 60, "<Summary />|derives the total", "green")
+d.arrow("app", "form", "onAddExpense", sa="b", sb="t", ta=0.25, tb=0.65, color=ORANGE, lx=-10)
+d.arrow("form", "app", "onAddExpense(expense)", sa="t", sb="l", ta=0.3, tb=0.75, via=[(81, 68)], color=ORANGE, dashed=True, ly=0, lx=0)
+d.arrow("app", "list", "expenses + handlers", sa="b", sb="t", color=BLUE)
+d.arrow("app", "stats", "expenses", sa="b", sb="t", ta=0.8, tb=0.4, color=GREEN)
 d.text(340, 255, "data flows down as props · change requests flow up as callbacks", size=10.5, color="#64748b", italic=True)
 figs["lifting-state"] = d
 
@@ -139,7 +139,7 @@ figs["reducer-flow"] = d
 # 9. Router
 d = D(680, 300)
 d.box("url", 20, 15, 640, 40, "", "white")
-segs = [("/app", 30, 80, "orange"), ("/cities", 120, 100, "blue"), ("/42", 230, 60, "purple"), ("?lat=38.7&lng=-9.1", 300, 200, "green")]
+segs = [("/app", 30, 80, "orange"), ("/recipes", 120, 100, "blue"), ("/42", 230, 60, "purple"), ("?servings=4", 300, 200, "green")]
 for i, (s, x, w, c) in enumerate(segs):
     d.box(f"u{i}", x, 21, w, 28, "~" + s, c, r=5, fs=12)
 d.text(590, 40, "← the URL", size=11, color="#64748b")
@@ -147,9 +147,9 @@ d.box("lay", 20, 110, 250, 175, "", "orange")
 d.text(30, 128, "<AppLayout />  path=\"app\"", size=11, color="#7c2d12", anchor="start", mono=True)
 d.box("side", 35, 140, 220, 130, "", "white")
 d.text(45, 158, "<Sidebar />", size=11, color="#334155", anchor="start", mono=True)
-d.box("out", 50, 170, 190, 85, "<Outlet />|renders the matching|child route here:|~<City />  path=\"cities/:id\"", "blue", fs=11.5)
+d.box("out", 50, 170, 190, 85, "<Outlet />|renders the matching|child route here:|~<Recipe />  path=\"recipes/:id\"", "blue", fs=11.5)
 d.box("par", 330, 125, 330, 60, "useParams()|~→ { id: \"42\" }", "purple")
-d.box("sp", 330, 215, 330, 60, "useSearchParams()|~→ searchParams.get(\"lat\") === \"38.7\"", "green")
+d.box("sp", 330, 215, 330, 60, "useSearchParams()|~→ searchParams.get(\"servings\") === \"4\"", "green")
 d.arrow("u0", "lay", "", sa="b", sb="t", tb=0.2, color=ORANGE)
 d.arrow("u1", "out", "", sa="b", sb="r", via=[(170, 92), (292, 92), (292, 212.5)], color=BLUE)
 d.arrow("u2", "par", "", sa="b", sb="t", tb=0.15, color=PURPLE, via=[(260, 72), (380, 72)])
@@ -193,30 +193,30 @@ figs["redux-flow"] = d
 
 # 12. React Query
 d = D(680, 300)
-d.box("c1", 15, 20, 175, 56, "<CabinTable />|~useQuery(['cabins'])", "blue", fs=11.5)
-d.box("c2", 15, 96, 175, 56, "<Dashboard />|~useQuery(['cabins'])", "blue", fs=11.5)
-d.box("c3", 15, 200, 175, 66, "<DeleteButton />|~useMutation(deleteCabin)", "orange", fs=11.5)
+d.box("c1", 15, 20, 175, 56, "<BookList />|~useQuery(['books'])", "blue", fs=11.5)
+d.box("c2", 15, 96, 175, 56, "<ReadingStats />|~useQuery(['books'])", "blue", fs=11.5)
+d.box("c3", 15, 200, 175, 66, "<DeleteButton />|~useMutation(deleteBook)", "orange", fs=11.5)
 d.box("cache", 265, 20, 190, 160, "", "dark")
 d.text(360, 42, "QUERY CACHE", size=12, color="#ffffff", weight="700")
-d.box("k1", 280, 55, 160, 48, "['cabins']|fresh → serve from cache", "green", fs=11)
-d.box("k2", 280, 115, 160, 48, "['bookings', 'all', 1]|stale → refetch in bg", "orange", fs=11)
+d.box("k1", 280, 55, 160, 48, "['books']|fresh → serve from cache", "green", fs=11)
+d.box("k2", 280, 115, 160, 48, "['books', 'reading', 1]|stale → refetch in bg", "orange", fs=11)
 d.box("srv", 525, 60, 140, 80, "Server|Supabase / API", "grey")
 d.arrow("c1", "cache", "", sa="r", sb="l", tb=0.25)
 d.arrow("c2", "cache", "", sa="r", sb="l", tb=0.55)
 d.arrow("cache", "srv", "fetch once,|deduplicated", sa="r", sb="l", ta=0.35, tb=0.3, color=GREY, lcolor="#475569")
 d.arrow("srv", "cache", "data", sa="l", sb="r", ta=0.75, tb=0.6, color=GREEN)
 d.arrow("c3", "srv", "1. mutate()", sa="r", sb="b", ta=0.3, via=[(595, 219.8)], color=ORANGE, lx=120)
-d.arrow("c3", "cache", "2. onSuccess → invalidateQueries(['cabins'])", sa="r", sb="b", ta=0.8, via=[(360, 252.8)], color=ORANGE, lx=40, ly=16)
+d.arrow("c3", "cache", "2. onSuccess → invalidateQueries(['books'])", sa="r", sb="b", ta=0.8, via=[(360, 252.8)], color=ORANGE, lx=40, ly=16)
 figs["react-query"] = d
 
 # 13. Server vs client components
 d = D(680, 300)
 d.box("page", 260, 15, 160, 46, "page.js|Server", "dark")
 d.box("hdr", 30, 105, 150, 46, "<Header />|Server", "dark")
-d.box("list", 260, 105, 160, 46, "<CabinList />|Server · awaits DB", "dark")
+d.box("list", 260, 105, 160, 46, "<PostList />|Server · awaits DB", "dark")
 d.box("filt", 500, 105, 150, 46, "<Filter />|Client · onClick", "cyan")
-d.box("card", 165, 200, 150, 46, "<CabinCard />|Server", "dark")
-d.box("res", 360, 200, 170, 46, "<ReservationForm />|Client · useState", "cyan")
+d.box("card", 165, 200, 150, 46, "<PostCard />|Server", "dark")
+d.box("res", 360, 200, 170, 46, "<LikeButton />|Client · useState", "cyan")
 d.box("db", 30, 200, 100, 46, "Database", "grey")
 d.arrow("page", "hdr"); d.arrow("page", "list"); d.arrow("page", "filt", "~props")
 d.arrow("list", "card"); d.arrow("list", "res", "~serialisable props", lx=25)
@@ -259,10 +259,10 @@ figs["rerender"] = d
 # 16. Compound components
 d = D(680, 250)
 d.region(15, 15, 650, 225, "<Modal>  — owns openName state, shares open() / close() via ModalContext", PURPLE, "#faf8ff")
-d.box("o", 40, 55, 270, 70, "<Modal.Open opens=\"cabin-form\">|clones its child and adds|~onClick={() => open(\"cabin-form\")}", "purple", fs=11.5)
-d.box("w", 370, 55, 270, 70, "<Modal.Window name=\"cabin-form\">|renders only when open,|into document.body (portal)", "purple", fs=11.5)
-d.box("btn", 90, 165, 170, 50, "<Button>|Add new cabin", "blue", fs=11.5)
-d.box("frm", 420, 165, 170, 50, "<CreateCabinForm />|gets onCloseModal", "blue", fs=11.5)
+d.box("o", 40, 55, 270, 70, "<Modal.Open opens=\"product-form\">|clones its child and adds|~onClick={() => open(\"product-form\")}", "purple", fs=11.5)
+d.box("w", 370, 55, 270, 70, "<Modal.Window name=\"product-form\">|renders only when open,|into document.body (portal)", "purple", fs=11.5)
+d.box("btn", 90, 165, 170, 50, "<Button>|Add new product", "blue", fs=11.5)
+d.box("frm", 420, 165, 170, 50, "<CreateProductForm />|gets onCloseModal", "blue", fs=11.5)
 d.arrow("o", "btn", "child"); d.arrow("w", "frm", "child")
 d.arrow("o", "w", "shared context", color=PURPLE, both=True)
 figs["compound"] = d
@@ -296,7 +296,7 @@ for i in range(4):
 d.box("db", 278, 140, 120, 40, "Database / API", "grey", fs=11.5)
 d.arrow("s2", "db", "", both=True, color=GREY)
 d.text(10, 210, "LATER NAVIGATION  (<Link> click)", size=10.5, color=GREEN, anchor="start", weight="700")
-steps2 = [("<Link href=\"/cabins\">|click", "grey"), ("Server renders|only new segments", "dark"), ("RSC payload|(not full HTML)", "blue"), ("React merges it|layouts & state kept", "green")]
+steps2 = [("<Link href=\"/posts\">|click", "grey"), ("Server renders|only new segments", "dark"), ("RSC payload|(not full HTML)", "blue"), ("React merges it|layouts & state kept", "green")]
 for i, (s, c) in enumerate(steps2):
     d.box(f"n{i}", 10 + i * 170, 222, 150, 60, s, c, fs=11.5)
 for i in range(3):
@@ -332,10 +332,10 @@ figs["immer"] = d
 d = D(680, 280)
 d.box("in", 15, 20, 290, 240, "", "white")
 d.text(160, 42, "You write: createSlice({ … })", size=12, color="#0f172a", weight="700")
-d.box("i1", 35, 58, 250, 40, "~name: \"cart\"", "blue", fs=12)
-d.box("i2", 35, 108, 250, 40, "~initialState: { cart: [] }", "blue", fs=12)
-d.box("i3", 35, 158, 250, 84, "~reducers: {|~  addItem(state, action) {…},|~  deleteItem(state, action) {…}|~}", "blue", fs=12)
-d.box("o1", 395, 40, 270, 90, "slice.actions|~addItem(x) →|~{ type: \"cart/addItem\", payload: x }", "green", fs=12)
+d.box("i1", 35, 58, 250, 40, "~name: \"watchlist\"", "blue", fs=12)
+d.box("i2", 35, 108, 250, 40, "~initialState: { movies: [] }", "blue", fs=12)
+d.box("i3", 35, 158, 250, 84, "~reducers: {|~  addMovie(state, action) {…},|~  removeMovie(state, action) {…}|~}", "blue", fs=12)
+d.box("o1", 395, 40, 270, 90, "slice.actions|~addMovie(x) →|~{ type: \"watchlist/addMovie\", payload: x }", "green", fs=12)
 d.box("o2", 395, 160, 270, 80, "slice.reducer|one reducer function|→ add to configureStore", "purple", fs=12)
 d.arrow("in", "o1", "generates", sa="r", sb="l", ta=0.32, color=GREEN)
 d.arrow("in", "o2", "generates", sa="r", sb="l", ta=0.75, color=PURPLE)

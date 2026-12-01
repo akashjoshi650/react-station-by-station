@@ -29,7 +29,7 @@ But don't split everything into tiny pieces from the start. **Start with bigger 
 
 | Kind of component | Has state? | Example |
 |---|---|---|
-| Presentational | No: props in, JSX out | `Logo`, `Button`, `Movie` |
+| Presentational | No: props in, JSX out | `Logo`, `Button`, `QuestionCard` |
 | Stateful | Yes, its own | `SearchBar`, `Form`, `StarRating` |
 | Structural (layout) | Usually no | `App`, `Layout`, `Main` |
 
@@ -59,17 +59,17 @@ The student in the last row needs a note from the front. It goes hand to hand th
 Two levels: fine. Five levels: painful. Fixes, in order of simplicity:
 
 1. **Component composition** (next section),
-2. **Context API** (chapter 11),
-3. A **global store** like Redux (chapters 13–16).
+2. **Context API** (the Context station),
+3. A **global store** like Redux (the Redux stations).
 
 ## Component composition
 
-Instead of a component deciding *what* to render inside it, let it accept `children`. The parent fills it in.
+Instead of a component deciding *what* to render inside it, let it accept `children`. The parent fills it in. Our example for this station is a small **help center**: a list of questions people ask, and the ones you've saved.
 
 ```jsx
-// ❌ Main must accept "movies" just to pass it to ListBox
-function Main({ movies }) {
-  return <main><ListBox movies={movies} /></main>;
+// ❌ Main must accept "questions" just to pass it to ListBox
+function Main({ questions }) {
+  return <main><ListBox questions={questions} /></main>;
 }
 
 // ✅ Main is just an empty layout box
@@ -91,46 +91,46 @@ function Box({ children }) {
 }
 
 export default function App() {
-  const [movies, setMovies] = useState(tempMovieData);
-  const [watched, setWatched] = useState(tempWatchedData);
+  const [questions, setQuestions] = useState(sampleQuestions);
+  const [saved, setSaved] = useState([]);
 
   return (
     <Main>
-      <Box><MovieList movies={movies} /></Box>
-      <Box><WatchedSummary watched={watched} /><WatchedList watched={watched} /></Box>
+      <Box><QuestionList questions={questions} /></Box>
+      <Box><SavedSummary saved={saved} /><SavedList saved={saved} /></Box>
     </Main>
   );
 }
 ```
 
-Now `App` hands `movies` straight to `MovieList`. No drilling, and `Box` is reusable for anything.
+Now `App` hands `questions` straight to `QuestionList`. No drilling, and `Box` is reusable for anything.
 
-## The Eat-'N-Split decisions
+## Deciding where state lives: the help center
 
-In this project you list friends, select one, and split a bill. Look at where each piece of state goes:
+In the help center you list questions, select one to read its answer, ask a new question, and mark answers as helpful. Look at where each piece of state goes:
 
 | State | Needed by | Lives in |
 |---|---|---|
-| `friends` list | FriendsList, FormSplitBill | App |
-| `selectedFriend` | FriendsList (highlight), FormSplitBill | App |
-| `showAddFriend` | the button and the form | App |
-| bill, paidByUser, whoIsPaying | only the split form | FormSplitBill (local) |
-| who owes whom | — | derived from `balance` |
+| `questions` list | QuestionList, AnswerPanel | App |
+| `selectedQuestion` | QuestionList (highlight), AnswerPanel | App |
+| `showAskForm` | the button and the form | App |
+| text typed into the new question | only the ask form | AskForm (local) |
+| how many are still unanswered | — | derived from `questions` |
 
 ```jsx
-function handleSplitBill(value) {
-  setFriends((friends) =>
-    friends.map((friend) =>
-      friend.id === selectedFriend.id ? { ...friend, balance: friend.balance + value } : friend
+function handleMarkHelpful(value) {
+  setQuestions((questions) =>
+    questions.map((q) =>
+      q.id === selectedQuestion.id ? { ...q, helpfulCount: q.helpfulCount + value } : q
     )
   );
-  setSelectedFriend(null);
+  setSelectedQuestion(null);
 }
 ```
 
 ## Building a reusable component: StarRating
 
-A reusable component is like a mini library. Other developers use it through its **props**, which are its "settings panel" (its **API**). Give every setting a sensible **default**.
+A help center needs a way to rate answers. Let's build that as a reusable component. A reusable component is like a mini library. Other developers use it through its **props**, which are its "settings panel" (its **API**). Give every setting a sensible **default**.
 
 ```jsx
 export default function StarRating({
@@ -177,7 +177,7 @@ export default function StarRating({
 <StarRating />
 <StarRating maxRating={10} />
 <StarRating color="red" size={24} messages={["Terrible", "Bad", "Okay", "Good", "Amazing"]} />
-<StarRating onSetRating={setMovieRating} />
+<StarRating onSetRating={setAnswerRating} />
 ```
 
 Two lessons hide in here:
@@ -186,7 +186,7 @@ Two lessons hide in here:
 2. Hover preview is **separate state** from the real rating: temporary UI state vs real data.
 
 :::tip TypeScript is the modern way to document props
-The course shows PropTypes. In most jobs, TypeScript does this job instead: `type Props = { maxRating?: number; onSetRating?: (r: number) => void }`. Learn basic TypeScript after this course.
+Older code uses PropTypes. In most jobs, TypeScript does this job instead: `type Props = { maxRating?: number; onSetRating?: (r: number) => void }`. The TypeScript station covers it.
 :::
 
 :::try Try it yourself: TextExpander

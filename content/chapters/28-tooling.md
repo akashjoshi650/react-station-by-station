@@ -174,7 +174,7 @@ git restore src/App.jsx               # throw away uncommitted changes in a file
 ### The feature-branch workflow
 
 1. `main` always works and is what's deployed.
-2. For each task, create a branch: `feature/booking-filter`, `fix/cart-total`.
+2. For each task, create a branch: `feature/quote-search`, `fix/share-button`.
 3. Commit small, logical steps with clear messages.
 4. Push the branch and open a **pull request (PR)** on GitHub.
 5. Automatic checks run (lint, tests, build); a teammate **reviews** the code.
@@ -275,7 +275,7 @@ npm run preview        # test the production build locally
 1. Push to GitHub.
 2. On **Netlify** or **Vercel**: "Add new project" → pick the repo. Build command `npm run build`, output folder `dist`.
 3. Add your environment variables in the dashboard.
-4. **Single-page app redirects**: when someone opens `/cabins` directly, the server must still send `index.html` (React Router handles the rest). Otherwise they get a 404.
+4. **Single-page app redirects**: when someone opens `/quotes` directly, the server must still send `index.html` (React Router handles the rest). Otherwise they get a 404.
 
 ```text
 # Netlify: public/_redirects
@@ -306,20 +306,20 @@ Buy a domain (from any registrar), then in Vercel/Netlify **Domains → Add**, a
 ## A great README
 
 ```markdown
-# The Wild Oasis — Hotel Management Dashboard
+# Quote of the Day
 
-Internal app for a boutique hotel to manage cabins, bookings and check-ins.
+A small app that shows a new quote every day, lets you save favourites and share them.
 
-**Live demo:** https://the-wild-oasis.vercel.app (test login: test@example.com / test1234)
+**Live demo:** https://quote-of-the-day.vercel.app (test login: test@example.com / test1234)
 
-![Dashboard screenshot](./screenshot.png)
+![App screenshot](./screenshot.png)
 
 ## Features
 - Authentication with protected routes
-- Cabins CRUD with image upload
-- Bookings with filtering, sorting and server-side pagination
-- Check-in / check-out flow
-- Dashboard with sales and occupancy charts
+- Favourites saved per user
+- Search and filter by author, with the filter in the URL
+- Share a quote as an image
+- Stats page with a chart of your most-saved authors
 - Dark mode
 
 ## Tech stack
@@ -337,7 +337,7 @@ Server state vs UI state, compound components, optimistic updates…
 :::try Try it yourself
 1. Add ESLint (with the hooks and a11y plugins) and Prettier to one of your projects; fix every warning.
 2. Add Husky + lint-staged and a GitHub Actions CI workflow.
-3. Deploy the project, set up SPA redirects, and test a deep link like `/cabins/1` in a new tab.
+3. Deploy the project, set up SPA redirects, and test a deep link like `/quotes/1` in a new tab.
 4. Write a README like the example, with a screenshot and a demo login.
 :::
 
@@ -434,9 +434,9 @@ jobs:
 :::
 
 :::quiz
-Q: A deployed React Router app shows 404 when you refresh on /cabins. Why?
+Q: A deployed React Router app shows 404 when you refresh on /quotes. Why?
 - React Router is broken
-- *The server doesn't know /cabins; add a rewrite so every path serves index.html
+- *The server doesn't know /quotes; add a rewrite so every path serves index.html
 - The build failed
 > SPAs need the host to send index.html for every route.
 

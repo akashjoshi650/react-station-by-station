@@ -62,7 +62,7 @@ A plain `<a href="/pricing">` reloads the whole website and wipes all your state
 
 ## Nested routes and Outlet
 
-Think of a travel app whose `/app` page has a sidebar that always shows, and inside it the content changes: list of cities, list of countries, or a form.
+Our example for this station is a **recipe book**. Its `/app` page has a sidebar that always shows, and inside it the content changes: the list of recipes, the list of cuisines, or a form to add a recipe.
 
 [[fig:router|How the URL maps to nested components, params and query strings.]]
 
@@ -70,11 +70,11 @@ Think of a travel app whose `/app` page has a sidebar that always shows, and ins
 <Routes>
   <Route index element={<Homepage />} />
   <Route path="app" element={<AppLayout />}>
-    <Route index element={<Navigate replace to="cities" />} />
-    <Route path="cities" element={<CityList />} />
-    <Route path="cities/:id" element={<City />} />
-    <Route path="countries" element={<CountryList />} />
-    <Route path="form" element={<Form />} />
+    <Route index element={<Navigate replace to="recipes" />} />
+    <Route path="recipes" element={<RecipeList />} />
+    <Route path="recipes/:id" element={<Recipe />} />
+    <Route path="cuisines" element={<CuisineList />} />
+    <Route path="new" element={<NewRecipeForm />} />
   </Route>
 </Routes>
 ```
@@ -87,8 +87,8 @@ function Sidebar() {
     <aside>
       <Logo />
       <AppNav />
-      <Outlet />     {/* CityList, CountryList or Form appears here */}
-      <footer>© WorldWise</footer>
+      <Outlet />     {/* RecipeList, CuisineList or NewRecipeForm appears here */}
+      <footer>© Recipe Book</footer>
     </aside>
   );
 }
@@ -102,30 +102,30 @@ The layout is the wall and frame (always there). `<Outlet />` is the empty space
 
 The URL is a great place for state that should be **shareable**: send someone the link, and they see exactly what you see.
 
-### URL params: `/cities/:id`
+### URL params: `/recipes/:id`
 
 ```jsx
-<Link to={`/app/cities/${city.id}`}>{city.cityName}</Link>
+<Link to={`/app/recipes/${recipe.id}`}>{recipe.name}</Link>
 
 import { useParams } from "react-router-dom";
-function City() {
-  const { id } = useParams();   // "/app/cities/42" → id = "42"
+function Recipe() {
+  const { id } = useParams();   // "/app/recipes/42" → id = "42"
 }
 ```
 
-### Query strings: `?lat=38.7&lng=-9.1`
+### Query strings: `?servings=4&unit=metric`
 
 ```jsx
-<Link to={`${city.id}?lat=${city.position.lat}&lng=${city.position.lng}`}>...</Link>
+<Link to={`${recipe.id}?servings=4&unit=metric`}>...</Link>
 
 import { useSearchParams } from "react-router-dom";
-function Map() {
+function Ingredients() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const lat = searchParams.get("lat");
-  const lng = searchParams.get("lng");
+  const servings = Number(searchParams.get("servings") ?? 2);
+  const unit = searchParams.get("unit") ?? "metric";
 
   // change the URL (and re-render)
-  setSearchParams({ lat: 23, lng: 50 });
+  setSearchParams({ servings: 6, unit: "imperial" });
 }
 ```
 
@@ -137,15 +137,15 @@ function Map() {
 import { useNavigate, Navigate } from "react-router-dom";
 
 const navigate = useNavigate();
-navigate("/app/form");                    // go to a page
+navigate("/app/new");                     // go to a page
 navigate(-1);                             // go back, like the browser's back button
 navigate("/app", { replace: true });      // replace the history entry (e.g. after login)
 
 // Redirect inside JSX
-<Navigate replace to="cities" />
+<Navigate replace to="recipes" />
 ```
 
-## The modern data router (Fast React Pizza)
+## The modern data router
 
 In newer React Router (6.4+), a route can **load its data itself**, before the component even renders. No more "show the page, then fetch in a useEffect, then show a spinner".
 
@@ -162,10 +162,10 @@ const router = createBrowserRouter([
     errorElement: <Error />,
     children: [
       { path: "/", element: <Home /> },
-      { path: "/menu", element: <Menu />, loader: menuLoader },
-      { path: "/cart", element: <Cart /> },
-      { path: "/order/new", element: <CreateOrder />, action: createOrderAction },
-      { path: "/order/:orderId", element: <Order />, loader: orderLoader },
+      { path: "/recipes", element: <RecipeList />, loader: recipesLoader },
+      { path: "/shopping-list", element: <ShoppingList /> },
+      { path: "/recipes/new", element: <NewRecipe />, action: createRecipeAction },
+      { path: "/recipes/:recipeId", element: <Recipe />, loader: recipeLoader },
     ],
   },
 ]);
@@ -178,22 +178,22 @@ export default function App() {
 ### Loaders: read data
 
 ```jsx
-// Menu.jsx
+// RecipeList.jsx
 import { useLoaderData } from "react-router-dom";
-import { getMenu } from "../../services/apiRestaurant";
+import { getRecipes } from "../../services/apiRecipes";
 
-export async function menuLoader() {
-  return getMenu();                 // runs BEFORE <Menu /> renders
+export async function recipesLoader() {
+  return getRecipes();              // runs BEFORE <RecipeList /> renders
 }
 
-export default function Menu() {
-  const menu = useLoaderData();     // the data is already here
-  return <ul>{menu.map((pizza) => <MenuItem pizza={pizza} key={pizza.id} />)}</ul>;
+export default function RecipeList() {
+  const recipes = useLoaderData();  // the data is already here
+  return <ul>{recipes.map((recipe) => <RecipeItem recipe={recipe} key={recipe.id} />)}</ul>;
 }
 
-// Order.jsx — loaders get the URL params
-export async function orderLoader({ params }) {
-  return getOrder(params.orderId);
+// Recipe.jsx — loaders get the URL params
+export async function recipeLoader({ params }) {
+  return getRecipe(params.recipeId);
 }
 ```
 
@@ -202,29 +202,31 @@ export async function orderLoader({ params }) {
 ```jsx
 import { Form, redirect, useActionData, useNavigation } from "react-router-dom";
 
-export async function createOrderAction({ request }) {
+export async function createRecipeAction({ request }) {
   const formData = await request.formData();
   const data = Object.fromEntries(formData);
 
   const errors = {};
-  if (!isValidPhone(data.phone)) errors.phone = "Please give us a correct phone number.";
+  if (!(Number(data.minutes) > 0)) errors.minutes = "Please give a cooking time in minutes.";
   if (Object.keys(errors).length > 0) return errors;     // shown with useActionData()
 
-  const newOrder = await createOrder({ ...data, cart: JSON.parse(data.cart), priority: data.priority === "on" });
-  return redirect(`/order/${newOrder.id}`);
+  const newRecipe = await createRecipe({ ...data, steps: data.steps.split("\n"), vegetarian: data.vegetarian === "on" });
+  return redirect(`/recipes/${newRecipe.id}`);
 }
 
-function CreateOrder() {
+function NewRecipe() {
   const navigation = useNavigation();
   const isSubmitting = navigation.state === "submitting";
   const formErrors = useActionData();
 
   return (
     <Form method="POST">
-      <input name="customer" required />
-      <input name="phone" type="tel" required />
-      {formErrors?.phone && <p>{formErrors.phone}</p>}
-      <button disabled={isSubmitting}>{isSubmitting ? "Placing order..." : "Order now"}</button>
+      <input name="name" required />
+      <input name="minutes" type="number" required />
+      {formErrors?.minutes && <p>{formErrors.minutes}</p>}
+      <textarea name="steps" placeholder="One step per line" />
+      <label><input type="checkbox" name="vegetarian" /> Vegetarian</label>
+      <button disabled={isSubmitting}>{isSubmitting ? "Saving recipe..." : "Save recipe"}</button>
     </Form>
   );
 }
@@ -240,7 +242,7 @@ function AppLayout() {
       {navigation.state === "loading" && <Loader />}
       <Header />
       <main><Outlet /></main>
-      <CartOverview />
+      <ShoppingListBar />
     </div>
   );
 }
@@ -393,8 +395,8 @@ Q: Where does a nested route's component appear?
 - In a new browser tab
 > Outlet is the placeholder for the matching child route.
 
-Q: In `/app/cities/42?lat=10`, how do you read `42` and `10`?
-- *`useParams()` for 42, `useSearchParams()` for 10
+Q: In `/app/recipes/42?servings=4`, how do you read `42` and `4`?
+- *`useParams()` for 42, `useSearchParams()` for 4
 - `useSearchParams()` for both
 - `useLocation()` only
 > Params are parts of the path; search params are after the `?`.

@@ -255,31 +255,31 @@ import DatePicker from "react-datepicker";
 
 ## Dynamic lists of fields: useFieldArray
 
-For "add another guest", "add another skill" forms:
+For "add another skill", "add another link" forms:
 
 ```jsx
 import { useFieldArray, useForm } from "react-hook-form";
 
-function GuestsForm() {
-  const { register, control, handleSubmit } = useForm({ defaultValues: { guests: [{ name: "" }] } });
-  const { fields, append, remove } = useFieldArray({ control, name: "guests" });
+function SkillsForm() {
+  const { register, control, handleSubmit } = useForm({ defaultValues: { skills: [{ name: "" }] } });
+  const { fields, append, remove } = useFieldArray({ control, name: "skills" });
 
   return (
     <form onSubmit={handleSubmit(console.log)}>
       {fields.map((field, index) => (
         <div key={field.id}>                 {/* use field.id as key, not index */}
-          <input {...register(`guests.${index}.name`)} placeholder={`Guest ${index + 1}`} />
+          <input {...register(`skills.${index}.name`)} placeholder={`Skill ${index + 1}`} />
           <button type="button" onClick={() => remove(index)}>Remove</button>
         </div>
       ))}
-      <button type="button" onClick={() => append({ name: "" })}>Add guest</button>
+      <button type="button" onClick={() => append({ name: "" })}>Add skill</button>
       <button>Save</button>
     </form>
   );
 }
 ```
 
-Zod schema for it: `z.object({ guests: z.array(z.object({ name: z.string().min(1, "Name required") })).min(1) })`.
+Zod schema for it: `z.object({ skills: z.array(z.object({ name: z.string().min(1, "Name required") })).min(1) })`.
 
 ## Errors from the server
 
@@ -314,13 +314,13 @@ Split a long form into steps, but keep **one** form state:
 ```jsx
 const steps = [
   { title: "Your details", fields: ["fullName", "email"] },
-  { title: "Your stay", fields: ["startDate", "numGuests"] },
+  { title: "Your profile", fields: ["username", "age"] },
   { title: "Confirm", fields: [] },
 ];
 
-function BookingWizard() {
+function SignupWizard() {
   const [step, setStep] = useState(0);
-  const methods = useForm({ resolver: zodResolver(bookingSchema), mode: "onTouched" });
+  const methods = useForm({ resolver: zodResolver(signupSchema), mode: "onTouched" });
 
   async function next() {
     const ok = await methods.trigger(steps[step].fields);   // validate only this step's fields
@@ -329,13 +329,13 @@ function BookingWizard() {
 
   return (
     <FormProvider {...methods}>      {/* lets nested step components call useFormContext() */}
-      <form onSubmit={methods.handleSubmit(submitBooking)}>
+      <form onSubmit={methods.handleSubmit(submitSignup)}>
         <h2>Step {step + 1} of {steps.length}: {steps[step].title}</h2>
         {step === 0 && <DetailsStep />}
-        {step === 1 && <StayStep />}
+        {step === 1 && <ProfileStep />}
         {step === 2 && <ConfirmStep />}
         {step > 0 && <button type="button" onClick={() => setStep((s) => s - 1)}>Back</button>}
-        {step < steps.length - 1 ? <button type="button" onClick={next}>Next</button> : <button>Book now</button>}
+        {step < steps.length - 1 ? <button type="button" onClick={next}>Next</button> : <button>Create account</button>}
       </form>
     </FormProvider>
   );
@@ -354,8 +354,8 @@ function BookingWizard() {
 - Show a clear **success** message or redirect afterwards.
 
 :::try Try it yourself
-1. Build a checkout form with a Zod schema: name, email, phone (10 digits), address (nested object), delivery date (not in the past), and a "priority" checkbox.
-2. Add a dynamic list of "extra toppings" with `useFieldArray`.
+1. Build a "book a mentor session" form with a Zod schema: name, email, phone (10 digits), address (nested object), session date (not in the past), and a "first session" checkbox.
+2. Add a dynamic list of "topics to discuss" with `useFieldArray`.
 3. Split it into a 3-step wizard with `trigger()` per step.
 4. Make it pass a keyboard-only test: can you fill and submit it without a mouse?
 :::
