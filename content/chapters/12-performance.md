@@ -5,6 +5,7 @@
 - How to spot slow components with the React DevTools Profiler
 - `memo`, `useMemo` and `useCallback`, explained simply
 - Code splitting with `lazy` and `Suspense`
+- Build a mini project from scratch: Fast Product Search
 :::
 
 :::key First rule of performance
@@ -168,6 +169,109 @@ function handleSearch(e) {
 - Don't use **objects or arrays** as dependencies (they're new every render). Use primitives, or create them inside the effect.
 - If you need a function in an effect, move it **inside** the effect, or wrap it in `useCallback`.
 - If an effect updates several pieces of state, consider `useReducer` and depend only on `dispatch`.
+
+## Mini project: Fast Product Search
+A searchable list of 10,000 fake products that stays smooth while you type, plus a heavy "Stats" panel that only downloads when you open it. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Finding slow renders with the React DevTools Profiler
+- `memo` to skip re-rendering a component whose props didn't change
+- `useMemo` for expensive calculations and `useCallback` for stable functions
+- `useDeferredValue` to keep typing smooth
+- `lazy` + `Suspense` to split code
+:::
+
+### Project setup
+```bash
+npm create vite@latest fast-search -- --template react
+cd fast-search && npm install && npm run dev
+```
+Install the **React Developer Tools** browser extension so you can use the Profiler tab.
+
+### Project code
+**src/App.jsx**
+```jsx
+import { lazy, memo, Suspense, useCallback, useDeferredValue, useMemo, useState } from "react";
+
+const Stats = lazy(() => import("./Stats"));
+
+const products = Array.from({ length: 10000 }, (_, i) => ({
+  id: i,
+  name: `Product ${i} ${["Lamp", "Chair", "Mug", "Desk", "Pen"][i % 5]}`,
+  price: (i * 37) % 999,
+}));
+
+export default function App() {
+  const [query, setQuery] = useState("");
+  const [favs, setFavs] = useState([]);
+  const [showStats, setShowStats] = useState(false);
+  const deferredQuery = useDeferredValue(query);
+
+  const results = useMemo(
+    () => products.filter((p) => p.name.toLowerCase().includes(deferredQuery.toLowerCase())),
+    [deferredQuery]
+  );
+
+  const toggleFav = useCallback((id) => {
+    setFavs((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+  }, []);
+
+  return (
+    <div style={{ maxWidth: 640, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Fast Product Search</h1>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try: mug" />
+      <p>{results.length} results · ⭐ {favs.length} favourites</p>
+      <button onClick={() => setShowStats((s) => !s)}>{showStats ? "Hide" : "Show"} stats</button>
+
+      {showStats && (
+        <Suspense fallback={<p>Loading stats…</p>}>
+          <Stats products={results} />
+        </Suspense>
+      )}
+
+      <ProductList items={results.slice(0, 300)} favs={favs} onToggle={toggleFav} />
+    </div>
+  );
+}
+
+const ProductList = memo(function ProductList({ items, favs, onToggle }) {
+  return (
+    <ul>
+      {items.map((p) => (
+        <li key={p.id}>
+          {p.name}: ₹{p.price}{" "}
+          <button onClick={() => onToggle(p.id)}>{favs.includes(p.id) ? "★" : "☆"}</button>
+        </li>
+      ))}
+    </ul>
+  );
+});
+```
+
+**src/Stats.jsx**
+```jsx
+export default function Stats({ products }) {
+  const prices = products.map((p) => p.price);
+  const avg = prices.reduce((a, b) => a + b, 0) / (prices.length || 1);
+  return (
+    <p style={{ background: "#f1f3f5", padding: 12, borderRadius: 8 }}>
+      Cheapest ₹{Math.min(...prices)} · Most expensive ₹{Math.max(...prices)} · Average ₹{avg.toFixed(0)}
+    </p>
+  );
+}
+```
+
+### How the project works
+- `useDeferredValue` lets the input update **first**; the big filter runs with a slightly older value when React has time.
+- `useMemo` re-runs the filter only when `deferredQuery` changes, not when you add a favourite.
+- `ProductList` is wrapped in `memo`. Because `toggleFav` comes from `useCallback`, its props stay the same when only `showStats` changes, so the list doesn't re-render.
+- `Stats.jsx` becomes its own small file in the build. Open the Network tab: it only downloads the first time you click "Show stats".
+
+:::try Stretch goals
+- Record a Profiler session before and after removing `memo`, and compare the render times.
+- Remove `useCallback` from `toggleFav` and see in the Profiler that the list re-renders again.
+- Run `npm run build` and find the separate `Stats-*.js` file in `dist/assets`.
+:::
 
 :::quiz
 Q: A parent re-renders. Its child is wrapped in `memo` and receives `onClick={() => ...}`. Does the child re-render?

@@ -6,6 +6,7 @@
 - Git and GitHub the way teams use them: branches, commits, pull requests
 - Automatic checks with Husky and GitHub Actions
 - Deploying a Vite app and a Next.js app, with a custom domain
+- Build a mini project from scratch: Ship a Tiny App, the Professional Way
 :::
 
 ## Choosing how to start a project
@@ -338,6 +339,98 @@ Server state vs UI state, compound components, optimistic updates…
 2. Add Husky + lint-staged and a GitHub Actions CI workflow.
 3. Deploy the project, set up SPA redirects, and test a deep link like `/cabins/1` in a new tab.
 4. Write a README like the example, with a screenshot and a demo login.
+:::
+
+## Mini project: Ship a Tiny App, the Professional Way
+Take a tiny "Quote of the Day" app from an empty folder to a live URL: linting, formatting, Git, an environment variable, automatic checks on every push, and deployment. The app itself is small on purpose; the tooling is the project.
+
+:::tip What you'll practise
+- ESLint and Prettier working together
+- Git: commits, a branch and a pull request
+- Environment variables with Vite (`VITE_` prefix)
+- A GitHub Actions workflow that lints and builds every push
+- Deploying to Vercel or Netlify
+:::
+
+### Project setup
+```bash
+npm create vite@latest quote-of-the-day -- --template react
+cd quote-of-the-day
+npm install
+npm install -D prettier eslint-config-prettier
+git init && git add . && git commit -m "Start project"
+```
+Add `"format": "prettier --write ."` to the `scripts` in **package.json**, and create **.env.local** (Vite reads it automatically; Git ignores it):
+```bash
+VITE_APP_NAME=Quote of the Day
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useEffect, useState } from "react";
+
+const quotes = [
+  "Simplicity is prerequisite for reliability.",
+  "First, solve the problem. Then, write the code.",
+  "Make it work, make it right, make it fast.",
+];
+
+export default function App() {
+  const [index, setIndex] = useState(() => new Date().getDate() % quotes.length);
+
+  useEffect(() => {
+    document.title = import.meta.env.VITE_APP_NAME;
+  }, []);
+
+  return (
+    <main style={{ maxWidth: 520, margin: "80px auto", fontFamily: "system-ui", textAlign: "center" }}>
+      <h1>{import.meta.env.VITE_APP_NAME}</h1>
+      <blockquote style={{ fontSize: 24 }}>“{quotes[index]}”</blockquote>
+      <button onClick={() => setIndex((i) => (i + 1) % quotes.length)}>Another one</button>
+      <p><small>Mode: {import.meta.env.MODE}</small></p>
+    </main>
+  );
+}
+```
+
+**.github/workflows/ci.yml**
+```yaml
+name: CI
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx prettier --check .
+      - run: npm run build
+        env:
+          VITE_APP_NAME: Quote of the Day
+```
+
+### Ship it, step by step
+1. Run `npm run format`, then `npm run lint` and fix anything it reports.
+2. Create an empty repo on GitHub, then `git remote add origin <url>` and `git push -u origin main`. Open the **Actions** tab and watch the CI run go green.
+3. Make a branch: `git switch -c more-quotes`, add two quotes, commit, push, and open a **pull request**. CI runs on it before you merge.
+4. On vercel.com (or netlify.com), import the repo. Add `VITE_APP_NAME` under **Environment Variables**, deploy, and open your live URL.
+5. Merge the pull request. The site redeploys by itself.
+
+### How the project works
+- ESLint catches bugs (like a missing effect dependency); Prettier only fixes formatting; `eslint-config-prettier` stops them arguing.
+- Only variables starting with `VITE_` reach the browser, and they're **visible to anyone**, so never put secret keys there.
+- The CI workflow is your safety net: a broken build can't sneak into `main` unnoticed.
+
+:::try Stretch goals
+- Add a Husky pre-commit hook that runs `npm run lint`.
+- Add the Vitest tests from the Testing station to the CI workflow.
+- Add a custom domain or a status badge for the workflow to your README.
 :::
 
 :::quiz

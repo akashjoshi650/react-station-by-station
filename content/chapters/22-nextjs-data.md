@@ -6,6 +6,7 @@
 - The React 19 hooks that go with them: `useFormStatus`, `useActionState`, `useOptimistic`, `useTransition`
 - Authentication with Google using Auth.js (NextAuth), and protecting routes
 - API route handlers, the older Pages Router, and deploying to Vercel
+- Build a mini project from scratch: Guestbook with Server Actions
 :::
 
 ## Static vs dynamic rendering
@@ -282,7 +283,7 @@ function ReservationList({ bookings }) {
 
 ## Authentication with Auth.js (NextAuth)
 
-The Wild Oasis website lets guests sign in with Google.
+Let's say our cabin-booking site lets guests sign in with Google.
 
 ```bash
 npm install next-auth@beta
@@ -463,6 +464,119 @@ Extend your Recipes site from the last chapter:
 2. A "Save recipe" Server Action that checks the session, validates the id, inserts into a Supabase `favourites` table, and calls `revalidatePath`.
 3. Use `useFormStatus` for the button, `useOptimistic` for removing favourites, and `useActionState` to show a validation error.
 4. Deploy it to Vercel.
+:::
+
+## Mini project: Guestbook with Server Actions
+A guestbook page where the form posts straight to a function on the server, with no API route. Messages are saved to a JSON file so you don't need a database. It starts from an empty Next.js project.
+
+:::tip What you'll practise
+- Writing a Server Action with `"use server"`
+- Using it as a form `action`, reading `FormData`
+- `revalidatePath` to show the new data
+- Pending state with `useFormStatus`, and errors with `useActionState`
+:::
+
+### Project setup
+```bash
+npx create-next-app@latest guestbook-actions
+# answer: TypeScript No, ESLint Yes, Tailwind No, src/ No, App Router Yes
+cd guestbook-actions && npm run dev
+```
+Create **data/messages.json** containing `[]`.
+
+### Project code
+**app/actions.js**
+```js
+"use server";
+import { readFile, writeFile } from "node:fs/promises";
+import { revalidatePath } from "next/cache";
+
+const FILE = process.cwd() + "/data/messages.json";
+
+export async function getMessages() {
+  return JSON.parse(await readFile(FILE, "utf8"));
+}
+
+export async function addMessage(prevState, formData) {
+  const name = formData.get("name")?.toString().trim();
+  const text = formData.get("text")?.toString().trim();
+
+  if (!name || !text) return { error: "Please fill in both fields." };
+  if (text.length > 200) return { error: "Keep it under 200 characters." };
+
+  await new Promise((r) => setTimeout(r, 800)); // pretend the server is slow
+  const messages = await getMessages();
+  messages.unshift({ id: Date.now(), name, text, date: new Date().toISOString() });
+  await writeFile(FILE, JSON.stringify(messages, null, 2));
+
+  revalidatePath("/");
+  return { error: "" };
+}
+```
+
+**app/page.js**
+```jsx
+import { getMessages } from "./actions";
+import MessageForm from "./MessageForm";
+
+export default async function Home() {
+  const messages = await getMessages();
+  return (
+    <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>📖 Guestbook</h1>
+      <MessageForm />
+      <ul>
+        {messages.map((m) => (
+          <li key={m.id}><strong>{m.name}</strong>: {m.text}</li>
+        ))}
+      </ul>
+    </main>
+  );
+}
+```
+
+**app/MessageForm.js**
+```jsx
+"use client";
+import { useActionState, useRef, useEffect } from "react";
+import { useFormStatus } from "react-dom";
+import { addMessage } from "./actions";
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? "Posting…" : "Post"}</button>;
+}
+
+export default function MessageForm() {
+  const [state, formAction] = useActionState(addMessage, { error: "" });
+  const formRef = useRef(null);
+
+  useEffect(() => {
+    if (state.error === "") formRef.current?.reset();
+  }, [state]);
+
+  return (
+    <form ref={formRef} action={formAction} style={{ display: "grid", gap: 8 }}>
+      <input name="name" placeholder="Your name" />
+      <textarea name="text" placeholder="Say something nice" rows={3} />
+      <SubmitButton />
+      {state.error && <p style={{ color: "crimson" }}>{state.error}</p>}
+    </form>
+  );
+}
+```
+
+### How the project works
+- `addMessage` runs **only on the server** (`"use server"`). Next.js creates a hidden endpoint for it, so you never write `fetch` or an API route.
+- Because it's the form's `action`, the form even works before JavaScript loads.
+- The server always re-checks the input. Never trust the browser.
+- `revalidatePath("/")` tells Next.js the page's data changed, so the new message appears.
+- `useFormStatus` gives the button its pending state; `useActionState` gives the form the returned error.
+
+:::try Stretch goals
+- Add a Delete button that calls a `deleteMessage(id)` action with `.bind(null, id)`.
+- Use `useOptimistic` to show the new message instantly, before the server answers.
+- Swap the JSON file for a Supabase table; only `actions.js` should need to change.
 :::
 
 :::quiz

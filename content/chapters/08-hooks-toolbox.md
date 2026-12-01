@@ -4,6 +4,7 @@
 - What hooks are, and the two rules you must never break
 - Every built-in hook you'll meet, each with an analogy, code, and when to use it
 - How to make your own custom hooks
+- Build a mini project from scratch: Focus Timer (Pomodoro)
 :::
 
 ## What is a hook?
@@ -235,6 +236,136 @@ const { movies, isLoading, error } = useMovies(query);
 :::try Try it yourself: useToggle and useWindowWidth
 1. Write `useToggle(initial)` that returns `[value, toggle]`.
 2. Write `useWindowWidth()` that returns `window.innerWidth` and updates on resize (don't forget cleanup!). Use both in one component.
+:::
+
+## Mini project: Focus Timer (Pomodoro)
+A 25/5-minute focus timer with start, pause, reset, a keyboard shortcut and settings that survive a page refresh. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- `useRef` to keep an interval ID and to focus an input
+- `useEffect` with cleanup for timers and key listeners
+- Writing your own custom hooks: `useLocalStorageState` and `useKey`
+- `useId` for label/input pairs
+:::
+
+### Project setup
+```bash
+npm create vite@latest focus-timer -- --template react
+cd focus-timer && npm install && npm run dev
+```
+
+### Project code
+**src/hooks.js**
+```jsx
+import { useEffect, useState } from "react";
+
+// State that is also saved in localStorage
+export function useLocalStorageState(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    const saved = localStorage.getItem(key);
+    return saved ? JSON.parse(saved) : initialValue;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+// Run a function when a key is pressed
+export function useKey(code, action) {
+  useEffect(() => {
+    function handler(e) {
+      if (e.code === code && e.target.tagName !== "INPUT") {
+        e.preventDefault();
+        action();
+      }
+    }
+    document.addEventListener("keydown", handler);
+    return () => document.removeEventListener("keydown", handler);
+  }, [code, action]);
+}
+```
+
+**src/App.jsx**
+```jsx
+import { useEffect, useId, useRef, useState } from "react";
+import { useKey, useLocalStorageState } from "./hooks";
+
+export default function App() {
+  const [minutes, setMinutes] = useLocalStorageState("focus-minutes", 25);
+  const [secondsLeft, setSecondsLeft] = useState(minutes * 60);
+  const [isRunning, setIsRunning] = useState(false);
+  const intervalRef = useRef(null);
+  const inputRef = useRef(null);
+  const id = useId();
+
+  useEffect(() => {
+    if (!isRunning) return;
+    intervalRef.current = setInterval(() => {
+      setSecondsLeft((s) => {
+        if (s <= 1) {
+          setIsRunning(false);
+          return 0;
+        }
+        return s - 1;
+      });
+    }, 1000);
+    return () => clearInterval(intervalRef.current);
+  }, [isRunning]);
+
+  useEffect(() => {
+    const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const ss = String(secondsLeft % 60).padStart(2, "0");
+    document.title = `${mm}:${ss} · Focus`;
+  }, [secondsLeft]);
+
+  const toggle = () => setIsRunning((r) => !r);
+  useKey("Space", toggle);
+
+  function reset() {
+    setIsRunning(false);
+    setSecondsLeft(minutes * 60);
+  }
+
+  const mm = Math.floor(secondsLeft / 60);
+  const ss = String(secondsLeft % 60).padStart(2, "0");
+
+  return (
+    <div style={{ maxWidth: 360, margin: "60px auto", textAlign: "center", fontFamily: "system-ui" }}>
+      <h1 style={{ fontSize: 72, margin: 0 }}>{mm}:{ss}</h1>
+      {secondsLeft === 0 && <p>🎉 Time for a break!</p>}
+      <button onClick={toggle}>{isRunning ? "Pause" : "Start"}</button>{" "}
+      <button onClick={reset}>Reset</button>
+      <p style={{ color: "#666" }}>Tip: press Space to start or pause</p>
+
+      <label htmlFor={id}>Focus length (minutes) </label>
+      <input
+        id={id}
+        ref={inputRef}
+        type="number"
+        min={1}
+        value={minutes}
+        onChange={(e) => setMinutes(Number(e.target.value))}
+        style={{ width: 60 }}
+      />{" "}
+      <button onClick={() => inputRef.current.focus()}>Edit</button>
+    </div>
+  );
+}
+```
+
+### How the project works
+- `intervalRef` holds the interval ID. Changing a ref doesn't re-render, which is exactly what you want for "behind the scenes" values.
+- The interval effect only runs while `isRunning` is true, and its cleanup always clears the old interval.
+- `useLocalStorageState` is just `useState` + `useEffect` packaged with a nice name. Reload the page and your minutes setting is still there.
+- `useKey` wraps the add/remove listener dance so `App` stays readable.
+
+:::try Stretch goals
+- Add a "Break" mode (5 minutes) that starts automatically when focus ends.
+- Count finished sessions today with `useLocalStorageState`.
+- Play a short sound at 0 using `new Audio(...)` stored in a ref.
 :::
 
 :::quiz

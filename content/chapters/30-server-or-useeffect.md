@@ -9,6 +9,7 @@
 - Why fetching in `useEffect` is slower, and what a "waterfall" is
 - A simple decision flow you can use in any project (and say in an interview)
 - When fetching in the browser is still the right choice
+- Build a mini project from scratch: Same Data, Two Ways
 :::
 
 ## One feature, five ways
@@ -150,6 +151,130 @@ Many real Next.js apps **mix** them: a Server Component loads the initial data, 
 
 :::try Try it yourself
 Build the same "list of products" page from `https://dummyjson.com/products` four ways: `useEffect`, React Query, a React Router loader, and a Next.js Server Component. Open the Network tab and the Performance tab for each, and note when the data first appears on screen.
+:::
+
+## Mini project: Same Data, Two Ways
+One small Next.js app that shows the same list of users twice: once fetched on the server, once fetched in the browser with `useEffect`. Reload both pages with a slow network and you'll *see* the difference this station talks about. It starts from an empty Next.js project.
+
+:::tip What you'll practise
+- Fetching in a Server Component with `async`/`await`
+- Fetching in a Client Component with `useEffect`, and the loading state it needs
+- Comparing what arrives in the HTML, and how long each page takes to show data
+- Mixing both: server data first, browser interactivity on top
+:::
+
+### Project setup
+```bash
+npx create-next-app@latest fetch-two-ways
+# answer: TypeScript No, ESLint Yes, Tailwind No, src/ No, App Router Yes
+cd fetch-two-ways && npm run dev
+```
+
+### Project code
+**app/lib.js**
+```js
+export async function getUsers() {
+  await new Promise((r) => setTimeout(r, 1000)); // pretend the database is slow
+  const res = await fetch("https://jsonplaceholder.typicode.com/users");
+  return res.json();
+}
+```
+
+**app/page.js**
+```jsx
+import Link from "next/link";
+
+export default function Home() {
+  return (
+    <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Same data, two ways</h1>
+      <ul>
+        <li><Link href="/server">Fetched on the server</Link></li>
+        <li><Link href="/client">Fetched in the browser (useEffect)</Link></li>
+      </ul>
+    </main>
+  );
+}
+```
+
+**app/server/page.js**
+```jsx
+import { getUsers } from "../lib";
+import UserFilter from "./UserFilter";
+
+export default async function ServerPage() {
+  const users = await getUsers(); // runs on the server, before any HTML is sent
+  return (
+    <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Server Component</h1>
+      <UserFilter users={users} />
+    </main>
+  );
+}
+```
+
+**app/server/loading.js**
+```jsx
+export default function Loading() {
+  return <p style={{ fontFamily: "system-ui", padding: 40 }}>Loading on the server…</p>;
+}
+```
+
+**app/server/UserFilter.js**
+```jsx
+"use client";
+import { useState } from "react";
+
+export default function UserFilter({ users }) {
+  const [q, setQ] = useState("");
+  const visible = users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <>
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter…" />
+      <ul>{visible.map((u) => <li key={u.id}>{u.name}</li>)}</ul>
+    </>
+  );
+}
+```
+
+**app/client/page.js**
+```jsx
+"use client";
+import { useEffect, useState } from "react";
+
+export default function ClientPage() {
+  const [users, setUsers] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    // runs only after the page has loaded in the browser
+    new Promise((r) => setTimeout(r, 1000))
+      .then(() => fetch("https://jsonplaceholder.typicode.com/users"))
+      .then((res) => res.json())
+      .then((data) => {
+        setUsers(data);
+        setIsLoading(false);
+      });
+  }, []);
+
+  return (
+    <main style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>useEffect in the browser</h1>
+      {isLoading ? <p>Loading in the browser…</p> : <ul>{users.map((u) => <li key={u.id}>{u.name}</li>)}</ul>}
+    </main>
+  );
+}
+```
+
+### What to try in the project
+- Open each page and press **Ctrl+U** (view source). The server page's HTML already contains the names; the client page's HTML only has "Loading in the browser…".
+- In DevTools → Network, set throttling to **Slow 4G** and reload both. The client page has to download the JavaScript **first**, then start the fetch: that's the waterfall.
+- `UserFilter` shows the best of both: data comes from the server, and only the small interactive part is a Client Component.
+
+:::try Stretch goals
+- Add a third page that uses React Query in a Client Component, and compare it with the other two.
+- Make the server page fetch two things at once with `Promise.all`, and time it against fetching them one after the other.
+- Add a "Refresh" button to the server page that calls a Server Action with `revalidatePath`.
 :::
 
 :::quiz

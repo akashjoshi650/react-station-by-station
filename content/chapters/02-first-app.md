@@ -4,6 +4,7 @@
 - What components are, and why React is built from them
 - How to write JSX (React's HTML-like syntax)
 - How to pass data with props, show lists, and show things only sometimes
+- Build a mini project from scratch: Team Profile Cards
 :::
 
 ## Setting up a project
@@ -211,16 +212,123 @@ return (
 
 ## Ways to style components
 
-| Way | Example | Used in |
+| Way | Example | Good for |
 |---|---|---|
 | Inline style | `style={{ fontSize: 24 }}` | quick tests |
-| Plain CSS file | `import "./index.css"` | Pizza Menu |
-| CSS Modules | `import styles from "./Nav.module.css"` | WorldWise |
-| Tailwind CSS | `className="px-4 py-2 bg-yellow-400"` | Fast React Pizza |
-| styled-components | ``const Button = styled.button`...` `` | The Wild Oasis |
+| Plain CSS file | `import "./index.css"` | small apps, global styles |
+| CSS Modules | `import styles from "./Nav.module.css"` | styles scoped to one component |
+| Tailwind CSS | `className="px-4 py-2 bg-yellow-400"` | fast styling with utility classes |
+| styled-components | ``const Button = styled.button`...` `` | styles that change with props |
 
 :::try Try it yourself: Pizza Menu
 Build `Header`, `Menu`, `Pizza` and `Footer`. Show the pizzas from the `pizzaData` array. Grey out sold-out pizzas. In the footer, show "We're open" or "We're closed" based on the current hour (`new Date().getHours()`).
+:::
+
+## Mini project: Team Profile Cards
+A one-page "Meet the team" app built from components. It starts from an empty Vite project, so you don't need anything from earlier chapters.
+
+:::tip What you'll practise
+- Splitting a page into components (`App`, `Header`, `TeamList`, `ProfileCard`)
+- Passing data with props and destructuring them
+- Rendering a list with `map` and a `key`
+- Showing things only sometimes with `&&` and the ternary
+:::
+
+### Project setup
+```bash
+npm create vite@latest team-cards -- --template react
+cd team-cards
+npm install
+npm run dev
+```
+Delete everything inside `src/App.jsx` and `src/App.css`, then add the code below.
+
+### Project code
+**src/App.jsx**
+```jsx
+import "./App.css";
+
+const team = [
+  { id: 1, name: "Asha Verma", role: "Frontend developer", skills: ["React", "CSS"], available: true },
+  { id: 2, name: "Ravi Kumar", role: "Backend developer", skills: ["Node", "SQL"], available: false },
+  { id: 3, name: "Meera Iyer", role: "Designer", skills: ["Figma"], available: true },
+];
+
+export default function App() {
+  return (
+    <div className="app">
+      <Header count={team.length} />
+      <TeamList people={team} />
+      <Footer />
+    </div>
+  );
+}
+
+function Header({ count }) {
+  return (
+    <header>
+      <h1>Meet the team</h1>
+      <p>{count} people building cool things</p>
+    </header>
+  );
+}
+
+function TeamList({ people }) {
+  if (people.length === 0) return <p>No one here yet.</p>;
+
+  return (
+    <ul className="grid">
+      {people.map((person) => (
+        <ProfileCard key={person.id} person={person} />
+      ))}
+    </ul>
+  );
+}
+
+function ProfileCard({ person }) {
+  const { name, role, skills, available } = person;
+  const initials = name.split(" ").map((w) => w[0]).join("");
+
+  return (
+    <li className={available ? "card" : "card away"}>
+      <div className="avatar">{initials}</div>
+      <h2>{name}</h2>
+      <p>{role}</p>
+      <p className="skills">{skills.join(" · ")}</p>
+      {available ? <span className="badge">Available</span> : <span className="badge off">On leave</span>}
+    </li>
+  );
+}
+
+function Footer() {
+  const hour = new Date().getHours();
+  const isOpen = hour >= 9 && hour < 18;
+  return <footer>{isOpen && <p>We're online now. Say hi!</p>}</footer>;
+}
+```
+
+**src/App.css**
+```css
+.app { max-width: 900px; margin: 0 auto; padding: 24px; font-family: system-ui; }
+.grid { list-style: none; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; text-align: center; }
+.card.away { opacity: 0.6; }
+.avatar { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; background: #0a5cff; color: white; display: grid; place-items: center; font-weight: 700; }
+.skills { color: #666; font-size: 14px; }
+.badge { background: #00a05a; color: white; border-radius: 99px; padding: 2px 10px; font-size: 12px; }
+.badge.off { background: #999; }
+```
+
+### How the project works
+- `App` holds the data and passes it **down** as props: `TeamList` gets `people`, each `ProfileCard` gets one `person`.
+- `people.map(...)` turns an array of objects into an array of cards. The `key` lets React tell the cards apart.
+- `available ? ... : ...` picks one of two badges; `isOpen && ...` shows the footer message only during office hours.
+- The early `return` in `TeamList` shows a message when the list is empty.
+
+:::try Stretch goals
+- Add an `email` to each person and show a "Contact" link only when the email exists.
+- Make a `SkillTag` component and render each skill as its own coloured tag.
+- Sort the list so available people come first (sort a **copy**: `[...people].sort(...)`).
 :::
 
 :::quiz

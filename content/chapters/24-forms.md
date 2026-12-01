@@ -6,6 +6,7 @@
 - Zod: describing what valid data looks like, once, for both validation and TypeScript
 - Showing errors accessibly, and handling errors from the server
 - Multi-step forms
+- Build a mini project from scratch: Sign-up Form That Validates Itself
 :::
 
 Forms are in almost every app: login, sign-up, checkout, settings, search. They look simple but hide a lot of work: tracking values, validating, showing errors at the right moment, disabling the button while saving, handling server errors. This chapter gives you a recipe that scales.
@@ -357,6 +358,110 @@ function BookingWizard() {
 2. Add a dynamic list of "extra toppings" with `useFieldArray`.
 3. Split it into a 3-step wizard with `trigger()` per step.
 4. Make it pass a keyboard-only test: can you fill and submit it without a mouse?
+:::
+
+## Mini project: Sign-up Form That Validates Itself
+A sign-up form with name, email, password, confirm password, age and a terms checkbox. React Hook Form handles the inputs, and a Zod schema holds every rule in one place. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- One Zod schema as the single source of truth for validation
+- Connecting it with `zodResolver`
+- `refine` for rules that compare two fields
+- Showing errors, disabling the button while submitting and resetting the form
+:::
+
+### Project setup
+```bash
+npm create vite@latest signup-form -- --template react
+cd signup-form && npm install react-hook-form zod @hookform/resolvers && npm run dev
+```
+
+### Project code
+**src/schema.js**
+```js
+import { z } from "zod";
+
+export const signupSchema = z
+  .object({
+    name: z.string().trim().min(2, "Name must have at least 2 letters"),
+    email: z.string().trim().email("Enter a valid email"),
+    password: z
+      .string()
+      .min(8, "At least 8 characters")
+      .regex(/[0-9]/, "Add at least one number"),
+    confirm: z.string(),
+    age: z.coerce.number().int().min(16, "You must be 16 or older"),
+    terms: z.literal(true, { message: "Please accept the terms" }),
+  })
+  .refine((data) => data.password === data.confirm, {
+    message: "Passwords don't match",
+    path: ["confirm"],
+  });
+```
+
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { signupSchema } from "./schema";
+
+function Field({ label, error, children }) {
+  return (
+    <label style={{ display: "grid", gap: 4, marginBottom: 12 }}>
+      {label}
+      {children}
+      {error && <span style={{ color: "crimson", fontSize: 14 }}>{error.message}</span>}
+    </label>
+  );
+}
+
+export default function App() {
+  const [done, setDone] = useState(null);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({ resolver: zodResolver(signupSchema), mode: "onBlur" });
+
+  async function onSubmit(data) {
+    await new Promise((r) => setTimeout(r, 1000)); // pretend to call an API
+    setDone(data.name);
+    reset();
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate style={{ maxWidth: 360, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Create account</h1>
+      {done && <p style={{ color: "green" }}>Welcome aboard, {done}! 🎉</p>}
+
+      <Field label="Name" error={errors.name}><input {...register("name")} /></Field>
+      <Field label="Email" error={errors.email}><input type="email" {...register("email")} /></Field>
+      <Field label="Password" error={errors.password}><input type="password" {...register("password")} /></Field>
+      <Field label="Confirm password" error={errors.confirm}><input type="password" {...register("confirm")} /></Field>
+      <Field label="Age" error={errors.age}><input type="number" {...register("age")} /></Field>
+      <Field label="" error={errors.terms}>
+        <span><input type="checkbox" {...register("terms")} /> I accept the terms</span>
+      </Field>
+
+      <button disabled={isSubmitting}>{isSubmitting ? "Creating…" : "Sign up"}</button>
+    </form>
+  );
+}
+```
+
+### How the project works
+- Every rule lives in `signupSchema`. The component has **no** validation code at all.
+- `zodResolver` runs the schema on submit (and on blur here, thanks to `mode: "onBlur"`) and fills `errors` with Zod's messages.
+- `refine` checks two fields together; `path: ["confirm"]` puts the error under the confirm box.
+- `z.coerce.number()` turns the text from the age input into a real number before checking it.
+- The same schema could run on your server too, so the browser and the server can never disagree.
+
+:::try Stretch goals
+- Show a live password-strength meter with `watch("password")`.
+- Get the TypeScript type for free with `z.infer<typeof signupSchema>` (in a TS project).
+- Add an async check "email already taken" with `superRefine` and a fake API.
 :::
 
 :::quiz

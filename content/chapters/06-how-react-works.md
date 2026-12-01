@@ -5,6 +5,7 @@
 - The render phase and the commit phase
 - How React decides what to keep and what to throw away
 - Keys, batching, and why React re-renders children
+- Build a mini project from scratch: The Render Lab
 :::
 
 This chapter is a favourite with interviewers. Don't worry: we'll explain it with a restaurant.
@@ -127,6 +128,103 @@ function handleSubmit(e) {
 | Forms | React Hook Form |
 
 A **framework** like **Next.js** makes these choices for you.
+
+## Mini project: The Render Lab
+A small app built to **see** React's rules happen: state kept or reset when components move, the `key` trick, and batched updates. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- How React keeps or throws away state based on position in the tree
+- Using `key` to reset a component on purpose
+- Seeing state updates being batched into one render
+- Why state is a snapshot inside an event handler
+:::
+
+### Project setup
+```bash
+npm create vite@latest render-lab -- --template react
+cd render-lab && npm install && npm run dev
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+
+const users = [
+  { id: "asha", name: "Asha" },
+  { id: "ravi", name: "Ravi" },
+];
+
+export default function App() {
+  const [userId, setUserId] = useState("asha");
+  const [useKey, setUseKey] = useState(false);
+  const user = users.find((u) => u.id === userId);
+
+  return (
+    <div style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Render Lab</h1>
+
+      <h2>1. Same position = same state</h2>
+      {users.map((u) => (
+        <button key={u.id} onClick={() => setUserId(u.id)} disabled={u.id === userId}>
+          Chat with {u.name}
+        </button>
+      ))}
+      <label style={{ display: "block", margin: "8px 0" }}>
+        <input type="checkbox" checked={useKey} onChange={(e) => setUseKey(e.target.checked)} />
+        Give the chat box a key
+      </label>
+      {useKey ? <ChatBox key={user.id} to={user.name} /> : <ChatBox to={user.name} />}
+
+      <h2>2. Batching</h2>
+      <BatchDemo />
+    </div>
+  );
+}
+
+function ChatBox({ to }) {
+  const [text, setText] = useState("");
+  return (
+    <div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message to ${to}`} rows={3} />
+      <p style={{ color: "#666" }}>Type something, then switch user. Does the draft stay?</p>
+    </div>
+  );
+}
+
+let renders = 0;
+function BatchDemo() {
+  const [a, setA] = useState(0);
+  const [b, setB] = useState(0);
+  renders++;
+
+  function handleClick() {
+    setA(a + 1);
+    setA(a + 1); // same snapshot: still a + 1
+    setB((x) => x + 1);
+    console.log("Inside the handler a is still", a);
+  }
+
+  return (
+    <div>
+      <p>a = {a}, b = {b} · component rendered {renders} times</p>
+      <button onClick={handleClick}>Update a twice and b once</button>
+    </div>
+  );
+}
+```
+
+### What to try in the project
+- **Without a key**, type a message and switch user: the draft **stays**. Same component type in the same spot, so React keeps its state and only changes the `to` prop.
+- **Tick the key box** and switch again: the draft **resets**. A new `key` tells React "this is a different chat box", so it throws the old one away.
+- **Batching:** one click calls three setters but the render counter goes up by **one** (it may count two in development because of Strict Mode's double render).
+- `a` only goes up by 1, because both `setA(a + 1)` calls read the same snapshot. The console log shows the old value.
+
+:::try Stretch goals
+- Swap the `<ChatBox>` for a `<textarea>` directly in one branch of the ternary and see the state reset (different element type).
+- Change `setA(a + 1)` twice to `setA((x) => x + 1)` twice and predict the result before clicking.
+- Add a third user and show that `key` resets work for every switch.
+:::
 
 :::quiz
 Q: What does "rendering" mean in React?

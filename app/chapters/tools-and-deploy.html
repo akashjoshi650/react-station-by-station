@@ -6,6 +6,7 @@
 <li>Git and GitHub the way teams use them: branches, commits, pull requests</li>
 <li>Automatic checks with Husky and GitHub Actions</li>
 <li>Deploying a Vite app and a Next.js app, with a custom domain</li>
+<li>Build a mini project from scratch: Ship a Tiny App, the Professional Way</li>
 </ul>
 </div>
 <h2 id="tools-and-deploy--choosing-how-to-start-a-project">Choosing how to start a project</h2>
@@ -365,6 +366,100 @@ Server state vs UI state, compound components, optimistic updates…
 <li>Deploy the project, set up SPA redirects, and test a deep link like <code>/cabins/1</code> in a new tab.</li>
 <li>Write a README like the example, with a screenshot and a demo login.</li>
 </ol>
+</div>
+<h2 id="tools-and-deploy--mini-project-ship-a-tiny-app-the-professional-way">Mini project: Ship a Tiny App, the Professional Way</h2>
+<p>Take a tiny "Quote of the Day" app from an empty folder to a live URL: linting, formatting, Git, an environment variable, automatic checks on every push, and deployment. The app itself is small on purpose; the tooling is the project.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li>ESLint and Prettier working together</li>
+<li>Git: commits, a branch and a pull request</li>
+<li>Environment variables with Vite (<code>VITE_</code> prefix)</li>
+<li>A GitHub Actions workflow that lints and builds every push</li>
+<li>Deploying to Vercel or Netlify</li>
+</ul>
+</div>
+<h3 id="tools-and-deploy--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>create<span class="w"> </span>vite@latest<span class="w"> </span>quote-of-the-day<span class="w"> </span>--<span class="w"> </span>--template<span class="w"> </span>react
+<span class="nb">cd</span><span class="w"> </span>quote-of-the-day
+npm<span class="w"> </span>install
+npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>prettier<span class="w"> </span>eslint-config-prettier
+git<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>add<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Start project"</span>
+</code></pre></div>
+
+<p>Add <code>"format": "prettier --write ."</code> to the <code>scripts</code> in <strong>package.json</strong>, and create <strong>.env.local</strong> (Vite reads it automatically; Git ignores it):</p>
+<div class="hl"><pre><span></span><code><span class="nv">VITE_APP_NAME</span><span class="o">=</span>Quote<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>Day
+</code></pre></div>
+
+<h3 id="tools-and-deploy--project-code">Project code</h3>
+<p><strong>src/App.jsx</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">quotes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="s2">"Simplicity is prerequisite for reliability."</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"First, solve the problem. Then, write the code."</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"Make it work, make it right, make it fast."</span><span class="p">,</span>
+<span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">index</span><span class="p">,</span><span class="w"> </span><span class="nx">setIndex</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">getDate</span><span class="p">()</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="nx">quotes</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nb">document</span><span class="p">.</span><span class="nx">title</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_APP_NAME</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">maxWidth</span><span class="o">:</span><span class="w"> </span><span class="mf">520</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"80px auto"</span><span class="p">,</span><span class="w"> </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="s2">"system-ui"</span><span class="p">,</span><span class="w"> </span><span class="nx">textAlign</span><span class="o">:</span><span class="w"> </span><span class="s2">"center"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_APP_NAME</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">blockquote</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">fontSize</span><span class="o">:</span><span class="w"> </span><span class="mf">24</span><span class="w"> </span><span class="p">}}&gt;</span><span class="err">“</span><span class="p">{</span><span class="nx">quotes</span><span class="p">[</span><span class="nx">index</span><span class="p">]}</span><span class="err">”</span><span class="p">&lt;/</span><span class="nt">blockquote</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setIndex</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="nx">quotes</span><span class="p">.</span><span class="nx">length</span><span class="p">)}&gt;</span><span class="nx">Another</span><span class="w"> </span><span class="nx">one</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;&lt;</span><span class="nt">small</span><span class="p">&gt;</span><span class="nx">Mode</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">MODE</span><span class="p">}&lt;/</span><span class="nt">small</span><span class="p">&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>.github/workflows/ci.yml</strong></p>
+<div class="hl"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CI</span>
+<span class="nt">on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">push</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">pull_request</span><span class="p p-Indicator">]</span>
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">check</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-node@v4</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">node-version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">22</span>
+<span class="w">          </span><span class="nt">cache</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run lint</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx prettier --check .</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run build</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">VITE_APP_NAME</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Quote of the Day</span>
+</code></pre></div>
+
+<h3 id="tools-and-deploy--ship-it-step-by-step">Ship it, step by step</h3>
+<ol>
+<li>Run <code>npm run format</code>, then <code>npm run lint</code> and fix anything it reports.</li>
+<li>Create an empty repo on GitHub, then <code>git remote add origin &lt;url&gt;</code> and <code>git push -u origin main</code>. Open the <strong>Actions</strong> tab and watch the CI run go green.</li>
+<li>Make a branch: <code>git switch -c more-quotes</code>, add two quotes, commit, push, and open a <strong>pull request</strong>. CI runs on it before you merge.</li>
+<li>On vercel.com (or netlify.com), import the repo. Add <code>VITE_APP_NAME</code> under <strong>Environment Variables</strong>, deploy, and open your live URL.</li>
+<li>Merge the pull request. The site redeploys by itself.</li>
+</ol>
+<h3 id="tools-and-deploy--how-the-project-works">How the project works</h3>
+<ul>
+<li>ESLint catches bugs (like a missing effect dependency); Prettier only fixes formatting; <code>eslint-config-prettier</code> stops them arguing.</li>
+<li>Only variables starting with <code>VITE_</code> reach the browser, and they're <strong>visible to anyone</strong>, so never put secret keys there.</li>
+<li>The CI workflow is your safety net: a broken build can't sneak into <code>main</code> unnoticed.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Stretch goals</p>
+<ul>
+<li>Add a Husky pre-commit hook that runs <code>npm run lint</code>.</li>
+<li>Add the Vitest tests from the Testing station to the CI workflow.</li>
+<li>Add a custom domain or a status badge for the workflow to your README.</li>
+</ul>
 </div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
 <div class="q" data-correct="1"><p class="qt">A deployed React Router app shows 404 when you refresh on /cabins. Why?</p><div class="opts">

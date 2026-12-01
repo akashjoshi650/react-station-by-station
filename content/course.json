@@ -57,7 +57,7 @@
     "15": "Async Redux",
     "16": "Choosing tools",
     "17": "Tailwind",
-    "18": "Wild Oasis",
+    "18": "Supabase & auth",
     "19": "React Query",
     "20": "Patterns",
     "21": "Next.js",
@@ -70,5 +70,8 @@
     "28": "Tools and deploy",
     "29": "Job-ready",
     "30": "Server or useEffect?"
+  },
+  "ids": {
+    "18": "wild-oasis"
   }
 }

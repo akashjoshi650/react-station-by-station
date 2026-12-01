@@ -6,6 +6,7 @@
 - Finding elements the way users do, and simulating clicks and typing
 - Testing forms, async data (with mocked APIs), custom hooks, reducers and Redux
 - End-to-end tests with Playwright, and what's actually worth testing
+- Build a mini project from scratch: Test a Todo App
 :::
 
 ## Why test?
@@ -362,9 +363,176 @@ Run with `npx playwright test`, or `npx playwright test --ui` to watch it click 
 
 :::try Try it yourself
 1. Write tests for the Far Away app: adding an item, packing it (checkbox), deleting it, and the stats text at 0%, 50% and 100%.
-2. Test your useReducer bank account reducer: every action, and that loans can't be taken twice.
-3. Mock the OMDB API with MSW and test usePopcorn's search: loading, results, "Movie not found".
+2. Write a small counter reducer (`increment`, `decrement`, `reset`, never below 0) and test every action.
+3. Build a tiny search box that fetches from any free API, mock it with MSW, and test loading, results and "Nothing found".
 4. Write one Playwright test for a full flow in one of your projects.
+:::
+
+## Mini project: Test a Todo App
+A tiny todo app plus a full test file for it: a unit test for the pure logic, component tests that click and type like a user, and a test for data loading with a mocked API. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Setting up Vitest and React Testing Library
+- Unit-testing a pure function
+- Finding elements by role and label, and simulating a user with `user-event`
+- Testing loading and error states by mocking `fetch`
+:::
+
+### Project setup
+```bash
+npm create vite@latest tested-todos -- --template react
+cd tested-todos
+npm install -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+```
+In **vite.config.js** add a `test` block, and in **package.json** add `"test": "vitest"` to `scripts`:
+```js
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  test: { environment: "jsdom", globals: true, setupFiles: "./src/setupTests.js" },
+});
+```
+**src/setupTests.js**
+```js
+import "@testing-library/jest-dom/vitest";
+```
+
+### Project code
+**src/todos.js**
+```js
+export function addTodo(todos, text) {
+  const clean = text.trim();
+  if (!clean) return todos;
+  return [...todos, { id: Date.now(), text: clean, done: false }];
+}
+
+export function remaining(todos) {
+  return todos.filter((t) => !t.done).length;
+}
+```
+
+**src/TodoApp.jsx**
+```jsx
+import { useEffect, useState } from "react";
+import { addTodo, remaining } from "./todos";
+
+export default function TodoApp() {
+  const [todos, setTodos] = useState([]);
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState("loading");
+
+  useEffect(() => {
+    fetch("https://jsonplaceholder.typicode.com/todos?_limit=2")
+      .then((res) => {
+        if (!res.ok) throw new Error();
+        return res.json();
+      })
+      .then((data) => {
+        setTodos(data.map((t) => ({ id: t.id, text: t.title, done: t.completed })));
+        setStatus("ready");
+      })
+      .catch(() => setStatus("error"));
+  }, []);
+
+  if (status === "loading") return <p>Loading…</p>;
+  if (status === "error") return <p role="alert">Could not load todos</p>;
+
+  return (
+    <div>
+      <form onSubmit={(e) => { e.preventDefault(); setTodos((t) => addTodo(t, text)); setText(""); }}>
+        <label>New todo <input value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <button>Add</button>
+      </form>
+      <ul>
+        {todos.map((t) => (
+          <li key={t.id}>
+            <label>
+              <input type="checkbox" checked={t.done}
+                onChange={() => setTodos((all) => all.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} />
+              {t.text}
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p>{remaining(todos)} left</p>
+    </div>
+  );
+}
+```
+
+**src/TodoApp.test.jsx**
+```jsx
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { vi } from "vitest";
+import TodoApp from "./TodoApp";
+import { addTodo, remaining } from "./todos";
+
+// 1. Unit tests: pure functions, no React
+describe("todo logic", () => {
+  it("adds a trimmed todo", () => {
+    const result = addTodo([], "  Buy milk ");
+    expect(result).toHaveLength(1);
+    expect(result[0].text).toBe("Buy milk");
+  });
+  it("ignores empty text", () => {
+    expect(addTodo([], "   ")).toEqual([]);
+  });
+  it("counts remaining todos", () => {
+    expect(remaining([{ done: true }, { done: false }])).toBe(1);
+  });
+});
+
+// 2. Component tests with a mocked fetch
+function mockFetch(ok, data = []) {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok, json: async () => data });
+}
+
+describe("<TodoApp />", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("shows todos from the API", async () => {
+    mockFetch(true, [{ id: 1, title: "Learn testing", completed: false }]);
+    render(<TodoApp />);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    expect(await screen.findByText("Learn testing")).toBeInTheDocument();
+    expect(screen.getByText("1 left")).toBeInTheDocument();
+  });
+
+  it("adds and completes a todo like a user would", async () => {
+    mockFetch(true, []);
+    const user = userEvent.setup();
+    render(<TodoApp />);
+
+    await user.type(await screen.findByLabelText("New todo"), "Write tests");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(screen.getByText("1 left")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Write tests" }));
+    expect(screen.getByText("0 left")).toBeInTheDocument();
+  });
+
+  it("shows an error when the API fails", async () => {
+    mockFetch(false);
+    render(<TodoApp />);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not load todos");
+  });
+});
+```
+Run `npm test`. Vitest watches your files and re-runs the tests on every save.
+
+### How the project works
+- The logic lives in `todos.js`, so it can be tested with plain function calls, which are the fastest and simplest tests.
+- Component tests find things the way a user does: by visible text, by **role** and by **label**. They don't care about class names or state.
+- `findBy...` waits for something to appear, which is how you test async loading.
+- Mocking `fetch` keeps tests fast, offline and predictable, including the error case that's hard to trigger for real.
+
+:::try Stretch goals
+- Replace the `fetch` spy with MSW (Mock Service Worker) handlers.
+- Add a "Delete" button and a test for it, writing the test **first**.
+- Run `npx vitest --coverage` and find a line that no test covers.
 :::
 
 :::quiz

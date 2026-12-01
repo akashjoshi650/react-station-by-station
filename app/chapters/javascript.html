@@ -4,6 +4,7 @@
 <li>The 8 modern JavaScript features React uses every single day</li>
 <li>How to add, remove and update items in arrays without changing the original</li>
 <li>How <code>async/await</code> and <code>fetch</code> work</li>
+<li>Build a mini project from scratch: Trip Expense Splitter</li>
 </ul>
 </div>
 <p>Here's a secret: <strong>most "React problems" beginners have are actually JavaScript problems.</strong> If this chapter feels comfortable, React will feel much easier.</p>
@@ -192,6 +193,92 @@
 <span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">add</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./math"</span><span class="p">;</span><span class="w">    </span><span class="c1">// named: use the exact name, in {}</span>
 </code></pre></div>
 
+<h2 id="javascript--mini-project-trip-expense-splitter">Mini project: Trip Expense Splitter</h2>
+<p>A tiny command-line app in plain JavaScript (no React yet) that splits a trip's expenses between friends. It starts from an empty folder, and it uses every feature from this chapter, so React code will look familiar later.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li>Destructuring, spread, template literals and the ternary</li>
+<li><code>map</code>, <code>filter</code> and <code>reduce</code> on real data</li>
+<li>Adding, deleting and updating array items without mutating</li>
+<li><code>async</code>/<code>await</code> with a fake API call</li>
+<li><code>import</code>/<code>export</code> between two files</li>
+</ul>
+</div>
+<h3 id="javascript--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>mkdir<span class="w"> </span>expense-splitter<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>expense-splitter
+npm<span class="w"> </span>init<span class="w"> </span>-y
+npm<span class="w"> </span>pkg<span class="w"> </span><span class="nb">set</span><span class="w"> </span><span class="nv">type</span><span class="o">=</span>module
+</code></pre></div>
+
+<h3 id="javascript--project-code">Project code</h3>
+<p><strong>data.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">friends</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"Asha"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Ravi"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Meera"</span><span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">expenses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">paidBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Asha"</span><span class="p">,</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="mf">1200</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Hotel"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">paidBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ravi"</span><span class="p">,</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="mf">600</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Dinner"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">paidBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Meera"</span><span class="p">,</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="mf">300</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Taxi"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="c1">// Pretend this is a server: it answers after half a second</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">fetchExchangeRate</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">resolve</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">resolve</span><span class="p">(</span><span class="mf">0.012</span><span class="p">),</span><span class="w"> </span><span class="mf">500</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>index.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">friends</span><span class="p">,</span><span class="w"> </span><span class="nx">expenses</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">startExpenses</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchExchangeRate</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./data.js"</span><span class="p">;</span>
+
+<span class="c1">// The three magic lines: add, delete, update (never mutate)</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">expenses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[...</span><span class="nx">startExpenses</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">paidBy</span><span class="o">:</span><span class="w"> </span><span class="s2">"Asha"</span><span class="p">,</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="mf">900</span><span class="p">,</span><span class="w"> </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="s2">"Tickets"</span><span class="w"> </span><span class="p">}];</span>
+<span class="nx">expenses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">expenses</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="mf">3</span><span class="p">);</span>
+<span class="nx">expenses</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">expenses</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">e</span><span class="p">,</span><span class="w"> </span><span class="nx">amount</span><span class="o">:</span><span class="w"> </span><span class="mf">750</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">e</span><span class="p">));</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">expenses</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">amount</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">share</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">friends</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">balances</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">friends</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">name</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">paid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">expenses</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">filter</span><span class="p">(({</span><span class="w"> </span><span class="nx">paidBy</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">paidBy</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">name</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">amount</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">amount</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">balance</span><span class="o">:</span><span class="w"> </span><span class="nx">paid</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">share</span><span class="w"> </span><span class="p">};</span>
+<span class="p">});</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">main</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`Total: ₹</span><span class="si">${</span><span class="nx">total</span><span class="si">}</span><span class="sb"> · each pays ₹</span><span class="si">${</span><span class="nx">share</span><span class="p">.</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">0</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">balance</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">balances</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">balance</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sb">`gets back ₹</span><span class="si">${</span><span class="nx">balance</span><span class="p">.</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">0</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sb">`owes ₹</span><span class="si">${</span><span class="nb">Math</span><span class="p">.</span><span class="nx">abs</span><span class="p">(</span><span class="nx">balance</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">0</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">name</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">status</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetchExchangeRate</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`Total in USD: $</span><span class="si">${</span><span class="p">(</span><span class="nx">total</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">rate</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">2</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">biggest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">expenses</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">amount</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(...</span><span class="nx">expenses</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">amount</span><span class="p">)));</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`Biggest expense: </span><span class="si">${</span><span class="nx">biggest</span><span class="o">?</span><span class="p">.</span><span class="nx">label</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"none"</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="nx">main</span><span class="p">();</span>
+</code></pre></div>
+
+<p>Run it with <code>node index.js</code>.</p>
+<h3 id="javascript--how-the-project-works">How the project works</h3>
+<ul>
+<li><code>filter</code>, <code>map</code> and spread create <strong>new</strong> arrays, exactly the way you'll update React state.</li>
+<li><code>reduce</code> turns a list into one number (the total, then each person's paid amount).</li>
+<li>Destructuring in <code>({ paidBy }) =&gt;</code> pulls out only the field you need.</li>
+<li><code>await fetchExchangeRate()</code> waits for the "server" without freezing anything.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Stretch goals</p>
+<ul>
+<li>Add a <code>category</code> to every expense and print the total per category with <code>reduce</code> into an object.</li>
+<li>Write a <code>settle()</code> function that prints who should pay whom (for example "Meera pays Asha ₹350").</li>
+<li>Replace the fake API with a real <code>fetch</code> call to any free exchange-rate API, and handle errors with <code>try</code>/<code>catch</code>.</li>
+</ul>
+</div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
 <div class="q" data-correct="1"><p class="qt">What does <code>[...items, newItem]</code> do?</p><div class="opts">
 <button class="opt" type="button" data-i="0">Changes <code>items</code> by pushing <code>newItem</code> into it</button>

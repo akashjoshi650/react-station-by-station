@@ -21,6 +21,8 @@ COURSE = json.load(open(os.path.join(CONTENT, "course.json"), encoding="utf-8"))
 
 PARTS = [(l["name"], l["color"], range(l["from"], l["to"] + 1)) for l in COURSE["lines"]]
 SHORT = {int(k): v for k, v in COURSE["stations"].items()}
+# optional fixed ids, so renaming a station on the map keeps old links and saved progress working
+IDS = {int(k): v for k, v in COURSE.get("ids", {}).items()}
 BOX_DEFAULT = {"analogy": "Think of it like…", "tip": "Tip", "warn": "Watch out", "key": "Key idea",
                "try": "Try it yourself", "learn": "In this chapter you'll learn", "remember": "Remember",
                "interview": "Interview question", "project": "Practice project",
@@ -110,7 +112,7 @@ for path in files:
     words = len(raw.split())
     out = md(preprocess(body_src))
 
-    cid = slug(SHORT[num])
+    cid = IDS.get(num) or slug(SHORT[num])
     sections = []
     def h2(m):
         inner = m.group(1)

@@ -7,6 +7,7 @@
 - Typing `useReducer` actions so typos become impossible
 - TypeScript with Redux Toolkit, React Query and API data
 - Reading TypeScript errors without panic
+- Build a mini project from scratch: Typed Shopping List
 :::
 
 The course is written in JavaScript, but **most React job listings today ask for TypeScript**. Good news: you already know the hard part (React). TypeScript just adds labels.
@@ -435,9 +436,142 @@ try { ... } catch (err) {
 4. Turn on `"strict": true` early. It's harder at first, but it's what catches real bugs.
 
 :::try Try it yourself
-1. Convert the React Quiz (`useReducer`) to TypeScript with a discriminated `Action` union. Try misspelling an action type and watch TypeScript catch it.
+1. Write a small counter or quiz reducer in TypeScript with a discriminated `Action` union. Try misspelling an action type and watch TypeScript catch it.
 2. Type a `Button` that extends `React.ComponentProps<"button">` with a `variation` union.
-3. Convert the Fast React Pizza cart slice to TypeScript with `PayloadAction` and typed hooks.
+3. Write a small cart slice (add, remove, change quantity) with Redux Toolkit in TypeScript, using `PayloadAction` and typed hooks.
+:::
+
+## Mini project: Typed Shopping List
+A shopping list app written in TypeScript from the first line: typed props, a typed reducer with a union of actions, typed events and a typed fetch. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- `type` for data, props and union types
+- Typing `useState`, `useReducer` and event handlers
+- A discriminated union of actions that the compiler checks
+- Typing data that comes from `fetch`
+:::
+
+### Project setup
+```bash
+npm create vite@latest typed-list -- --template react-ts
+cd typed-list && npm install && npm run dev
+```
+
+### Project code
+**src/types.ts**
+```ts
+export type Category = "fruit" | "dairy" | "bakery" | "other";
+
+export type Item = {
+  id: string;
+  name: string;
+  quantity: number;
+  category: Category;
+  bought: boolean;
+};
+
+export type Action =
+  | { type: "added"; payload: { name: string; category: Category } }
+  | { type: "toggled"; payload: string }
+  | { type: "quantityChanged"; payload: { id: string; quantity: number } }
+  | { type: "cleared" };
+```
+
+**src/App.tsx**
+```tsx
+import { useEffect, useReducer, useState, type FormEvent } from "react";
+import type { Action, Category, Item } from "./types";
+
+function reducer(items: Item[], action: Action): Item[] {
+  switch (action.type) {
+    case "added":
+      return [...items, { id: crypto.randomUUID(), quantity: 1, bought: false, ...action.payload }];
+    case "toggled":
+      return items.map((i) => (i.id === action.payload ? { ...i, bought: !i.bought } : i));
+    case "quantityChanged":
+      return items.map((i) => (i.id === action.payload.id ? { ...i, quantity: action.payload.quantity } : i));
+    case "cleared":
+      return [];
+  }
+}
+
+type Tip = { id: number; title: string };
+
+export default function App() {
+  const [items, dispatch] = useReducer(reducer, []);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<Category>("fruit");
+  const [tip, setTip] = useState<Tip | null>(null);
+
+  useEffect(() => {
+    fetch("https://jsonplaceholder.typicode.com/todos/1")
+      .then((res) => res.json() as Promise<Tip>)
+      .then(setTip);
+  }, []);
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    dispatch({ type: "added", payload: { name: name.trim(), category } });
+    setName("");
+  }
+
+  return (
+    <div style={{ maxWidth: 480, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>🛒 Shopping List</h1>
+      {tip && <p>Tip of the day: {tip.title}</p>}
+      <form onSubmit={handleSubmit}>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item…" />
+        <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
+          <option value="fruit">Fruit</option>
+          <option value="dairy">Dairy</option>
+          <option value="bakery">Bakery</option>
+          <option value="other">Other</option>
+        </select>
+        <button>Add</button>
+      </form>
+      <ul>
+        {items.map((item) => (
+          <ListItem key={item.id} item={item} dispatch={dispatch} />
+        ))}
+      </ul>
+      {items.length > 0 && <button onClick={() => dispatch({ type: "cleared" })}>Clear list</button>}
+    </div>
+  );
+}
+
+type ListItemProps = {
+  item: Item;
+  dispatch: React.Dispatch<Action>;
+};
+
+function ListItem({ item, dispatch }: ListItemProps) {
+  return (
+    <li style={{ textDecoration: item.bought ? "line-through" : "none" }}>
+      <input type="checkbox" checked={item.bought} onChange={() => dispatch({ type: "toggled", payload: item.id })} />
+      {item.name} ({item.category}) ×
+      <input
+        type="number"
+        min={1}
+        value={item.quantity}
+        onChange={(e) => dispatch({ type: "quantityChanged", payload: { id: item.id, quantity: Number(e.target.value) } })}
+        style={{ width: 48 }}
+      />
+    </li>
+  );
+}
+```
+
+### How the project works
+- `Category` is a union of four strings, so `category: "veg"` is a red squiggle before you even run the app.
+- `Action` is a **discriminated union**: inside `case "toggled"`, TypeScript knows `payload` is a string; inside `case "added"`, it knows it's `{ name, category }`.
+- The reducer has no `default` case, yet TypeScript is happy because every action type is handled. Add a new action to the union and forget its case: you get an error.
+- `useState<Tip | null>(null)` says "a Tip, or nothing yet", which forces the `tip &&` check before using it.
+
+:::try Stretch goals
+- Add a `"removed"` action and watch TypeScript point at the reducer until you handle it.
+- Validate the fetched data at runtime with Zod instead of trusting `as Promise<Tip>`.
+- Make a generic `Select<T extends string>` component that works for any union of strings.
 :::
 
 :::quiz

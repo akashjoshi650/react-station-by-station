@@ -6,9 +6,10 @@
 - Tailwind CSS from zero: how utility classes work, colours, spacing, layout, responsive design
 - How to make reusable styled components with Tailwind, and keep class lists readable
 - Updating data without leaving the page using `useFetcher`
+- Build a mini project from scratch: Responsive Product Page
 :::
 
-This chapter follows the **Fast React Pizza Co.** project. It's the first time in the course you build an app the way a real team would: plan first, then structure, then style.
+This chapter uses a small pizza-ordering app as its running example, and every step is explained right here, so you don't need anything from earlier chapters. It shows how a real team builds an app: plan first, then structure, then style.
 
 ## Step 1: plan before you code
 
@@ -411,6 +412,109 @@ export function calcMinutesLeft(dateStr) {
 1. Rebuild the Fast React Pizza header and menu item with Tailwind, phone layout first, then improve it for `sm:` and up.
 2. Make a `Button` with `primary`, `small` and `secondary` types that can render as a `Link` or a `button`.
 3. Add a dark mode: put `dark:` classes on the layout (`dark:bg-stone-900 dark:text-stone-100`) and test with your system's dark setting.
+:::
+
+## Mini project: Responsive Product Page
+A small shop page (navbar, hero, product grid and a cart counter) styled only with Tailwind classes, built phone-first and then improved for bigger screens. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Setting up Tailwind CSS v4 with Vite
+- Spacing, colours, typography, flex and grid utilities
+- Mobile-first responsive design with `sm:`, `md:` and `lg:`
+- `hover:`, `focus:`, `disabled:` and `dark:` states
+- Keeping a reusable `Button` component instead of repeating classes
+:::
+
+### Project setup
+```bash
+npm create vite@latest tailwind-shop -- --template react
+cd tailwind-shop
+npm install tailwindcss @tailwindcss/vite
+```
+Add the plugin in **vite.config.js**:
+```js
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+
+export default defineConfig({ plugins: [react(), tailwindcss()] });
+```
+Replace everything in **src/index.css** with one line, then run `npm run dev`:
+```css
+@import "tailwindcss";
+```
+
+### Project code
+**src/App.jsx**
+```jsx
+import { useState } from "react";
+
+const products = [
+  { id: 1, name: "Clay Mug", price: 349, soldOut: false },
+  { id: 2, name: "Bamboo Lamp", price: 1299, soldOut: false },
+  { id: 3, name: "Linen Cushion", price: 699, soldOut: true },
+  { id: 4, name: "Brass Bowl", price: 899, soldOut: false },
+];
+
+function Button({ children, ...props }) {
+  return (
+    <button
+      {...props}
+      className="rounded-full bg-amber-400 px-4 py-2 text-sm font-semibold uppercase tracking-wide text-stone-800
+        transition-colors hover:bg-amber-300 focus:outline-none focus:ring-2 focus:ring-amber-300 focus:ring-offset-2
+        disabled:cursor-not-allowed disabled:bg-stone-300"
+    >
+      {children}
+    </button>
+  );
+}
+
+export default function App() {
+  const [cart, setCart] = useState(0);
+
+  return (
+    <div className="min-h-screen bg-stone-50 text-stone-800 dark:bg-stone-900 dark:text-stone-100">
+      <header className="flex items-center justify-between border-b border-stone-200 px-4 py-3 sm:px-8">
+        <span className="text-lg font-bold tracking-widest uppercase">Handmade Co.</span>
+        <span className="rounded-full bg-stone-800 px-3 py-1 text-sm text-white">🛒 {cart}</span>
+      </header>
+
+      <section className="px-4 py-10 text-center sm:py-16">
+        <h1 className="mb-4 text-2xl font-semibold md:text-4xl">
+          Things for your home.
+          <br />
+          <span className="text-amber-500">Made by hand.</span>
+        </h1>
+        <p className="mx-auto max-w-md text-stone-500">Small batches, honest prices, delivered in 3 days.</p>
+      </section>
+
+      <ul className="mx-auto grid max-w-5xl gap-4 px-4 pb-16 sm:grid-cols-2 lg:grid-cols-4">
+        {products.map((p) => (
+          <li key={p.id} className={`flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm dark:bg-stone-800 ${p.soldOut ? "opacity-60 grayscale" : ""}`}>
+            <div className="aspect-square rounded-lg bg-stone-200 dark:bg-stone-700" />
+            <p className="font-medium">{p.name}</p>
+            <div className="mt-auto flex items-center justify-between">
+              <p className="text-sm">{p.soldOut ? "Sold out" : `₹${p.price}`}</p>
+              <Button disabled={p.soldOut} onClick={() => setCart((c) => c + 1)}>Add</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+### How the project works
+- **Mobile first:** classes without a prefix apply to phones. `sm:grid-cols-2` and `lg:grid-cols-4` add columns only on bigger screens. Resize the window to watch it.
+- `hover:`, `focus:` and `disabled:` style each state right on the element.
+- `dark:` classes follow your system's dark mode.
+- The long class list lives once, inside `Button`. That's how you keep Tailwind code tidy: repeat components, not classes.
+
+:::try Stretch goals
+- Add a mobile menu that's hidden on phones (`hidden sm:flex`) with a ☰ button to open it.
+- Add a custom colour and font in `index.css` with `@theme { --color-brand: #0a5cff; }` and use `bg-brand`.
+- Turn the cart counter into a slide-in panel listing the items.
 :::
 
 :::quiz

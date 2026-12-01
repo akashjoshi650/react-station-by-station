@@ -4,6 +4,7 @@
 <li>What state is, and why a normal variable isn't enough</li>
 <li>How to use <code>useState</code> with numbers, booleans, strings, objects and arrays</li>
 <li>The 6 most common state mistakes (and how to avoid them)</li>
+<li>Build a mini project from scratch: Flashcards</li>
 </ul>
 </div>
 <h2 id="state--why-a-normal-variable-doesn-t-work">Why a normal variable doesn't work</h2>
@@ -151,6 +152,99 @@
 <div class="box try">
 <p class="box-t">Try it yourself: a date counter</p>
 <p>Build a component with two pieces of state, <code>step</code> (starts at 1) and <code>count</code> (starts at 0). Buttons: step −/+, count −/+ (count changes by <code>step</code>). Below, show "Today is …" or "5 days from today is …" using <code>const date = new Date(); date.setDate(date.getDate() + count);</code>.</p>
+</div>
+<h2 id="state--mini-project-flashcards">Mini project: Flashcards</h2>
+<p>A set of study flashcards: click a card to flip it and see the answer, and keep score of what you knew. It starts from an empty Vite project.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li><code>useState</code> with a number, a string/ID and an object</li>
+<li>Handling click events</li>
+<li>Updating state with the callback form <code>setX(x =&gt; ...)</code></li>
+<li>Updating an object in state without mutating it</li>
+</ul>
+</div>
+<h3 id="state--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>npm<span class="w"> </span>create<span class="w"> </span>vite@latest<span class="w"> </span>flashcards<span class="w"> </span>--<span class="w"> </span>--template<span class="w"> </span>react
+<span class="nb">cd</span><span class="w"> </span>flashcards<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<h3 id="state--project-code">Project code</h3>
+<p><strong>src/App.jsx</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">cards</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="s2">"What does useState return?"</span><span class="p">,</span><span class="w"> </span><span class="nx">answer</span><span class="o">:</span><span class="w"> </span><span class="s2">"An array: [value, setter]"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="s2">"What triggers a re-render?"</span><span class="p">,</span><span class="w"> </span><span class="nx">answer</span><span class="o">:</span><span class="w"> </span><span class="s2">"Calling a state setter with a new value"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="s2">"Can you change state directly?"</span><span class="p">,</span><span class="w"> </span><span class="nx">answer</span><span class="o">:</span><span class="w"> </span><span class="s2">"No. Always use the setter and copy objects/arrays"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">question</span><span class="o">:</span><span class="w"> </span><span class="s2">"Which tool creates a React project fast?"</span><span class="p">,</span><span class="w"> </span><span class="nx">answer</span><span class="o">:</span><span class="w"> </span><span class="s2">"Vite"</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">selectedId</span><span class="p">,</span><span class="w"> </span><span class="nx">setSelectedId</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">score</span><span class="p">,</span><span class="w"> </span><span class="nx">setScore</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">({</span><span class="w"> </span><span class="nx">knew</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">didNot</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleFlip</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setSelectedId</span><span class="p">((</span><span class="nx">current</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">current</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">id</span><span class="p">));</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">handleMark</span><span class="p">(</span><span class="nx">knewIt</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">setScore</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">knewIt</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">s</span><span class="p">,</span><span class="w"> </span><span class="nx">knew</span><span class="o">:</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">knew</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">s</span><span class="p">,</span><span class="w"> </span><span class="nx">didNot</span><span class="o">:</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">didNot</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">    </span><span class="nx">setSelectedId</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">maxWidth</span><span class="o">:</span><span class="w"> </span><span class="mf">640</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"40px auto"</span><span class="p">,</span><span class="w"> </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="s2">"system-ui"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="nx">Flashcards</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Knew</span><span class="w"> </span><span class="nx">it</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="nx">score</span><span class="p">.</span><span class="nx">knew</span><span class="p">}</span><span class="w"> </span><span class="err">·</span><span class="w"> </span><span class="nx">Didn</span><span class="s1">'t know: {score.didNot}&lt;/p&gt;</span>
+
+<span class="s1">      &lt;div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}&gt;</span>
+<span class="s1">        {cards.map((card) =&gt; {</span>
+<span class="s1">          const flipped = card.id === selectedId;</span>
+<span class="s1">          return (</span>
+<span class="s1">            &lt;div</span>
+<span class="s1">              key={card.id}</span>
+<span class="s1">              onClick={() =&gt; handleFlip(card.id)}</span>
+<span class="s1">              style={{</span>
+<span class="s1">                padding: 24, minHeight: 100, borderRadius: 12, cursor: "pointer",</span>
+<span class="s1">                background: flipped ? "#0a5cff" : "#f1f3f5", color: flipped ? "white" : "black",</span>
+<span class="s1">              }}</span>
+<span class="s1">            &gt;</span>
+<span class="s1">              {flipped ? card.answer : card.question}</span>
+<span class="s1">            &lt;/div&gt;</span>
+<span class="s1">          );</span>
+<span class="s1">        })}</span>
+<span class="s1">      &lt;/div&gt;</span>
+
+<span class="s1">      {selectedId &amp;&amp; (</span>
+<span class="s1">        &lt;div style={{ marginTop: 16, display: "flex", gap: 8 }}&gt;</span>
+<span class="s1">          &lt;button onClick={() =&gt; handleMark(true)}&gt;I knew it&lt;/button&gt;</span>
+<span class="s1">          &lt;button onClick={() =&gt; handleMark(false)}&gt;I didn'</span><span class="nx">t</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">)}</span>
+
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">marginTop</span><span class="o">:</span><span class="w"> </span><span class="mf">16</span><span class="w"> </span><span class="p">}}</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setScore</span><span class="p">({</span><span class="w"> </span><span class="nx">knew</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">didNot</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">})}&gt;</span>
+<span class="w">        </span><span class="nx">Reset</span><span class="w"> </span><span class="nx">score</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="state--how-the-project-works">How the project works</h3>
+<ul>
+<li><code>selectedId</code> remembers <strong>which</strong> card is flipped. Only one ID is stored, so only one card can be open at a time.</li>
+<li><code>handleFlip</code> uses the callback form: if you click the open card again, it closes (<code>null</code>).</li>
+<li><code>score</code> is an object. We never write <code>score.knew++</code>; we build a <strong>new</strong> object with <code>{ ...s, knew: s.knew + 1 }</code>.</li>
+<li>Every setter call asks React to re-render, and the cards redraw from the new state.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Stretch goals</p>
+<ul>
+<li>Add a "Next card" mode that shows one card at a time, using an <code>index</code> state and Previous/Next buttons.</li>
+<li>Let several cards be open at once by storing an <strong>array</strong> of open IDs.</li>
+<li>Show the percentage you knew, calculated from <code>score</code> (don't store it in state).</li>
+</ul>
 </div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
 <div class="q" data-correct="1"><p class="qt">What does useState return?</p><div class="opts">

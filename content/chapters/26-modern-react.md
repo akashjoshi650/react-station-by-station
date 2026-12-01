@@ -7,6 +7,7 @@
 - Suspense explained properly: lazy loading, data loading and streaming
 - Concurrent rendering with `useTransition` and `useDeferredValue`
 - The React Compiler: automatic memoisation
+- Build a mini project from scratch: Comment Box with React 19 Features
 :::
 
 React keeps evolving. Knowing what's new shows interviewers you're current, and many of these features make your code shorter.
@@ -419,6 +420,143 @@ Server Components (chapter 21) are part of React itself, not only Next.js. They 
 2. Build a chat with `useOptimistic` where messages appear instantly with a "sending…" style. Make the fake API fail randomly to see the rollback.
 3. Make a search over 10,000 generated items, first without `useTransition` (notice the lag while typing), then with it.
 4. Turn on the React Compiler in a Vite project, delete your `useMemo`/`useCallback` calls, and compare renders in the Profiler.
+:::
+
+## Mini project: Comment Box with React 19 Features
+A post with a like button that reacts instantly, a comment form with built-in pending and error states, and comments loaded with `use()` and Suspense. It starts from an empty Vite project (React 19 is the default).
+
+:::tip What you'll practise
+- `useActionState` for a form's result, errors and pending state
+- `useOptimistic` for instant feedback before the server answers
+- `useFormStatus` inside a submit button
+- `use()` + `<Suspense>` to read a Promise
+- `ref` as a normal prop (no `forwardRef`)
+:::
+
+### Project setup
+```bash
+npm create vite@latest comment-box -- --template react
+cd comment-box && npm install && npm run dev
+```
+Check `package.json` says `"react": "^19..."`.
+
+### Project code
+**src/fakeApi.js**
+```js
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function fetchComments() {
+  await wait(1000);
+  return [{ id: 1, text: "Great post!" }, { id: 2, text: "Thanks for sharing." }];
+}
+
+export async function saveLike() {
+  await wait(800);
+  if (Math.random() < 0.2) throw new Error("Network hiccup");
+}
+
+export async function saveComment(text) {
+  await wait(800);
+  if (text.toLowerCase().includes("spam")) throw new Error("That looks like spam");
+  return { id: Date.now(), text };
+}
+```
+
+**src/App.jsx**
+```jsx
+import { Suspense, use, useActionState, useOptimistic, useRef, useState, startTransition } from "react";
+import { useFormStatus } from "react-dom";
+import { fetchComments, saveComment, saveLike } from "./fakeApi";
+
+const commentsPromise = fetchComments(); // created once, outside render
+
+export default function App() {
+  return (
+    <div style={{ maxWidth: 520, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>Why React 19 is nice</h1>
+      <p>Forms, pending states and optimistic updates are now built in.</p>
+      <LikeButton />
+      <Suspense fallback={<p>Loading comments…</p>}>
+        <Comments />
+      </Suspense>
+    </div>
+  );
+}
+
+function LikeButton() {
+  const [likes, setLikes] = useState(10);
+  const [optimisticLikes, addOptimistic] = useOptimistic(likes, (current, n) => current + n);
+  const [error, setError] = useState("");
+
+  function handleLike() {
+    startTransition(async () => {
+      addOptimistic(1);
+      try {
+        await saveLike();
+        setLikes((l) => l + 1);
+        setError("");
+      } catch (err) {
+        setError(err.message + ", like undone");
+      }
+    });
+  }
+
+  return (
+    <p>
+      <button onClick={handleLike}>❤️ {optimisticLikes}</button> {error && <small>{error}</small>}
+    </p>
+  );
+}
+
+function Comments() {
+  const initial = use(commentsPromise);
+  const inputRef = useRef(null);
+
+  const [comments, submitAction] = useActionState(async (prev, formData) => {
+    const text = formData.get("text");
+    try {
+      const saved = await saveComment(text);
+      return { list: [...prev.list, saved], error: "" };
+    } catch (err) {
+      return { ...prev, error: err.message };
+    }
+  }, { list: initial, error: "" });
+
+  return (
+    <>
+      <ul>{comments.list.map((c) => <li key={c.id}>{c.text}</li>)}</ul>
+      <form action={submitAction}>
+        <TextInput ref={inputRef} name="text" placeholder="Add a comment" />
+        <SubmitButton />
+      </form>
+      {comments.error && <p style={{ color: "crimson" }}>{comments.error}</p>}
+      <button onClick={() => inputRef.current.focus()}>Focus the box</button>
+    </>
+  );
+}
+
+// React 19: ref is just a prop
+function TextInput({ ref, ...props }) {
+  return <input ref={ref} required {...props} />;
+}
+
+function SubmitButton() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending}>{pending ? "Posting…" : "Post"}</button>;
+}
+```
+
+### How the project works
+- **`useOptimistic`** shows the new like count right away. If `saveLike` fails (it does 1 time in 5), the optimistic value disappears by itself when the transition ends.
+- **`useActionState`** turns an async function into the form's `action` and gives you its latest result. No `useState` for errors, no `e.preventDefault()`, and the form resets itself after a successful submit.
+- **`useFormStatus`** lets the button know the form is submitting, without passing props.
+- **`use(promise)`** reads the comments; `<Suspense>` shows the fallback while the Promise is pending.
+- **`ref` as a prop**: `TextInput` receives `ref` like any other prop.
+
+:::try Stretch goals
+- Show new comments optimistically too, with a grey "sending…" style.
+- Try typing "spam" to see the error path, then show the error next to the input with `aria-describedby`.
+- Turn on the React Compiler (`babel-plugin-react-compiler`) and check in the DevTools which components got the ✨ Memo badge.
 :::
 
 :::quiz

@@ -5,6 +5,7 @@
 - A simple flowchart for deciding where state should live
 - Prop drilling, and how component composition fixes it
 - How to build a reusable component like a Star Rating
+- Build a mini project from scratch: A Reusable Accordion
 :::
 
 ## Thinking in React, in 4 steps
@@ -190,6 +191,104 @@ The course shows PropTypes. In most jobs, TypeScript does this job instead: `typ
 
 :::try Try it yourself: TextExpander
 Build `<TextExpander collapsedNumWords={10}>long text…</TextExpander>` that shows only the first N words with a "Show more" button. Add props for button text, button colour, and starting expanded/collapsed, all with defaults.
+:::
+
+## Mini project: A Reusable Accordion
+A FAQ page powered by one reusable `Accordion` component that you could drop into any app. It starts from an empty Vite project.
+
+:::tip What you'll practise
+- Splitting a UI into components and deciding where state lives
+- Designing a component's props (its "public API")
+- Using `children` so the content can be anything
+- Making behaviour configurable (one panel open vs many)
+:::
+
+### Project setup
+```bash
+npm create vite@latest faq-accordion -- --template react
+cd faq-accordion && npm install && npm run dev
+```
+
+### Project code
+**src/Accordion.jsx**
+```jsx
+import { useState } from "react";
+
+export default function Accordion({ items, allowMultiple = false, defaultOpen = [] }) {
+  const [openIds, setOpenIds] = useState(defaultOpen);
+
+  function toggle(id) {
+    setOpenIds((open) => {
+      if (open.includes(id)) return open.filter((x) => x !== id);
+      return allowMultiple ? [...open, id] : [id];
+    });
+  }
+
+  return (
+    <div className="accordion">
+      {items.map((item) => (
+        <AccordionItem
+          key={item.id}
+          title={item.title}
+          isOpen={openIds.includes(item.id)}
+          onToggle={() => toggle(item.id)}
+        >
+          {item.content}
+        </AccordionItem>
+      ))}
+    </div>
+  );
+}
+
+function AccordionItem({ title, isOpen, onToggle, children }) {
+  return (
+    <div style={{ borderBottom: "1px solid #ddd" }}>
+      <button
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        style={{ width: "100%", textAlign: "left", padding: 12, background: "none", border: 0, fontSize: 16 }}
+      >
+        {isOpen ? "−" : "+"} {title}
+      </button>
+      {isOpen && <div style={{ padding: "0 12px 12px" }}>{children}</div>}
+    </div>
+  );
+}
+```
+
+**src/App.jsx**
+```jsx
+import Accordion from "./Accordion";
+
+const faqs = [
+  { id: "ship", title: "How long is delivery?", content: <p>3 to 5 working days.</p> },
+  { id: "return", title: "Can I return an item?", content: <p>Yes, within 30 days. <a href="#">Read the policy</a>.</p> },
+  { id: "pay", title: "Which payments do you accept?", content: <ul><li>UPI</li><li>Cards</li><li>Cash on delivery</li></ul> },
+];
+
+export default function App() {
+  return (
+    <div style={{ maxWidth: 560, margin: "40px auto", fontFamily: "system-ui" }}>
+      <h1>FAQ</h1>
+      <Accordion items={faqs} defaultOpen={["ship"]} />
+
+      <h2 style={{ marginTop: 40 }}>Same component, many open at once</h2>
+      <Accordion items={faqs} allowMultiple />
+    </div>
+  );
+}
+```
+
+### How the project works
+- **Where does state live?** Each item needs to know if it's open, but the rule "only one open" involves all items. So the state goes in the parent, `Accordion`, as a list of open IDs.
+- `AccordionItem` is "dumb": it gets `isOpen` and `onToggle` and just displays.
+- `children` lets each panel hold any JSX: text, links, lists.
+- The props `allowMultiple` and `defaultOpen` make one component behave in two ways, which is what "reusable" means.
+
+:::try Stretch goals
+- Add "Open all" and "Close all" buttons (only when `allowMultiple` is true).
+- Turn it into a `Tabs` component with the same `items` prop.
+- Accept an `onChange(openIds)` prop so the parent can know what's open.
 :::
 
 :::quiz

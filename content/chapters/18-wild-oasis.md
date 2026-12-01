@@ -1,45 +1,14 @@
-# The Wild Oasis: Styled Components, Supabase and Auth
+# Styled Components, Supabase and Auth
 
 :::learn
-- How the biggest course project is planned and structured
 - styled-components from zero: props, variations, the `as` prop, global styles and dark mode
 - Supabase from zero: tables, relationships, security rules, CRUD, file uploads
 - React Hook Form: inputs, validation and error messages with very little code
 - Login, sign-up, logout and protected routes, end to end
+- Build a mini project from scratch: Guestbook with Login
 :::
 
-**The Wild Oasis** is an internal dashboard for a small hotel with wooden cabins. Hotel staff use it to manage cabins, bookings and guests, check guests in and out, and see sales statistics. It's the closest thing in the course to a real company app, so treat this chapter as a template for your own portfolio projects.
-
-## The plan
-
-### Features
-
-| Feature area | What staff can do |
-|---|---|
-| Authentication | Log in; only logged-in staff see the app. Create new staff users. Update name, avatar and password |
-| Cabins | See all cabins in a table; create, edit, duplicate and delete cabins, with an image upload |
-| Bookings | See all bookings; filter by status, sort by date or amount, paginate |
-| Check in / out | Confirm payment, add breakfast, check a guest in; check out on departure |
-| Guests | Guest data like name, nationality and national ID |
-| Dashboard | Stats for the last 7/30/90 days: sales chart, stay-length chart, today's arrivals and departures |
-| Settings | Breakfast price, min/max nights, max guests per booking |
-| App-wide | Dark mode |
-
-### Pages
-
-`/dashboard`, `/bookings`, `/bookings/:bookingId`, `/checkin/:bookingId`, `/cabins`, `/users`, `/settings`, `/account`, `/login`.
-
-### Stack
-
-| Concern | Tool | Chapter |
-|---|---|---|
-| Routing | React Router | 10 |
-| Styling | styled-components | here |
-| Server state | React Query | 19 |
-| UI state | Context API (dark mode) | 11 |
-| Backend | Supabase | here |
-| Forms | React Hook Form | here (and 24) |
-| Extras | react-icons, react-hot-toast, Recharts, date-fns | here |
+This station teaches three tools that show up in almost every real React job: **styled-components** for styling, **Supabase** as a ready-made backend (database, file storage and login), and **React Hook Form**. Each one is explained from zero with small examples (a cabins table for a small hotel), so you don't need any earlier project. At the end you'll build a guestbook with login that uses all three.
 
 ## styled-components
 
@@ -717,6 +686,204 @@ A `ProtectedRoute` stops honest users from seeing pages they can't use. It does 
 1. Create a free Supabase project with a `products` table (name, price, image). Turn on RLS with a policy that lets anyone read.
 2. Build a page that lists products using `getProducts()`, and a React Hook Form that creates a product with an image upload.
 3. Style everything with styled-components, including a `Button` with `$variation` and `$size`, and add a dark mode toggle with CSS variables.
+:::
+
+## Mini project: Guestbook with Login
+A guestbook where anyone can read messages but only logged-in users can post or delete their own. It uses styled-components for the UI, Supabase for the database and login, and React Hook Form for the form. It starts from an empty Vite project and a free Supabase account.
+
+:::tip What you'll practise
+- styled-components with props and a variation
+- A Supabase table, row-level security and CRUD from React
+- Email/password sign-up, login and logout with Supabase Auth
+- React Hook Form `register`, validation and errors
+:::
+
+### Project setup
+```bash
+npm create vite@latest guestbook -- --template react
+cd guestbook
+npm install styled-components @supabase/supabase-js react-hook-form
+```
+1. Create a free project on supabase.com. In **Authentication → Providers**, keep Email on (turn off "Confirm email" while you practise).
+2. In the **SQL editor**, run:
+```sql
+create table messages (
+  id bigint generated always as identity primary key,
+  created_at timestamptz default now(),
+  text text not null,
+  author_email text not null,
+  user_id uuid not null default auth.uid()
+);
+alter table messages enable row level security;
+create policy "read all" on messages for select using (true);
+create policy "insert own" on messages for insert with check (auth.uid() = user_id);
+create policy "delete own" on messages for delete using (auth.uid() = user_id);
+```
+3. Create **.env.local** with your project URL and anon key (from **Project Settings → API**):
+```bash
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+### Project code
+**src/supabase.js**
+```js
+import { createClient } from "@supabase/supabase-js";
+
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY);
+```
+
+**src/ui.js**
+```js
+import styled, { css } from "styled-components";
+
+export const Page = styled.div`
+  max-width: 560px;
+  margin: 40px auto;
+  font-family: system-ui;
+`;
+
+export const Button = styled.button`
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  cursor: pointer;
+  color: white;
+  background: #4f46e5;
+  ${(props) =>
+    props.$variation === "danger" &&
+    css`
+      background: #e6261f;
+    `}
+  &:disabled { opacity: 0.5; }
+`;
+
+export const Card = styled.li`
+  list-style: none;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background: #f1f3f5;
+`;
+
+export const Error = styled.p`
+  color: #e6261f;
+  font-size: 14px;
+`;
+```
+
+**src/App.jsx**
+```jsx
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { supabase } from "./supabase";
+import { Button, Card, Error, Page } from "./ui";
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [messages, setMessages] = useState([]);
+
+  async function loadMessages() {
+    const { data, error } = await supabase.from("messages").select("*").order("created_at", { ascending: false });
+    if (!error) setMessages(data);
+  }
+
+  useEffect(() => {
+    loadMessages();
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function handleDelete(id) {
+    await supabase.from("messages").delete().eq("id", id);
+    loadMessages();
+  }
+
+  return (
+    <Page>
+      <h1>📖 Guestbook</h1>
+      {session ? (
+        <>
+          <p>Logged in as {session.user.email} <Button onClick={() => supabase.auth.signOut()}>Log out</Button></p>
+          <MessageForm user={session.user} onPosted={loadMessages} />
+        </>
+      ) : (
+        <AuthForm />
+      )}
+      <ul style={{ padding: 0 }}>
+        {messages.map((m) => (
+          <Card key={m.id}>
+            <p>{m.text}</p>
+            <small>{m.author_email} · {new Date(m.created_at).toLocaleString()}</small>{" "}
+            {session?.user.id === m.user_id && (
+              <Button $variation="danger" onClick={() => handleDelete(m.id)}>Delete</Button>
+            )}
+          </Card>
+        ))}
+      </ul>
+    </Page>
+  );
+}
+
+function AuthForm() {
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm();
+  const [message, setMessage] = useState("");
+
+  async function onSubmit({ email, password }, event) {
+    const isSignUp = event.nativeEvent.submitter.name === "signup";
+    const { error } = isSignUp
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+    setMessage(error ? error.message : isSignUp ? "Account created!" : "");
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <input placeholder="Email" {...register("email", { required: "Email is required" })} />
+      <input type="password" placeholder="Password"
+        {...register("password", { required: "Password is required", minLength: { value: 6, message: "At least 6 characters" } })} />
+      <Button name="login" disabled={isSubmitting}>Log in</Button>{" "}
+      <Button name="signup" disabled={isSubmitting}>Sign up</Button>
+      {errors.email && <Error>{errors.email.message}</Error>}
+      {errors.password && <Error>{errors.password.message}</Error>}
+      {message && <Error>{message}</Error>}
+    </form>
+  );
+}
+
+function MessageForm({ user, onPosted }) {
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
+
+  async function onSubmit({ text }) {
+    const { error } = await supabase.from("messages").insert({ text, author_email: user.email });
+    if (!error) {
+      reset();
+      onPosted();
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <textarea rows={3} style={{ width: "100%" }}
+        {...register("text", { required: "Write something first", maxLength: { value: 280, message: "Max 280 characters" } })} />
+      {errors.text && <Error>{errors.text.message}</Error>}
+      <Button disabled={isSubmitting}>Post</Button>
+    </form>
+  );
+}
+```
+
+### How the project works
+- **styled-components:** `Button` is a real component with its CSS inside. The `$variation="danger"` prop switches to a red version with the `css` helper.
+- **Supabase:** the browser talks straight to the database. The **row-level security policies** are what keep it safe: anyone can read, but you can only insert or delete rows where `user_id` is you.
+- **Auth:** `onAuthStateChange` keeps `session` in sync, so logging in or out instantly swaps the form.
+- **React Hook Form:** `register` connects each input; the rules give you ready-made `errors` and an `isSubmitting` flag without any `useState` per field.
+
+:::try Stretch goals
+- Add a `ThemeProvider` from styled-components with light and dark themes.
+- Let users upload an avatar to Supabase Storage and show it next to their messages.
+- Move the fetching to React Query (see the React Query station) so the list refreshes itself after posting.
 :::
 
 :::quiz
