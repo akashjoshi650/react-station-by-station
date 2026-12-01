@@ -21,13 +21,13 @@ Every component instance goes through three stages:
 ```jsx
 // ❌ NEVER do this
 function App() {
-  const [movies, setMovies] = useState([]);
-  fetch(url).then((r) => r.json()).then((data) => setMovies(data.Search));
-  return <MovieList movies={movies} />;
+  const [users, setUsers] = useState([]);
+  fetch(url).then((r) => r.json()).then((data) => setUsers(data.items));
+  return <UserList users={users} />;
 }
 ```
 
-What happens: render → fetch → `setMovies` → re-render → fetch again → `setMovies` → re-render… **forever**. Fetching is a **side effect**: something that reaches outside of React (the network, a timer, the page title, localStorage). Side effects can't happen during render.
+What happens: render → fetch → `setUsers` → re-render → fetch again → `setUsers` → re-render… **forever**. Fetching is a **side effect**: something that reaches outside of React (the network, a timer, the page title, localStorage). Side effects can't happen during render.
 
 ## useEffect: "run this after you've shown the screen"
 
@@ -63,34 +63,32 @@ Click the buttons to watch the order things happen in:
 Every **state, prop or function from the component** that you use inside the effect must be listed in the dependency array. Install the ESLint plugin `eslint-plugin-react-hooks`; it warns you when you forget one.
 :::
 
-## Fetching data the right way (usePopcorn)
+## Fetching data the right way: searching GitHub users
 
-A real fetch needs three pieces of state: the **data**, an **isLoading** flag, and an **error** message.
+Our example for this station is a **GitHub user search**: type a name, see matching GitHub accounts. A real fetch needs three pieces of state: the **data**, an **isLoading** flag, and an **error** message.
 
 ```jsx
-const KEY = "your-omdb-key";
-
 export default function App() {
   const [query, setQuery] = useState("");
-  const [movies, setMovies] = useState([]);
+  const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();     // lets us cancel the request
 
-    async function fetchMovies() {
+    async function fetchUsers() {
       try {
         setIsLoading(true);
         setError("");
-        const res = await fetch(`https://www.omdbapi.com/?apikey=${KEY}&s=${query}`, {
+        const res = await fetch(`https://api.github.com/search/users?q=${query}`, {
           signal: controller.signal,
         });
-        if (!res.ok) throw new Error("Something went wrong with fetching movies");
+        if (!res.ok) throw new Error("Something went wrong with fetching users");
 
         const data = await res.json();
-        if (data.Response === "False") throw new Error("Movie not found");
-        setMovies(data.Search);
+        if (data.total_count === 0) throw new Error("No users found");
+        setUsers(data.items);
       } catch (err) {
         if (err.name !== "AbortError") setError(err.message);
       } finally {
@@ -99,19 +97,19 @@ export default function App() {
     }
 
     if (query.length < 3) {        // don't search for 1–2 letters
-      setMovies([]);
+      setUsers([]);
       setError("");
       return;
     }
 
-    fetchMovies();
+    fetchUsers();
     return () => controller.abort();   // cleanup: cancel the previous request
   }, [query]);                          // re-run when the search text changes
 
   return (
     <Box>
       {isLoading && <Loader />}
-      {!isLoading && !error && <MovieList movies={movies} />}
+      {!isLoading && !error && <UserList users={users} />}
       {error && <ErrorMessage message={error} />}
     </Box>
   );
@@ -124,7 +122,7 @@ export default function App() {
 
 ### Why cancel old requests?
 
-You type "batman" quickly. That's 6 requests: "b", "ba", "bat"… They can come back **in any order**. If the slow "bat" request arrives last, it overwrites the correct "batman" results. This bug is called a **race condition**.
+You type "torvalds" quickly. That's 8 requests: "t", "to", "tor"… They can come back **in any order**. If the slow "tor" request arrives last, it overwrites the correct "torvalds" results. This bug is called a **race condition**.
 
 :::analogy Think of calling three shops to ask for a price
 You call shop A, then change your mind and call B, then C. If shop A calls back last, you might act on its old answer. Hanging up on A when you dial B (abort) fixes it.
@@ -133,21 +131,21 @@ You call shop A, then change your mind and call B, then C. If shop A calls back 
 ## More cleanup examples
 
 ```jsx
-// Change the browser tab title while a movie is open
+// Change the browser tab title while a profile is open
 useEffect(() => {
-  if (!title) return;
-  document.title = `Movie | ${title}`;
-  return () => (document.title = "usePopcorn");   // put it back when closed
-}, [title]);
+  if (!username) return;
+  document.title = `GitHub | ${username}`;
+  return () => (document.title = "GitHub Search");   // put it back when closed
+}, [username]);
 
 // Listen for the Escape key
 useEffect(() => {
   function callback(e) {
-    if (e.code === "Escape") onCloseMovie();
+    if (e.code === "Escape") onCloseProfile();
   }
   document.addEventListener("keydown", callback);
   return () => document.removeEventListener("keydown", callback);   // or listeners pile up!
-}, [onCloseMovie]);
+}, [onCloseProfile]);
 
 // A timer
 useEffect(() => {
@@ -161,7 +159,7 @@ If you add a listener or timer, **always clean it up**. Otherwise every re-rende
 ## Effects vs event handlers
 
 - Something happens **because the user did something** (clicked submit)? → put it in the **event handler**.
-- Something must happen **because the component is on screen with certain data** (load movies for this query)? → **effect**.
+- Something must happen **because the component is on screen with certain data** (load users for this query)? → **effect**.
 
 :::warn You might not need an effect
 Don't use an effect to calculate values from state. `useEffect(() => setFullName(first + " " + last), [first, last])` causes an extra render for nothing. Just write `const fullName = first + " " + last;`.

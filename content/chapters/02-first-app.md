@@ -9,11 +9,11 @@
 
 ## Setting up a project
 
-The course uses **Vite**, a fast tool that creates and runs React projects. Open a terminal:
+We'll use **Vite**, a fast tool that creates and runs React projects. Our example for this station is a small **team page**: a card for each person on a team. Open a terminal:
 
 ```bash
-npm create vite@latest pizza-menu -- --template react
-cd pizza-menu
+npm create vite@latest team-cards -- --template react
+cd team-cards
 npm install
 npm run dev
 ```
@@ -21,7 +21,7 @@ npm run dev
 Open the link it prints (usually `http://localhost:5173`) and you have a running React app.
 
 ```text
-pizza-menu/
+team-cards/
 ├── index.html        ← the ONE html page of the app
 ├── package.json      ← list of libraries
 └── src/
@@ -49,7 +49,7 @@ createRoot(document.getElementById("root")).render(
 
 ## Components: the LEGO bricks of React
 
-A **component** is a piece of the screen with its own look and logic: a button, a header, a pizza card. Big apps are just many small components put together.
+A **component** is a piece of the screen with its own look and logic: a button, a header, a profile card. Big apps are just many small components put together.
 
 :::analogy Think of it like LEGO
 You don't build a LEGO castle from one giant block. You build small pieces (walls, towers, doors) and snap them together. And you can reuse the same door piece five times.
@@ -58,12 +58,12 @@ You don't build a LEGO castle from one giant block. You build small pieces (wall
 In code, a component is simply **a JavaScript function that returns what should appear on screen**:
 
 ```jsx
-function Pizza() {
+function ProfileCard() {
   return (
-    <div className="pizza">
-      <img src="pizzas/spinaci.jpg" alt="Pizza Spinaci" />
-      <h3>Pizza Spinaci</h3>
-      <p>Tomato, mozzarella, spinach, and ricotta cheese</p>
+    <div className="card">
+      <img src="team/asha.jpg" alt="Asha Verma smiling" />
+      <h3>Asha Verma</h3>
+      <p>Frontend developer · React, CSS</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export default function App() {
   return (
     <div className="container">
       <Header />
-      <Menu />
+      <TeamList />
       <Footer />
     </div>
   );
@@ -81,13 +81,13 @@ export default function App() {
 
 Three rules for components:
 
-1. The name **starts with a capital letter**: `Pizza`, not `pizza`.
+1. The name **starts with a capital letter**: `ProfileCard`, not `profileCard`.
 2. It returns **one parent element**. Wrap several things in a `<div>` or an empty `<>...</>`.
-3. Use it like an HTML tag: `<Pizza />`.
+3. Use it like an HTML tag: `<ProfileCard />`.
 
 Components inside components make a **component tree**:
 
-[[fig:component-tree|The Pizza Menu app as a tree. App is the root; it contains Header, Menu and Footer.]]
+[[fig:component-tree|The team page as a tree. App is the root; it contains Header, TeamList and Footer.]]
 
 ## JSX: HTML inside JavaScript
 
@@ -106,48 +106,48 @@ A few differences from normal HTML:
 ### Curly braces `{}` = "JavaScript goes here"
 
 ```jsx
-const name = "Margherita";
-const price = 10;
+const name = "Asha";
+const experience = 4;
 
 <h3>{name}</h3>
-<p>Price: ${price * 1.18} with tax</p>
-<p>{price > 12 ? "Premium" : "Regular"}</p>
+<p>Joined in {2026 - experience}</p>
+<p>{experience > 5 ? "Senior" : "Junior"}</p>
 ```
 
 You can put any **expression** (something that produces a value) inside `{}`. You can't put **statements** like `if`, `for` or `const`.
 
 ## Props: sending data to a component
 
-Right now `Pizza` always shows Spinaci. To make it reusable, we pass data **into** it with **props** (short for properties).
+Right now `ProfileCard` always shows Asha. To make it reusable, we pass data **into** it with **props** (short for properties).
 
 :::analogy Think of props like a parcel
-The parent packs a parcel (`name="Focaccia"`, `price={6}`) and sends it to the child. The child opens the parcel and uses what's inside, but it's **not allowed to change** what's in the parcel. Only the sender can send a different one.
+The parent packs a parcel (`name="Ravi Kumar"`, `experience={6}`) and sends it to the child. The child opens the parcel and uses what's inside, but it's **not allowed to change** what's in the parcel. Only the sender can send a different one.
 :::
 
 ```jsx
-function Menu() {
+function TeamList() {
   return (
     <main>
-      <Pizza name="Focaccia" ingredients="Bread with olive oil" price={6} />
-      <Pizza name="Margherita" ingredients="Tomato and mozzarella" price={10} soldOut />
+      <ProfileCard name="Ravi Kumar" role="Backend developer" experience={6} />
+      <ProfileCard name="Meera Iyer" role="Designer" experience={2} onLeave />
     </main>
   );
 }
 
-function Pizza({ name, ingredients, price, soldOut }) {
+function ProfileCard({ name, role, experience, onLeave }) {
   return (
-    <li className={soldOut ? "pizza sold-out" : "pizza"}>
+    <li className={onLeave ? "card away" : "card"}>
       <h3>{name}</h3>
-      <p>{ingredients}</p>
-      <span>{soldOut ? "SOLD OUT" : `$${price}`}</span>
+      <p>{role}</p>
+      <span>{onLeave ? "ON LEAVE" : `${experience} years here`}</span>
     </li>
   );
 }
 ```
 
-- Text goes in quotes: `name="Focaccia"`.
-- Everything else goes in curly braces: `price={6}`, `items={[1, 2]}`, `onClick={handleClick}`.
-- Writing just `soldOut` means `soldOut={true}`.
+- Text goes in quotes: `name="Ravi Kumar"`.
+- Everything else goes in curly braces: `experience={6}`, `skills={["Node", "SQL"]}`, `onClick={handleClick}`.
+- Writing just `onLeave` means `onLeave={true}`.
 
 :::key Data flows one way: down
 Props go from **parent to child**, never the other way. To find out where a value comes from, look **up** the tree. This "one-way data flow" makes React apps predictable.
@@ -158,17 +158,17 @@ Props go from **parent to child**, never the other way. To find out where a valu
 Real data comes in arrays. Use `map` to turn each item into JSX:
 
 ```jsx
-const pizzaData = [
-  { id: 1, name: "Focaccia", price: 6, soldOut: false },
-  { id: 2, name: "Margherita", price: 10, soldOut: false },
-  { id: 3, name: "Spinaci", price: 12, soldOut: true },
+const teamData = [
+  { id: 1, name: "Asha Verma", role: "Frontend developer", onLeave: false },
+  { id: 2, name: "Ravi Kumar", role: "Backend developer", onLeave: false },
+  { id: 3, name: "Meera Iyer", role: "Designer", onLeave: true },
 ];
 
-function Menu() {
+function TeamList() {
   return (
-    <ul className="pizzas">
-      {pizzaData.map((pizza) => (
-        <Pizza key={pizza.id} pizzaObj={pizza} />
+    <ul className="team">
+      {teamData.map((person) => (
+        <ProfileCard key={person.id} person={person} />
       ))}
     </ul>
   );
@@ -185,15 +185,15 @@ Every item in a list needs a **`key`**: a unique, stable ID. React uses it to te
 
 ```jsx
 // 1. && : show it, or show nothing
-{isOpen && <p>We're open until 22:00!</p>}
+{isOnline && <p>We're online until 18:00!</p>}
 
 // 2. Ternary : show A or B
-{pizzas.length > 0 ? <PizzaList /> : <p>Menu coming soon.</p>}
+{team.length > 0 ? <TeamList /> : <p>No team members yet.</p>}
 
 // 3. Early return : the whole component changes
-function Pizza({ pizzaObj }) {
-  if (pizzaObj.soldOut) return null;   // null = show nothing
-  return <li>{pizzaObj.name}</li>;
+function ProfileCard({ person }) {
+  if (person.onLeave) return null;     // null = show nothing
+  return <li>{person.name}</li>;
 }
 ```
 
@@ -204,8 +204,8 @@ Need to return two elements but don't want an extra `<div>`? Use a fragment:
 ```jsx
 return (
   <>
-    <h2>Our menu</h2>
-    <p>Authentic Italian cuisine.</p>
+    <h2>Our team</h2>
+    <p>Small team, big ideas.</p>
   </>
 );
 ```
@@ -220,8 +220,8 @@ return (
 | Tailwind CSS | `className="px-4 py-2 bg-yellow-400"` | fast styling with utility classes |
 | styled-components | ``const Button = styled.button`...` `` | styles that change with props |
 
-:::try Try it yourself: Pizza Menu
-Build `Header`, `Menu`, `Pizza` and `Footer`. Show the pizzas from the `pizzaData` array. Grey out sold-out pizzas. In the footer, show "We're open" or "We're closed" based on the current hour (`new Date().getHours()`).
+:::try Try it yourself: a playlist
+Build `Header`, `Playlist`, `Song` and `Footer`. Show the songs from a `songData` array (`{ id, title, artist, minutes, available }`). Grey out songs that aren't available. In the footer, show "Good morning" or "Good evening" based on the current hour (`new Date().getHours()`).
 :::
 
 ## Mini project: Team Profile Cards
@@ -333,9 +333,9 @@ function Footer() {
 
 :::quiz
 Q: Which of these is a valid component name?
-- pizzaCard
-- *PizzaCard
-- pizza-card
+- profileCard
+- *ProfileCard
+- profile-card
 > Component names must start with a capital letter, so React can tell them apart from normal HTML tags like `div`.
 
 Q: Can a child component change its own props?

@@ -246,18 +246,18 @@ export default Modal;
 ```jsx
 // Two windows, one Modal, zero state in the parent
 <Modal>
-  <Modal.Open opens="cabin-form">
-    <Button>Add new cabin</Button>
+  <Modal.Open opens="product-form">
+    <Button>Add new product</Button>
   </Modal.Open>
-  <Modal.Window name="cabin-form">
-    <CreateCabinForm />
+  <Modal.Window name="product-form">
+    <CreateProductForm />
   </Modal.Window>
 
   <Modal.Open opens="delete">
     <Button $variation="danger">Delete</Button>
   </Modal.Open>
   <Modal.Window name="delete">
-    <ConfirmDelete resourceName="cabins" onConfirm={() => deleteCabin(cabinId)} />
+    <ConfirmDelete resourceName="products" onConfirm={() => deleteProduct(productId)} />
   </Modal.Window>
 </Modal>
 ```
@@ -322,9 +322,9 @@ Table.Footer = Footer;
 // Usage
 <Table columns="0.6fr 1.8fr 2.2fr 1fr 1fr 1fr">
   <Table.Header>
-    <div></div><div>Cabin</div><div>Capacity</div><div>Price</div><div>Discount</div><div></div>
+    <div></div><div>Product</div><div>Category</div><div>Price</div><div>Discount</div><div></div>
   </Table.Header>
-  <Table.Body data={sortedCabins} render={(cabin) => <CabinRow cabin={cabin} key={cabin.id} />} />
+  <Table.Body data={sortedProducts} render={(product) => <ProductRow product={product} key={product.id} />} />
 </Table>
 ```
 
@@ -390,7 +390,7 @@ Only errors **during rendering** (and in lifecycle code). Errors in **event hand
 :::try Try it yourself
 1. Build a compound `Accordion` with `Accordion.Item`, `Accordion.Title`, `Accordion.Content`, where only one item can be open.
 2. Build a compound `Tabs` (`Tabs.List`, `Tabs.Tab`, `Tabs.Panel`) with keyboard arrow navigation.
-3. Rebuild the Modal from this chapter, with a portal, `useOutsideClick` and closing on Escape (use the `useKey` hook from chapter 8).
+3. Rebuild the Modal from this chapter, with a portal, `useOutsideClick` and closing on Escape (a small `useKey("Escape", close)` hook that adds a `keydown` listener in an effect).
 :::
 
 ## Mini project: A Compound Modal and a Render-Prop List

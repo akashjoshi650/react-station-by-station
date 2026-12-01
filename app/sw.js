@@ -1,6 +1,6 @@
 // Service worker: caches the whole guide so it works offline.
 const PREFIX = "react-stations-";
-const CACHE = PREFIX + "55b9eecadd";
+const CACHE = PREFIX + "0988f7ee99";
 const FILES = [
   "./",
   "app.js",

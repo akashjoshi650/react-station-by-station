@@ -210,27 +210,47 @@ export function useKey(key, action) {
   }, [action, key]);
 }
 
-useKey("Escape", onCloseMovie);
+useKey("Escape", onCloseTask);
 useKey("Enter", () => inputEl.current.focus());
 ```
 
-### useMovies (moving a whole fetch out of App)
+### useTasks (moving a whole fetch out of App)
+
+Say your focus app shows a list of tasks to pick from, with a search box. All the fetching code can move into one hook:
 
 ```jsx
-export function useMovies(query) {
-  const [movies, setMovies] = useState([]);
+export function useTasks(query) {
+  const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // ...the same fetch logic from chapter 7...
+    const controller = new AbortController();
+
+    async function fetchTasks() {
+      try {
+        setIsLoading(true);
+        setError("");
+        const res = await fetch("https://dummyjson.com/todos?limit=50", { signal: controller.signal });
+        if (!res.ok) throw new Error("Could not load tasks");
+        const data = await res.json();
+        setTasks(data.todos.filter((t) => t.todo.toLowerCase().includes(query.toLowerCase())));
+      } catch (err) {
+        if (err.name !== "AbortError") setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+
+    fetchTasks();
+    return () => controller.abort();
   }, [query]);
 
-  return { movies, isLoading, error };
+  return { tasks, isLoading, error };
 }
 
 // App becomes much shorter
-const { movies, isLoading, error } = useMovies(query);
+const { tasks, isLoading, error } = useTasks(query);
 ```
 
 :::try Try it yourself: useToggle and useWindowWidth

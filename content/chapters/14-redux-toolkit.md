@@ -4,7 +4,7 @@
 - Why Redux Toolkit (RTK) is the official way to write Redux today
 - How Immer lets you write "mutating" code safely
 - `createSlice` and `configureStore`, piece by piece
-- Rebuilding the bank with RTK, then building the Fast React Pizza cart from scratch
+- Building a movie watchlist from scratch, step by step
 - Using the store outside components, and the most common RTK mistakes
 - Build a mini project from scratch: Movie Watchlist
 :::
@@ -43,7 +43,7 @@ Immer puts tracing paper over your state. You draw your changes on the tracing p
 :::
 
 :::warn Immer only works inside RTK reducers
-`state.balance += 100` is fine **inside `createSlice` reducers**. Anywhere else (components, `useState`, `useReducer`), mutating is still a bug.
+`state.count += 1` is fine **inside `createSlice` reducers**. Anywhere else (components, `useState`, `useReducer`), mutating is still a bug.
 :::
 
 ## Anatomy of createSlice
@@ -129,211 +129,169 @@ export default function Counter() {
 
 That's every piece of RTK you need for most apps: **slice → store → Provider → useSelector/useDispatch**.
 
-## Rebuilding the bank with RTK
+## A slice with more than one argument: the profile
+
+Our example for the rest of this station is a **movie watchlist**. Let's start with a tiny slice for the person using it:
 
 ```js
-// features/accounts/accountSlice.js
+// features/profile/profileSlice.js
 import { createSlice } from "@reduxjs/toolkit";
 
-const initialState = { balance: 0, loan: 0, loanPurpose: "", isLoading: false };
-
-const accountSlice = createSlice({
-  name: "account",
-  initialState,
+const profileSlice = createSlice({
+  name: "profile",
+  initialState: { fullName: "", favouriteGenre: "", createdAt: "" },
   reducers: {
-    deposit(state, action) {
-      state.balance += action.payload;
-      state.isLoading = false;
-    },
-    withdraw(state, action) {
-      state.balance -= action.payload;
-    },
-    requestLoan: {
+    createProfile: {
       // "prepare" lets an action creator take MORE than one argument
-      prepare(amount, purpose) {
-        return { payload: { amount, purpose } };
-      },
-      reducer(state, action) {
-        if (state.loan > 0) return;          // return nothing = no change
-        state.loan = action.payload.amount;
-        state.loanPurpose = action.payload.purpose;
-        state.balance += action.payload.amount;
-      },
-    },
-    payLoan(state) {
-      state.balance -= state.loan;           // order matters: use loan before resetting it
-      state.loan = 0;
-      state.loanPurpose = "";
-    },
-    convertingCurrency(state) {
-      state.isLoading = true;
-    },
-  },
-});
-
-export const { deposit, withdraw, requestLoan, payLoan } = accountSlice.actions;
-export default accountSlice.reducer;
-```
-
-```js
-// features/customers/customerSlice.js
-const customerSlice = createSlice({
-  name: "customer",
-  initialState: { fullName: "", nationalID: "", createdAt: "" },
-  reducers: {
-    createCustomer: {
-      prepare(fullName, nationalID) {
+      prepare(fullName, favouriteGenre) {
         // side-effect-ish values (like dates) belong in prepare, not in the reducer
-        return { payload: { fullName, nationalID, createdAt: new Date().toISOString() } };
+        return { payload: { fullName, favouriteGenre, createdAt: new Date().toISOString() } };
       },
       reducer(state, action) {
         state.fullName = action.payload.fullName;
-        state.nationalID = action.payload.nationalID;
+        state.favouriteGenre = action.payload.favouriteGenre;
         state.createdAt = action.payload.createdAt;
       },
     },
     updateName(state, action) {
+      if (!action.payload.trim()) return;     // return nothing = no change
       state.fullName = action.payload;
     },
   },
 });
 
-export const { createCustomer, updateName } = customerSlice.actions;
-export default customerSlice.reducer;
+export const { createProfile, updateName } = profileSlice.actions;
+export default profileSlice.reducer;
+
+// usage: dispatch(createProfile("Asha", "Sci-fi"))
 ```
 
-```js
-// store.js
-const store = configureStore({
-  reducer: { account: accountReducer, customer: customerReducer },
-});
-```
-
-**The React components don't change at all.** `dispatch(deposit(500))` and `useSelector(...)` work exactly as before. RTK only changes how you *write* the Redux side.
+In a component it's the same as any Redux code: `dispatch(createProfile("Asha", "Sci-fi"))` and `useSelector((state) => state.profile.fullName)`. RTK only changes how you *write* the Redux side.
 
 :::key Two ways to change state in RTK, pick ONE per case
 Either **mutate the draft** (`state.x = 1`, return nothing) **or return a new state** (`return { ...state, x: 1 }`). Never both in the same case.
 :::
 
-## Building the Fast React Pizza cart from scratch
+## Building the movie watchlist from scratch
 
-Let's build a real feature step by step: a pizza cart.
+Let's build a real feature step by step: a watchlist where you add movies, set how many people are joining you for each one (a "group size"), and remove them.
 
 ### Step 1: decide the shape of the state
 
 ```js
-// One cart item:
-{ pizzaId: 12, name: "Mediterranean", quantity: 2, unitPrice: 16, totalPrice: 32 }
+// One watchlist item:
+{ movieId: 12, title: "Arrival", year: 2016, groupSize: 2, watched: false }
 
-// The cart slice:
-{ cart: [ /* items */ ] }
+// The watchlist slice:
+{ movies: [ /* items */ ] }
 ```
 
 ### Step 2: write the slice
 
 ```js
-// features/cart/cartSlice.js
+// features/watchlist/watchlistSlice.js
 import { createSlice } from "@reduxjs/toolkit";
 
-const initialState = { cart: [] };
+const initialState = { movies: [] };
 
-const cartSlice = createSlice({
-  name: "cart",
+const watchlistSlice = createSlice({
+  name: "watchlist",
   initialState,
   reducers: {
-    addItem(state, action) {
-      // payload = new item object
-      state.cart.push(action.payload);          // push is fine — Immer!
+    addMovie(state, action) {
+      // payload = new movie object
+      state.movies.push(action.payload);          // push is fine — Immer!
     },
-    deleteItem(state, action) {
-      // payload = pizzaId
-      state.cart = state.cart.filter((item) => item.pizzaId !== action.payload);
+    removeMovie(state, action) {
+      // payload = movieId
+      state.movies = state.movies.filter((m) => m.movieId !== action.payload);
     },
-    increaseItemQuantity(state, action) {
-      const item = state.cart.find((item) => item.pizzaId === action.payload);
-      item.quantity++;
-      item.totalPrice = item.quantity * item.unitPrice;
+    toggleWatched(state, action) {
+      const movie = state.movies.find((m) => m.movieId === action.payload);
+      movie.watched = !movie.watched;
     },
-    decreaseItemQuantity(state, action) {
-      const item = state.cart.find((item) => item.pizzaId === action.payload);
-      item.quantity--;
-      item.totalPrice = item.quantity * item.unitPrice;
-      // reuse another reducer: remove the item when it reaches 0
-      if (item.quantity === 0) cartSlice.caseReducers.deleteItem(state, action);
+    increaseGroupSize(state, action) {
+      const movie = state.movies.find((m) => m.movieId === action.payload);
+      movie.groupSize++;
     },
-    clearCart(state) {
-      state.cart = [];
+    decreaseGroupSize(state, action) {
+      const movie = state.movies.find((m) => m.movieId === action.payload);
+      movie.groupSize--;
+      // reuse another reducer: remove the movie when nobody wants to watch it
+      if (movie.groupSize === 0) watchlistSlice.caseReducers.removeMovie(state, action);
+    },
+    clearWatchlist(state) {
+      state.movies = [];
     },
   },
 });
 
-export const { addItem, deleteItem, increaseItemQuantity, decreaseItemQuantity, clearCart } = cartSlice.actions;
-export default cartSlice.reducer;
+export const { addMovie, removeMovie, toggleWatched, increaseGroupSize, decreaseGroupSize, clearWatchlist } = watchlistSlice.actions;
+export default watchlistSlice.reducer;
 ```
 
 ### Step 3: write selectors next to the slice
 
-Keep "how to read the cart" in the cart file, so components stay simple and you can change the state shape later in one place.
+Keep "how to read the watchlist" in the watchlist file, so components stay simple and you can change the state shape later in one place.
 
 ```js
-// still in cartSlice.js
-export const getCart = (state) => state.cart.cart;
+// still in watchlistSlice.js
+export const getWatchlist = (state) => state.watchlist.movies;
 
-export const getTotalCartQuantity = (state) =>
-  state.cart.cart.reduce((sum, item) => sum + item.quantity, 0);
+export const getMovieCount = (state) => state.watchlist.movies.length;
 
-export const getTotalCartPrice = (state) =>
-  state.cart.cart.reduce((sum, item) => sum + item.totalPrice, 0);
+export const getWatchedCount = (state) =>
+  state.watchlist.movies.reduce((sum, m) => sum + (m.watched ? 1 : 0), 0);
 
 // a selector "factory": takes an id, returns a selector
-export const getCurrentQuantityById = (id) => (state) =>
-  state.cart.cart.find((item) => item.pizzaId === id)?.quantity ?? 0;
+export const getGroupSizeById = (id) => (state) =>
+  state.watchlist.movies.find((m) => m.movieId === id)?.groupSize ?? 0;
 ```
 
 ### Step 4: register it in the store
 
 ```js
 import { configureStore } from "@reduxjs/toolkit";
-import userReducer from "./features/user/userSlice";
-import cartReducer from "./features/cart/cartSlice";
+import profileReducer from "./features/profile/profileSlice";
+import watchlistReducer from "./features/watchlist/watchlistSlice";
 
 const store = configureStore({
-  reducer: { user: userReducer, cart: cartReducer },
+  reducer: { profile: profileReducer, watchlist: watchlistReducer },
 });
 export default store;
 ```
 
-### Step 5: "Add to cart" on each menu item
+### Step 5: "Add to watchlist" on each search result
 
 ```jsx
-function MenuItem({ pizza }) {
-  const { id, name, unitPrice, ingredients, soldOut, imageUrl } = pizza;
+function MovieCard({ movie }) {
+  const { id, title, year, genres, posterUrl, isReleased } = movie;
   const dispatch = useDispatch();
-  const currentQuantity = useSelector(getCurrentQuantityById(id));
-  const isInCart = currentQuantity > 0;
+  const groupSize = useSelector(getGroupSizeById(id));
+  const isOnList = groupSize > 0;
 
-  function handleAddToCart() {
-    const newItem = { pizzaId: id, name, quantity: 1, unitPrice, totalPrice: unitPrice * 1 };
-    dispatch(addItem(newItem));
+  function handleAdd() {
+    const newMovie = { movieId: id, title, year, groupSize: 1, watched: false };
+    dispatch(addMovie(newMovie));
   }
 
   return (
     <li className="flex gap-4 py-2">
-      <img src={imageUrl} alt={name} className={`h-24 ${soldOut ? "opacity-70 grayscale" : ""}`} />
+      <img src={posterUrl} alt={`Poster of ${title}`} className={`h-24 ${!isReleased ? "opacity-70 grayscale" : ""}`} />
       <div className="flex grow flex-col pt-0.5">
-        <p className="font-medium">{name}</p>
-        <p className="text-sm capitalize italic text-stone-500">{ingredients.join(", ")}</p>
+        <p className="font-medium">{title} ({year})</p>
+        <p className="text-sm capitalize italic text-stone-500">{genres.join(", ")}</p>
         <div className="mt-auto flex items-center justify-between">
-          {!soldOut ? <p className="text-sm">{formatCurrency(unitPrice)}</p> : <p className="text-sm uppercase">Sold out</p>}
+          {isReleased ? <p className="text-sm">In cinemas now</p> : <p className="text-sm uppercase">Coming soon</p>}
 
-          {isInCart && (
+          {isOnList && (
             <div className="flex items-center gap-3 sm:gap-8">
-              <UpdateItemQuantity pizzaId={id} currentQuantity={currentQuantity} />
-              <DeleteItem pizzaId={id} />
+              <UpdateGroupSize movieId={id} groupSize={groupSize} />
+              <RemoveMovie movieId={id} />
             </div>
           )}
 
-          {!soldOut && !isInCart && <Button type="small" onClick={handleAddToCart}>Add to cart</Button>}
+          {isReleased && !isOnList && <Button type="small" onClick={handleAdd}>Add to watchlist</Button>}
         </div>
       </div>
     </li>
@@ -341,98 +299,69 @@ function MenuItem({ pizza }) {
 }
 ```
 
-### Step 6: small reusable cart controls
+### Step 6: small reusable controls
 
 ```jsx
-function UpdateItemQuantity({ pizzaId, currentQuantity }) {
+function UpdateGroupSize({ movieId, groupSize }) {
   const dispatch = useDispatch();
   return (
     <div className="flex items-center gap-2 md:gap-3">
-      <Button type="round" onClick={() => dispatch(decreaseItemQuantity(pizzaId))}>-</Button>
-      <span className="text-sm font-medium">{currentQuantity}</span>
-      <Button type="round" onClick={() => dispatch(increaseItemQuantity(pizzaId))}>+</Button>
+      <Button type="round" onClick={() => dispatch(decreaseGroupSize(movieId))}>-</Button>
+      <span className="text-sm font-medium">{groupSize} 👥</span>
+      <Button type="round" onClick={() => dispatch(increaseGroupSize(movieId))}>+</Button>
     </div>
   );
 }
 
-function DeleteItem({ pizzaId }) {
+function RemoveMovie({ movieId }) {
   const dispatch = useDispatch();
-  return <Button type="small" onClick={() => dispatch(deleteItem(pizzaId))}>Delete</Button>;
+  return <Button type="small" onClick={() => dispatch(removeMovie(movieId))}>Remove</Button>;
 }
 ```
 
-### Step 7: the cart overview bar and the cart page
+### Step 7: the overview bar and the watchlist page
 
 ```jsx
-function CartOverview() {
-  const totalCartQuantity = useSelector(getTotalCartQuantity);
-  const totalCartPrice = useSelector(getTotalCartPrice);
+function WatchlistOverview() {
+  const movieCount = useSelector(getMovieCount);
+  const watchedCount = useSelector(getWatchedCount);
 
-  if (!totalCartQuantity) return null;
+  if (!movieCount) return null;
 
   return (
     <div className="flex items-center justify-between bg-stone-800 px-4 py-4 uppercase text-stone-200">
       <p className="space-x-4 font-semibold text-stone-300">
-        <span>{totalCartQuantity} pizzas</span>
-        <span>{formatCurrency(totalCartPrice)}</span>
+        <span>{movieCount} movies</span>
+        <span>{watchedCount} watched</span>
       </p>
-      <Link to="/cart">Open cart &rarr;</Link>
+      <Link to="/watchlist">Open watchlist &rarr;</Link>
     </div>
   );
 }
 
-function Cart() {
-  const username = useSelector((state) => state.user.username);
-  const cart = useSelector(getCart);
+function Watchlist() {
+  const fullName = useSelector((state) => state.profile.fullName);
+  const movies = useSelector(getWatchlist);
   const dispatch = useDispatch();
 
-  if (!cart.length) return <EmptyCart />;
+  if (!movies.length) return <EmptyWatchlist />;
 
   return (
     <div className="px-4 py-3">
-      <h2 className="mt-7 text-xl font-semibold">Your cart, {username}</h2>
+      <h2 className="mt-7 text-xl font-semibold">Your watchlist, {fullName}</h2>
       <ul className="mt-3 divide-y divide-stone-200 border-b">
-        {cart.map((item) => <CartItem item={item} key={item.pizzaId} />)}
+        {movies.map((movie) => <WatchlistItem movie={movie} key={movie.movieId} />)}
       </ul>
       <div className="mt-6 space-x-2">
-        <Button to="/order/new" type="primary">Order pizzas</Button>
-        <Button type="secondary" onClick={() => dispatch(clearCart())}>Clear cart</Button>
+        <Button to="/movie-night" type="primary">Plan a movie night</Button>
+        <Button type="secondary" onClick={() => dispatch(clearWatchlist())}>Clear watchlist</Button>
       </div>
     </div>
   );
 }
 ```
 
-Look at how each component reads **only** what it needs, and the cart rules live in **one** file. This is what makes Redux code easy to maintain in a team.
-
-## A user slice
-
-```js
-const userSlice = createSlice({
-  name: "user",
-  initialState: { username: "" },
-  reducers: {
-    updateName(state, action) {
-      state.username = action.payload;
-    },
-  },
-});
-
-// CreateUser.jsx
-function CreateUser() {
-  const [username, setUsername] = useState("");   // local until submitted
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-
-  function handleSubmit(e) {
-    e.preventDefault();
-    if (!username) return;
-    dispatch(updateName(username));
-    navigate("/menu");
-  }
-  // ...
-}
-```
+Look at how each component reads **only** what it needs, and the watchlist rules live in **one** file. This is what makes Redux code easy to maintain in a team.
 
 ## Using the store outside components
 
@@ -440,14 +369,14 @@ Hooks only work in components. In a React Router **action** or any plain JS file
 
 ```js
 import store from "../../store";
-import { clearCart } from "../cart/cartSlice";
+import { clearWatchlist } from "../watchlist/watchlistSlice";
 
-export async function createOrderAction({ request }) {
-  // ...create the order...
-  const newOrder = await createOrder(order);
+export async function planMovieNightAction({ request }) {
+  // ...save the movie night on the server...
+  const night = await createMovieNight(plan);
 
-  store.dispatch(clearCart());        // ← dispatch directly on the store
-  return redirect(`/order/${newOrder.id}`);
+  store.dispatch(clearWatchlist());   // ← dispatch directly on the store
+  return redirect(`/movie-night/${night.id}`);
 }
 ```
 
@@ -457,7 +386,7 @@ Use this sparingly. It skips some optimisations, but it's fine for cases like th
 
 1. **Mutating and returning** in the same reducer: `state.x = 1; return state;` → pick one.
 2. Forgetting to **export the actions** or **add the reducer to the store** → "Cannot read properties of undefined".
-3. Writing `state = []` to clear an array. Reassigning the draft doesn't work! Write `state.cart = []`, or `return initialState`.
+3. Writing `state = []` to clear an array. Reassigning the draft doesn't work! Write `state.movies = []`, or `return initialState`.
 4. Putting **non-serialisable** values in state (functions, Promises, class instances, `Date` objects). Store dates as ISO strings.
 5. Doing **side effects** in reducers (fetch, `Math.random()`, `Date.now()`). Use `prepare` or a thunk.
 6. Selecting too much: `useSelector(state => state)` re-renders on every change.
@@ -608,28 +537,28 @@ export default function App() {
 :::
 
 :::quiz
-Q: Why can you write `state.balance += 100` inside a createSlice reducer?
+Q: Why can you write `movie.groupSize++` inside a createSlice reducer?
 - RTK reducers are allowed to mutate state
 - *Immer turns your changes on a draft into a new immutable state
-- Because balance is a number
+- Because groupSize is a number
 > The original state is never mutated; Immer produces a new object.
 
-Q: `createSlice({ name: "cart", reducers: { addItem(...) {} } })` — what is the type of the action `addItem(x)` creates?
-- "addItem"
-- *"cart/addItem"
-- "ADD_ITEM"
+Q: `createSlice({ name: "watchlist", reducers: { addMovie(...) {} } })` — what is the type of the action `addMovie(x)` creates?
+- "addMovie"
+- *"watchlist/addMovie"
+- "ADD_MOVIE"
 > Action types are generated as `"sliceName/reducerName"`.
 
-Q: How do you make an action creator accept two arguments, like `requestLoan(amount, purpose)`?
+Q: How do you make an action creator accept two arguments, like `createProfile(fullName, genre)`?
 - You can't
 - *Use a `prepare` function that returns `{ payload: {...} }`
 - Pass an array
-> prepare(amount, purpose) { return { payload: { amount, purpose } }; }
+> prepare(fullName, genre) { return { payload: { fullName, genre } }; }
 
-Q: How do you clear the cart array correctly inside a reducer?
+Q: How do you clear the movies array correctly inside a reducer?
 - `state = []`
-- *`state.cart = []`
-- `state.cart.length = 0; return state;`
+- *`state.movies = []`
+- `state.movies.length = 0; return state;`
 > Reassigning the `state` variable itself does nothing. Change a property on the draft, or return a new object.
 :::
 

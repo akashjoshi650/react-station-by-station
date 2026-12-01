@@ -5,7 +5,7 @@
 - How to spot slow components with the React DevTools Profiler
 - `memo`, `useMemo` and `useCallback`, explained simply
 - Code splitting with `lazy` and `Suspense`
-- Build a mini project from scratch: Fast Product Search
+- Build a mini project from scratch: Fast Song Search
 :::
 
 :::key First rule of performance
@@ -170,8 +170,8 @@ function handleSearch(e) {
 - If you need a function in an effect, move it **inside** the effect, or wrap it in `useCallback`.
 - If an effect updates several pieces of state, consider `useReducer` and depend only on `dispatch`.
 
-## Mini project: Fast Product Search
-A searchable list of 10,000 fake products that stays smooth while you type, plus a heavy "Stats" panel that only downloads when you open it. It starts from an empty Vite project.
+## Mini project: Fast Song Search
+A searchable list of 10,000 fake songs that stays smooth while you type, plus a heavy "Stats" panel that only downloads when you open it. It starts from an empty Vite project.
 
 :::tip What you'll practise
 - Finding slow renders with the React DevTools Profiler
@@ -195,10 +195,10 @@ import { lazy, memo, Suspense, useCallback, useDeferredValue, useMemo, useState 
 
 const Stats = lazy(() => import("./Stats"));
 
-const products = Array.from({ length: 10000 }, (_, i) => ({
+const songs = Array.from({ length: 10000 }, (_, i) => ({
   id: i,
-  name: `Product ${i} ${["Lamp", "Chair", "Mug", "Desk", "Pen"][i % 5]}`,
-  price: (i * 37) % 999,
+  name: `Song ${i} ${["Monsoon", "Midnight", "Sunrise", "Highway", "Echo"][i % 5]}`,
+  seconds: 120 + ((i * 37) % 240),
 }));
 
 export default function App() {
@@ -208,7 +208,7 @@ export default function App() {
   const deferredQuery = useDeferredValue(query);
 
   const results = useMemo(
-    () => products.filter((p) => p.name.toLowerCase().includes(deferredQuery.toLowerCase())),
+    () => songs.filter((p) => p.name.toLowerCase().includes(deferredQuery.toLowerCase())),
     [deferredQuery]
   );
 
@@ -218,28 +218,28 @@ export default function App() {
 
   return (
     <div style={{ maxWidth: 640, margin: "40px auto", fontFamily: "system-ui" }}>
-      <h1>Fast Product Search</h1>
-      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try: mug" />
+      <h1>Fast Song Search</h1>
+      <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Try: monsoon" />
       <p>{results.length} results · ⭐ {favs.length} favourites</p>
       <button onClick={() => setShowStats((s) => !s)}>{showStats ? "Hide" : "Show"} stats</button>
 
       {showStats && (
         <Suspense fallback={<p>Loading stats…</p>}>
-          <Stats products={results} />
+          <Stats songs={results} />
         </Suspense>
       )}
 
-      <ProductList items={results.slice(0, 300)} favs={favs} onToggle={toggleFav} />
+      <SongList items={results.slice(0, 300)} favs={favs} onToggle={toggleFav} />
     </div>
   );
 }
 
-const ProductList = memo(function ProductList({ items, favs, onToggle }) {
+const SongList = memo(function SongList({ items, favs, onToggle }) {
   return (
     <ul>
       {items.map((p) => (
         <li key={p.id}>
-          {p.name}: ₹{p.price}{" "}
+          {p.name} ({Math.floor(p.seconds / 60)}:{String(p.seconds % 60).padStart(2, "0")}){" "}
           <button onClick={() => onToggle(p.id)}>{favs.includes(p.id) ? "★" : "☆"}</button>
         </li>
       ))}
@@ -250,12 +250,13 @@ const ProductList = memo(function ProductList({ items, favs, onToggle }) {
 
 **src/Stats.jsx**
 ```jsx
-export default function Stats({ products }) {
-  const prices = products.map((p) => p.price);
-  const avg = prices.reduce((a, b) => a + b, 0) / (prices.length || 1);
+export default function Stats({ songs }) {
+  const lengths = songs.map((s) => s.seconds);
+  const avg = lengths.reduce((a, b) => a + b, 0) / (lengths.length || 1);
+  const total = lengths.reduce((a, b) => a + b, 0);
   return (
     <p style={{ background: "#f1f3f5", padding: 12, borderRadius: 8 }}>
-      Cheapest ₹{Math.min(...prices)} · Most expensive ₹{Math.max(...prices)} · Average ₹{avg.toFixed(0)}
+      Shortest {Math.min(...lengths)}s · Longest {Math.max(...lengths)}s · Average {avg.toFixed(0)}s · Total {Math.round(total / 3600)} hours
     </p>
   );
 }
@@ -264,7 +265,7 @@ export default function Stats({ products }) {
 ### How the project works
 - `useDeferredValue` lets the input update **first**; the big filter runs with a slightly older value when React has time.
 - `useMemo` re-runs the filter only when `deferredQuery` changes, not when you add a favourite.
-- `ProductList` is wrapped in `memo`. Because `toggleFav` comes from `useCallback`, its props stay the same when only `showStats` changes, so the list doesn't re-render.
+- `SongList` is wrapped in `memo`. Because `toggleFav` comes from `useCallback`, its props stay the same when only `showStats` changes, so the list doesn't re-render.
 - `Stats.jsx` becomes its own small file in the build. Open the Network tab: it only downloads the first time you click "Show stats".
 
 :::try Stretch goals

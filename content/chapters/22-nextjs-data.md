@@ -25,7 +25,7 @@ Next.js decides, **per route**, when to build the HTML.
 | Speed | Fastest: served from a CDN | Slower: work per request |
 | Freshness | As fresh as the last build/revalidation | Always fresh |
 | Happens when | The route doesn't need request-specific data | You use `cookies()`, `headers()`, `searchParams`, or uncached data |
-| Good for | Home, about, cabin list, cabin pages | Account pages, anything per-user |
+| Good for | Home, about, the public message wall | Account pages, anything per-user |
 
 ```jsx
 // Make a static page refresh at most once an hour (ISR)
@@ -35,7 +35,7 @@ export const revalidate = 3600;
 export const dynamic = "force-dynamic";
 ```
 
-**Partial Prerendering (PPR)** combines the two: a static "shell" is sent instantly, and dynamic parts (wrapped in `<Suspense>`) stream in. For example, the cabin page is static, but the reservation form for the logged-in user is dynamic.
+**Partial Prerendering (PPR)** combines the two: a static "shell" is sent instantly, and dynamic parts (wrapped in `<Suspense>`) stream in. For example, the guestbook wall is static, but the "write a message" box for the logged-in member is dynamic.
 
 ## Caching in plain words
 
@@ -52,11 +52,11 @@ When data changes, you **revalidate** (clear) the relevant cache:
 
 ```js
 import { revalidatePath } from "next/cache";
-revalidatePath("/account/reservations");     // next visit re-renders this page with fresh data
+revalidatePath("/account/messages");         // next visit re-renders this page with fresh data
 ```
 
 :::warn Version notes: caching changed a lot
-- **Next.js 14** (the course): `fetch` results were cached by default.
+- **Next.js 14**: `fetch` results were cached by default.
 - **Next.js 15**: `fetch` is **not** cached by default; `params`/`searchParams` became Promises.
 - **Next.js 16**: introduced **Cache Components** with a `"use cache"` directive for explicit caching, made Turbopack the default bundler, and renamed `middleware.js` to `proxy.js`.
 
@@ -79,65 +79,61 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { auth, signIn, signOut } from "./auth";
 import { supabase } from "./supabase";
-import { getBookings } from "./data-service";
+import { getMessagesByMember } from "./data-service";
 
-export async function updateGuest(formData) {
+export async function updateProfile(formData) {
   // 1. Authentication: is someone logged in?
   const session = await auth();
   if (!session) throw new Error("You must be logged in");
 
   // 2. Validation: never trust form data
-  const nationalID = formData.get("nationalID");
-  const [nationality, countryFlag] = formData.get("nationality").split("%");
-  if (!/^[a-zA-Z0-9]{6,12}$/.test(nationalID)) throw new Error("Please provide a valid national ID");
+  const displayName = formData.get("displayName")?.trim();
+  const [country, countryFlag] = formData.get("country").split("%");
+  if (!/^[\w .-]{2,30}$/.test(displayName)) throw new Error("Please use 2–30 letters for your name");
 
   // 3. Mutation
   const { error } = await supabase
-    .from("guests")
-    .update({ nationality, countryFlag, nationalID })
-    .eq("id", session.user.guestId);
-  if (error) throw new Error("Guest could not be updated");
+    .from("members")
+    .update({ displayName, country, countryFlag })
+    .eq("id", session.user.memberId);
+  if (error) throw new Error("Profile could not be updated");
 
   // 4. Revalidate so the page shows the new data
   revalidatePath("/account/profile");
 }
 
-export async function deleteReservation(bookingId) {
+export async function deleteMessage(messageId) {
   const session = await auth();
   if (!session) throw new Error("You must be logged in");
 
-  // 2b. Authorisation: does this booking belong to THIS user?
-  const guestBookings = await getBookings(session.user.guestId);
-  const guestBookingIds = guestBookings.map((b) => b.id);
-  if (!guestBookingIds.includes(bookingId)) throw new Error("You are not allowed to delete this booking");
+  // 2b. Authorisation: does this message belong to THIS member?
+  const myMessages = await getMessagesByMember(session.user.memberId);
+  const myMessageIds = myMessages.map((m) => m.id);
+  if (!myMessageIds.includes(messageId)) throw new Error("You are not allowed to delete this message");
 
-  const { error } = await supabase.from("bookings").delete().eq("id", bookingId);
-  if (error) throw new Error("Booking could not be deleted");
+  const { error } = await supabase.from("messages").delete().eq("id", messageId);
+  if (error) throw new Error("Message could not be deleted");
 
-  revalidatePath("/account/reservations");
+  revalidatePath("/account/messages");
+  revalidatePath("/");
 }
 
-export async function createBooking(bookingData, formData) {
+export async function createMessage(messageData, formData) {
   const session = await auth();
   if (!session) throw new Error("You must be logged in");
 
-  const newBooking = {
-    ...bookingData,
-    guestId: session.user.guestId,
-    numGuests: Number(formData.get("numGuests")),
-    observations: formData.get("observations").slice(0, 1000),
-    extrasPrice: 0,
-    totalPrice: bookingData.cabinPrice,
-    isPaid: false,
-    hasBreakfast: false,
-    status: "unconfirmed",
+  const newMessage = {
+    ...messageData,                                  // e.g. { replyToId: 12 }
+    memberId: session.user.memberId,
+    text: formData.get("text").slice(0, 500),
+    mood: formData.get("mood") ?? "🙂",
   };
 
-  const { error } = await supabase.from("bookings").insert([newBooking]);
-  if (error) throw new Error("Booking could not be created");
+  const { error } = await supabase.from("messages").insert([newMessage]);
+  if (error) throw new Error("Message could not be posted");
 
-  revalidatePath(`/cabins/${bookingData.cabinId}`);
-  redirect("/cabins/thankyou");
+  revalidatePath("/");
+  redirect("/thank-you");
 }
 
 export async function signInAction() {
@@ -156,9 +152,9 @@ export async function signOutAction() {
 
 ```jsx
 // app/_components/UpdateProfileForm.js
-<form action={updateGuest} className="flex flex-col gap-6 bg-primary-900 px-12 py-8 text-lg">
-  <label htmlFor="nationalID">National ID number</label>
-  <input id="nationalID" name="nationalID" defaultValue={nationalID} className="rounded-sm bg-primary-200 px-5 py-3 text-primary-800" />
+<form action={updateProfile} className="flex flex-col gap-6 bg-primary-900 px-12 py-8 text-lg">
+  <label htmlFor="displayName">Display name</label>
+  <input id="displayName" name="displayName" defaultValue={displayName} className="rounded-sm bg-primary-200 px-5 py-3 text-primary-800" />
   {children /* the server-rendered country select */}
   <SubmitButton pendingLabel="Updating...">Update profile</SubmitButton>
 </form>
@@ -168,21 +164,20 @@ The form's `action` is the Server Action. The browser sends the form data, Next.
 
 ### Passing extra data with bind
 
-A form only sends its fields. To also send data like the cabin ID and dates, **bind** them as the first argument:
+A form only sends its fields. To also send extra data, like the id of the message you're replying to, **bind** it as the first argument:
 
 ```jsx
 "use client";
-function ReservationForm({ cabin, user }) {
-  const { range, resetRange } = useReservation();
-  const bookingData = { startDate: range.from, endDate: range.to, numNights, cabinPrice, cabinId: cabin.id };
+function ReplyForm({ message }) {
+  const messageData = { replyToId: message.id };
 
-  const createBookingWithData = createBooking.bind(null, bookingData);   // → createBooking(bookingData, formData)
+  const createMessageWithData = createMessage.bind(null, messageData);   // → createMessage(messageData, formData)
 
   return (
-    <form action={async (formData) => { await createBookingWithData(formData); resetRange(); }}>
-      <select name="numGuests" required>...</select>
-      <textarea name="observations" />
-      <SubmitButton pendingLabel="Reserving...">Reserve now</SubmitButton>
+    <form action={createMessageWithData}>
+      <select name="mood">...</select>
+      <textarea name="text" required />
+      <SubmitButton pendingLabel="Posting...">Post reply</SubmitButton>
     </form>
   );
 }
@@ -194,12 +189,12 @@ function ReservationForm({ cabin, user }) {
 "use client";
 import { useTransition } from "react";
 
-function DeleteReservation({ bookingId, onDelete }) {
+function DeleteMessage({ messageId, onDelete }) {
   const [isPending, startTransition] = useTransition();
 
   function handleDelete() {
-    if (window.confirm("Are you sure you want to delete this reservation?"))
-      startTransition(() => onDelete(bookingId));   // isPending is true while it runs
+    if (window.confirm("Are you sure you want to delete this message?"))
+      startTransition(() => onDelete(messageId));   // isPending is true while it runs
   }
 
   return <button onClick={handleDelete}>{isPending ? <SpinnerMini /> : "Delete"}</button>;
@@ -262,20 +257,20 @@ function NewsletterForm() {
 "use client";
 import { useOptimistic } from "react";
 
-function ReservationList({ bookings }) {
-  const [optimisticBookings, optimisticDelete] = useOptimistic(
-    bookings,                                               // the real data
-    (curBookings, bookingId) => curBookings.filter((b) => b.id !== bookingId)   // how to update it optimistically
+function MessageList({ messages }) {
+  const [optimisticMessages, optimisticDelete] = useOptimistic(
+    messages,                                               // the real data
+    (curMessages, messageId) => curMessages.filter((m) => m.id !== messageId)   // how to update it optimistically
   );
 
-  async function handleDelete(bookingId) {
-    optimisticDelete(bookingId);                            // disappears from the screen immediately
-    await deleteReservation(bookingId);                     // then the server action runs
+  async function handleDelete(messageId) {
+    optimisticDelete(messageId);                            // disappears from the screen immediately
+    await deleteMessage(messageId);                         // then the server action runs
   }                                                         // if it fails, React restores the real list
 
   return (
     <ul className="space-y-6">
-      {optimisticBookings.map((booking) => <ReservationCard booking={booking} onDelete={handleDelete} key={booking.id} />)}
+      {optimisticMessages.map((message) => <MessageCard message={message} onDelete={handleDelete} key={message.id} />)}
     </ul>
   );
 }
@@ -283,7 +278,7 @@ function ReservationList({ bookings }) {
 
 ## Authentication with Auth.js (NextAuth)
 
-Let's say our cabin-booking site lets guests sign in with Google.
+Let's say our guestbook lets members sign in with Google before they can post.
 
 ```bash
 npm install next-auth@beta
@@ -300,7 +295,7 @@ AUTH_GOOGLE_SECRET=...
 // app/_lib/auth.js
 import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
-import { createGuest, getGuest } from "./data-service";
+import { createMember, getMember } from "./data-service";
 
 const authConfig = {
   providers: [Google({ clientId: process.env.AUTH_GOOGLE_ID, clientSecret: process.env.AUTH_GOOGLE_SECRET })],
@@ -309,20 +304,20 @@ const authConfig = {
     authorized({ auth, request }) {
       return !!auth?.user;
     },
-    // runs on sign-in: create the guest in OUR database the first time
+    // runs on sign-in: create the member in OUR database the first time
     async signIn({ user }) {
       try {
-        const existingGuest = await getGuest(user.email);
-        if (!existingGuest) await createGuest({ email: user.email, fullName: user.name });
+        const existingMember = await getMember(user.email);
+        if (!existingMember) await createMember({ email: user.email, displayName: user.name });
         return true;
       } catch {
         return false;
       }
     },
-    // add our own guestId to the session object
+    // add our own memberId to the session object
     async session({ session }) {
-      const guest = await getGuest(session.user.email);
-      session.user.guestId = guest.id;
+      const member = await getMember(session.user.email);
+      session.user.memberId = member.id;
       return session;
     },
   },
@@ -359,15 +354,15 @@ export default async function Navigation() {
   const session = await auth();
   return (
     <ul className="flex items-center gap-16">
-      <li><Link href="/cabins">Cabins</Link></li>
+      <li><Link href="/">Guestbook</Link></li>
       <li>
         {session?.user?.image ? (
           <Link href="/account" className="flex items-center gap-4">
             <img className="h-8 rounded-full" src={session.user.image} alt={session.user.name} referrerPolicy="no-referrer" />
-            <span>Guest area</span>
+            <span>My account</span>
           </Link>
         ) : (
-          <Link href="/account">Guest area</Link>
+          <Link href="/account">My account</Link>
         )}
       </li>
     </ul>
@@ -390,16 +385,16 @@ export default async function Navigation() {
 A `route.js` file creates an API endpoint instead of a page:
 
 ```js
-// app/api/cabins/[cabinId]/route.js
-import { getBookedDatesByCabinId, getCabin } from "@/app/_lib/data-service";
+// app/api/messages/[messageId]/route.js
+import { getMessage, getReplies } from "@/app/_lib/data-service";
 
 export async function GET(request, { params }) {
-  const { cabinId } = await params;
+  const { messageId } = await params;
   try {
-    const [cabin, bookedDates] = await Promise.all([getCabin(cabinId), getBookedDatesByCabinId(cabinId)]);
-    return Response.json({ cabin, bookedDates });
+    const [message, replies] = await Promise.all([getMessage(messageId), getReplies(messageId)]);
+    return Response.json({ message, replies });
   } catch {
-    return Response.json({ message: "Cabin not found" }, { status: 404 });
+    return Response.json({ message: "Message not found" }, { status: 404 });
   }
 }
 ```
@@ -410,11 +405,11 @@ Inside your own Next.js app you rarely need these (Server Components read data, 
 
 ```jsx
 // ❌ waterfall: the second request waits for the first
-const settings = await getSettings();
-const bookedDates = await getBookedDatesByCabinId(cabin.id);
+const member = await getMember(email);
+const replies = await getReplies(message.id);
 
 // ✅ both start at once
-const [settings, bookedDates] = await Promise.all([getSettings(), getBookedDatesByCabinId(cabin.id)]);
+const [member, replies] = await Promise.all([getMember(email), getReplies(message.id)]);
 ```
 
 ## The Pages Router (older, still in many jobs)
@@ -433,18 +428,18 @@ Before the App Router, Next.js used a `pages/` folder. Many company codebases st
 | All components can be server | All components are client components |
 
 ```jsx
-// pages/cabins/[cabinId].js
+// pages/messages/[messageId].js
 export async function getServerSideProps({ params }) {
-  const cabin = await getCabin(params.cabinId);
-  if (!cabin) return { notFound: true };
-  return { props: { cabin } };
+  const message = await getMessage(params.messageId);
+  if (!message) return { notFound: true };
+  return { props: { message } };
 }
 
-export default function CabinPage({ cabin }) {
+export default function MessagePage({ message }) {
   return (
     <>
-      <Head><title>Cabin {cabin.name}</title></Head>
-      <Cabin cabin={cabin} />
+      <Head><title>Message from {message.authorName}</title></Head>
+      <Message message={message} />
     </>
   );
 }
@@ -459,9 +454,9 @@ export default function CabinPage({ cabin }) {
 5. In Google Cloud Console, add the production URL to the OAuth **redirect URIs** (`https://your-site.vercel.app/api/auth/callback/google`).
 
 :::try Try it yourself
-Extend your Recipes site from the last chapter:
+Extend your Countries site from the Next.js station:
 1. Add Google login with Auth.js and protect `/favourites` with middleware.
-2. A "Save recipe" Server Action that checks the session, validates the id, inserts into a Supabase `favourites` table, and calls `revalidatePath`.
+2. A "Save country" Server Action that checks the session, validates the id, inserts into a Supabase `favourites` table, and calls `revalidatePath`.
 3. Use `useFormStatus` for the button, `useOptimistic` for removing favourites, and `useActionState` to show a validation error.
 4. Deploy it to Vercel.
 :::

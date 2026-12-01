@@ -5,10 +5,10 @@
 - Supabase from zero: tables, relationships, security rules, CRUD, file uploads
 - React Hook Form: inputs, validation and error messages with very little code
 - Login, sign-up, logout and protected routes, end to end
-- Build a mini project from scratch: Guestbook with Login
+- Build a mini project from scratch: Pet Adoption Board with Login
 :::
 
-This station teaches three tools that show up in almost every real React job: **styled-components** for styling, **Supabase** as a ready-made backend (database, file storage and login), and **React Hook Form**. Each one is explained from zero with small examples (a cabins table for a small hotel), so you don't need any earlier project. At the end you'll build a guestbook with login that uses all three.
+This station teaches three tools that show up in almost every real React job: **styled-components** for styling, **Supabase** as a ready-made backend (database, file storage and login), and **React Hook Form**. Each one is explained from zero with small examples from one theme, a small animal shelter, so you don't need any earlier project. At the end you'll build a pet adoption board with login that uses all three.
 
 ## styled-components
 
@@ -53,8 +53,8 @@ const Button = styled.button`
 function App() {
   return (
     <div>
-      <H1>The Wild Oasis</H1>
-      <Button onClick={() => alert("Check in")}>Check in</Button>
+      <H1>Happy Paws Shelter</H1>
+      <Button onClick={() => alert("Adopt me")}>Adopt me</Button>
     </div>
   );
 }
@@ -122,8 +122,8 @@ const Heading = styled.h1`
   `}
 `;
 
-<Heading as="h1">The Wild Oasis</Heading>
-<Heading as="h2">Check in and out</Heading>
+<Heading as="h1">Happy Paws Shelter</Heading>
+<Heading as="h2">Meet our pets</Heading>
 ```
 
 The special **`as`** prop changes the HTML element that's rendered: `<Heading as="h2">` renders a real `<h2>`, which is good for accessibility and SEO.
@@ -183,7 +183,7 @@ const Button = styled.button`
 ```
 
 :::key Why the `$` in `$variation`?
-Props starting with `$` are **transient props**: styled-components uses them for styling and does **not** pass them on to the real HTML element. Without the `$`, React warns "unknown prop `variation` on button". The course videos use `variation`; `$variation` is the modern, warning-free version. (Older code also used `Button.defaultProps`, which React 19 no longer supports on function components, so default inside the CSS like above.)
+Props starting with `$` are **transient props**: styled-components uses them for styling and does **not** pass them on to the real HTML element. Without the `$`, React warns "unknown prop `variation` on button". Older tutorials use `variation`; `$variation` is the modern, warning-free version. (Older code also used `Button.defaultProps`, which React 19 no longer supports on function components, so default inside the CSS like above.)
 :::
 
 ### Styling other components and layout
@@ -299,12 +299,12 @@ What you get:
 
 | Table | Important columns |
 |---|---|
-| `cabins` | id, name, maxCapacity, regularPrice, discount, description, image |
-| `guests` | id, fullName, email, nationalID, nationality, countryFlag |
-| `bookings` | id, startDate, endDate, numNights, numGuests, cabinPrice, extrasPrice, totalPrice, status, hasBreakfast, isPaid, observations, **cabinId**, **guestId** |
-| `settings` | minBookingLength, maxBookingLength, maxGuestsPerBooking, breakfastPrice |
+| `pets` | id, name, species, age, adoptionFee, discount, description, photo |
+| `adopters` | id, fullName, email, phone, city, hasGarden |
+| `adoptions` | id, visitDate, status, notes, **petId**, **adopterId** |
+| `settings` | standardFee, minAdopterAge, maxRequestsPerAdopter |
 
-`cabinId` and `guestId` are **foreign keys**: they point to a row in another table. One booking belongs to one cabin and one guest. This lets you fetch a booking **together with** its cabin and guest in one query.
+`petId` and `adopterId` are **foreign keys**: they point to a row in another table. One adoption request belongs to one pet and one adopter. This lets you fetch a request **together with** its pet and adopter in one query.
 
 ### Connecting from React
 
@@ -337,48 +337,48 @@ VITE_SUPABASE_KEY=your-anon-public-key
 ### CRUD: Create, Read, Update, Delete
 
 ```js
-// services/apiCabins.js
+// services/apiPets.js
 import supabase, { supabaseUrl } from "./supabase";
 
 // READ
-export async function getCabins() {
-  const { data, error } = await supabase.from("cabins").select("*");
+export async function getPets() {
+  const { data, error } = await supabase.from("pets").select("*");
   if (error) {
     console.error(error);
-    throw new Error("Cabins could not be loaded");
+    throw new Error("Pets could not be loaded");
   }
   return data;
 }
 
 // DELETE
-export async function deleteCabin(id) {
-  const { error } = await supabase.from("cabins").delete().eq("id", id);
-  if (error) throw new Error("Cabin could not be deleted");
+export async function deletePet(id) {
+  const { error } = await supabase.from("pets").delete().eq("id", id);
+  if (error) throw new Error("Pet could not be deleted");
 }
 
 // CREATE or UPDATE (with an image upload)
-export async function createEditCabin(newCabin, id) {
-  const hasImagePath = typeof newCabin.image === "string" && newCabin.image.startsWith(supabaseUrl);
-  const imageName = `${Math.random()}-${newCabin.image.name}`.replaceAll("/", "");
+export async function createEditPet(newPet, id) {
+  const hasImagePath = typeof newPet.photo === "string" && newPet.photo.startsWith(supabaseUrl);
+  const imageName = `${Math.random()}-${newPet.photo.name}`.replaceAll("/", "");
   const imagePath = hasImagePath
-    ? newCabin.image
-    : `${supabaseUrl}/storage/v1/object/public/cabin-images/${imageName}`;
+    ? newPet.photo
+    : `${supabaseUrl}/storage/v1/object/public/pet-photos/${imageName}`;
 
   // 1. create or update the row
-  let query = supabase.from("cabins");
-  if (!id) query = query.insert([{ ...newCabin, image: imagePath }]);        // create
-  if (id) query = query.update({ ...newCabin, image: imagePath }).eq("id", id);   // update
+  let query = supabase.from("pets");
+  if (!id) query = query.insert([{ ...newPet, photo: imagePath }]);        // create
+  if (id) query = query.update({ ...newPet, photo: imagePath }).eq("id", id);   // update
   const { data, error } = await query.select().single();
-  if (error) throw new Error("Cabin could not be saved");
+  if (error) throw new Error("Pet could not be saved");
 
   // 2. upload the image (only if it's a new file)
   if (hasImagePath) return data;
-  const { error: storageError } = await supabase.storage.from("cabin-images").upload(imageName, newCabin.image);
+  const { error: storageError } = await supabase.storage.from("pet-photos").upload(imageName, newPet.photo);
 
-  // 3. if the upload failed, remove the cabin we just created
+  // 3. if the upload failed, remove the pet we just created
   if (storageError) {
-    await supabase.from("cabins").delete().eq("id", data.id);
-    throw new Error("Cabin image could not be uploaded, so the cabin was not created");
+    await supabase.from("pets").delete().eq("id", data.id);
+    throw new Error("Pet photo could not be uploaded, so the pet was not added");
   }
   return data;
 }
@@ -387,13 +387,13 @@ export async function createEditCabin(newCabin, id) {
 ### Queries with joins, filters, sorting and pagination
 
 ```js
-export async function getBookings({ filter, sortBy, page }) {
+export async function getAdoptions({ filter, sortBy, page }) {
   let query = supabase
-    .from("bookings")
-    .select("id, startDate, endDate, numNights, numGuests, status, totalPrice, cabins(name), guests(fullName, email)",
+    .from("adoptions")
+    .select("id, visitDate, status, notes, pets(name, species), adopters(fullName, email)",
       { count: "exact" });                        // also return how many rows match
 
-  if (filter) query = query[filter.method || "eq"](filter.field, filter.value);   // e.g. .eq("status", "unconfirmed")
+  if (filter) query = query[filter.method || "eq"](filter.field, filter.value);   // e.g. .eq("status", "pending")
   if (sortBy) query = query.order(sortBy.field, { ascending: sortBy.direction === "asc" });
   if (page) {
     const from = (page - 1) * PAGE_SIZE;
@@ -402,12 +402,12 @@ export async function getBookings({ filter, sortBy, page }) {
   }
 
   const { data, error, count } = await query;
-  if (error) throw new Error("Bookings could not be loaded");
+  if (error) throw new Error("Adoption requests could not be loaded");
   return { data, count };
 }
 ```
 
-`cabins(name)` inside `select` is a **join**: Supabase follows the `cabinId` foreign key and adds the cabin's name to each booking. One request instead of two.
+`pets(name, species)` inside `select` is a **join**: Supabase follows the `petId` foreign key and adds the pet's name and species to each request. One request instead of two.
 
 ## Forms with React Hook Form
 
@@ -420,8 +420,8 @@ npm install react-hook-form
 ```jsx
 import { useForm } from "react-hook-form";
 
-function CreateCabinForm({ cabinToEdit = {}, onCloseModal }) {
-  const { id: editId, ...editValues } = cabinToEdit;
+function CreatePetForm({ petToEdit = {}, onCloseModal }) {
+  const { id: editId, ...editValues } = petToEdit;
   const isEditSession = Boolean(editId);
 
   const { register, handleSubmit, reset, getValues, formState } = useForm({
@@ -430,7 +430,7 @@ function CreateCabinForm({ cabinToEdit = {}, onCloseModal }) {
   const { errors } = formState;
 
   function onSubmit(data) {
-    const image = typeof data.image === "string" ? data.image : data.image[0];
+    const photo = typeof data.photo === "string" ? data.photo : data.photo[0];
     // ...call the create or edit mutation (React Query, next chapter)
   }
 
@@ -440,17 +440,17 @@ function CreateCabinForm({ cabinToEdit = {}, onCloseModal }) {
 
   return (
     <Form onSubmit={handleSubmit(onSubmit, onError)}>
-      <FormRow label="Cabin name" error={errors?.name?.message}>
+      <FormRow label="Pet name" error={errors?.name?.message}>
         <Input id="name" {...register("name", { required: "This field is required" })} />
       </FormRow>
 
-      <FormRow label="Maximum capacity" error={errors?.maxCapacity?.message}>
+      <FormRow label="Age (years)" error={errors?.age?.message}>
         <Input
           type="number"
-          id="maxCapacity"
-          {...register("maxCapacity", {
+          id="age"
+          {...register("age", {
             required: "This field is required",
-            min: { value: 1, message: "Capacity should be at least 1" },
+            min: { value: 0, message: "Age can't be negative" },
           })}
         />
       </FormRow>
@@ -462,18 +462,18 @@ function CreateCabinForm({ cabinToEdit = {}, onCloseModal }) {
           defaultValue={0}
           {...register("discount", {
             required: "This field is required",
-            validate: (value) => Number(value) <= Number(getValues().regularPrice) || "Discount should be less than the regular price",
+            validate: (value) => Number(value) <= Number(getValues().adoptionFee) || "Discount should be less than the adoption fee",
           })}
         />
       </FormRow>
 
-      <FormRow label="Cabin photo">
-        <FileInput id="image" accept="image/*" {...register("image", { required: isEditSession ? false : "This field is required" })} />
+      <FormRow label="Pet photo">
+        <FileInput id="photo" accept="image/*" {...register("photo", { required: isEditSession ? false : "This field is required" })} />
       </FormRow>
 
       <FormRow>
         <Button $variation="secondary" type="reset" onClick={() => onCloseModal?.()}>Cancel</Button>
-        <Button>{isEditSession ? "Edit cabin" : "Create new cabin"}</Button>
+        <Button>{isEditSession ? "Edit pet" : "Add new pet"}</Button>
       </FormRow>
     </Form>
   );
@@ -485,7 +485,7 @@ What's happening:
 - **`register("name", rules)`** connects an input to the form and returns the props it needs (`name`, `onChange`, `onBlur`, `ref`). That's why we spread it: `{...register("name")}`.
 - **`handleSubmit(onSubmit)`** validates first, and only calls `onSubmit(data)` if everything is valid.
 - **`formState.errors`** holds the error message for each invalid field.
-- **`getValues()`** reads other fields, useful for rules like "discount < price".
+- **`getValues()`** reads other fields, useful for rules like "discount < fee".
 - **`reset()`** clears the form after a successful save.
 
 A small reusable `FormRow` keeps every field consistent:
@@ -669,16 +669,16 @@ function ProtectedRoute({ children }) {
 ```
 
 :::key Front-end protection is only for user experience
-A `ProtectedRoute` stops honest users from seeing pages they can't use. It does **not** protect data: anyone can open DevTools and call your API. Real protection is **on the server**: Supabase RLS policies like "only authenticated users can read bookings".
+A `ProtectedRoute` stops honest users from seeing pages they can't use. It does **not** protect data: anyone can open DevTools and call your API. Real protection is **on the server**: Supabase RLS policies like "only staff can read adoption requests".
 :::
 
-## Dashboard features worth copying into your portfolio
+## Admin-panel features worth copying into your portfolio
 
-- **URL-based filters and sorting**: `?status=checked-in&sortBy=startDate-desc`, so views can be shared and bookmarked (chapter 19 shows the code).
+- **URL-based filters and sorting**: `?status=pending&sortBy=visitDate-desc`, so views can be shared and bookmarked (the React Query station shows the code).
 - **Server-side pagination** with `.range()` and the page number in the URL.
-- **Charts** with Recharts: an area chart of daily sales, a pie chart of stay lengths.
-- **Dates** with date-fns: `format(new Date(startDate), "MMM dd yyyy")`, `formatDistance`, `subDays`, `isToday`.
-- **Toasts** with react-hot-toast: `toast.success("Cabin created")`, `toast.error(err.message)`.
+- **Charts** with Recharts: an area chart of adoptions per week, a pie chart of pets by species.
+- **Dates** with date-fns: `format(new Date(visitDate), "MMM dd yyyy")`, `formatDistance`, `subDays`, `isToday`.
+- **Toasts** with react-hot-toast: `toast.success("Pet added")`, `toast.error(err.message)`.
 - **Icons** with react-icons: `import { HiOutlineHome } from "react-icons/hi2";`.
 - **Deploy** to Netlify or Vercel, and add a redirect rule so every URL serves `index.html` (chapter 28).
 
@@ -688,8 +688,8 @@ A `ProtectedRoute` stops honest users from seeing pages they can't use. It does 
 3. Style everything with styled-components, including a `Button` with `$variation` and `$size`, and add a dark mode toggle with CSS variables.
 :::
 
-## Mini project: Guestbook with Login
-A guestbook where anyone can read messages but only logged-in users can post or delete their own. It uses styled-components for the UI, Supabase for the database and login, and React Hook Form for the form. It starts from an empty Vite project and a free Supabase account.
+## Mini project: Pet Adoption Board with Login
+A small animal shelter's board: anyone can see the pets waiting for a home, but only logged-in staff can add a pet or remove one they added. It uses styled-components for the UI, Supabase for the database and login, and React Hook Form for the form. It starts from an empty Vite project and a free Supabase account.
 
 :::tip What you'll practise
 - styled-components with props and a variation
@@ -700,24 +700,25 @@ A guestbook where anyone can read messages but only logged-in users can post or 
 
 ### Project setup
 ```bash
-npm create vite@latest guestbook -- --template react
-cd guestbook
+npm create vite@latest pet-board -- --template react
+cd pet-board
 npm install styled-components @supabase/supabase-js react-hook-form
 ```
 1. Create a free project on supabase.com. In **Authentication → Providers**, keep Email on (turn off "Confirm email" while you practise).
 2. In the **SQL editor**, run:
 ```sql
-create table messages (
+create table pets (
   id bigint generated always as identity primary key,
   created_at timestamptz default now(),
-  text text not null,
-  author_email text not null,
-  user_id uuid not null default auth.uid()
+  name text not null,
+  species text not null,
+  age int not null check (age >= 0),
+  added_by uuid not null default auth.uid()
 );
-alter table messages enable row level security;
-create policy "read all" on messages for select using (true);
-create policy "insert own" on messages for insert with check (auth.uid() = user_id);
-create policy "delete own" on messages for delete using (auth.uid() = user_id);
+alter table pets enable row level security;
+create policy "read all" on pets for select using (true);
+create policy "insert own" on pets for insert with check (auth.uid() = added_by);
+create policy "delete own" on pets for delete using (auth.uid() = added_by);
 ```
 3. Create **.env.local** with your project URL and anon key (from **Project Settings → API**):
 ```bash
@@ -738,7 +739,7 @@ export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.m
 import styled, { css } from "styled-components";
 
 export const Page = styled.div`
-  max-width: 560px;
+  max-width: 640px;
   margin: 40px auto;
   font-family: system-ui;
 `;
@@ -758,11 +759,17 @@ export const Button = styled.button`
   &:disabled { opacity: 0.5; }
 `;
 
-export const Card = styled.li`
+export const Grid = styled.ul`
   list-style: none;
-  padding: 12px;
-  margin-bottom: 8px;
-  border-radius: 8px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+`;
+
+export const Card = styled.li`
+  padding: 16px;
+  border-radius: 10px;
   background: #f1f3f5;
 `;
 
@@ -777,51 +784,53 @@ export const Error = styled.p`
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { supabase } from "./supabase";
-import { Button, Card, Error, Page } from "./ui";
+import { Button, Card, Error, Grid, Page } from "./ui";
+
+const EMOJI = { dog: "🐶", cat: "🐱", rabbit: "🐰", bird: "🐦" };
 
 export default function App() {
   const [session, setSession] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const [pets, setPets] = useState([]);
 
-  async function loadMessages() {
-    const { data, error } = await supabase.from("messages").select("*").order("created_at", { ascending: false });
-    if (!error) setMessages(data);
+  async function loadPets() {
+    const { data, error } = await supabase.from("pets").select("*").order("created_at", { ascending: false });
+    if (!error) setPets(data);
   }
 
   useEffect(() => {
-    loadMessages();
+    loadPets();
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
 
   async function handleDelete(id) {
-    await supabase.from("messages").delete().eq("id", id);
-    loadMessages();
+    await supabase.from("pets").delete().eq("id", id);
+    loadPets();
   }
 
   return (
     <Page>
-      <h1>📖 Guestbook</h1>
+      <h1>🐾 Happy Paws: pets looking for a home</h1>
       {session ? (
         <>
-          <p>Logged in as {session.user.email} <Button onClick={() => supabase.auth.signOut()}>Log out</Button></p>
-          <MessageForm user={session.user} onPosted={loadMessages} />
+          <p>Staff: {session.user.email} <Button onClick={() => supabase.auth.signOut()}>Log out</Button></p>
+          <PetForm onAdded={loadPets} />
         </>
       ) : (
         <AuthForm />
       )}
-      <ul style={{ padding: 0 }}>
-        {messages.map((m) => (
-          <Card key={m.id}>
-            <p>{m.text}</p>
-            <small>{m.author_email} · {new Date(m.created_at).toLocaleString()}</small>{" "}
-            {session?.user.id === m.user_id && (
-              <Button $variation="danger" onClick={() => handleDelete(m.id)}>Delete</Button>
+      <Grid>
+        {pets.map((pet) => (
+          <Card key={pet.id}>
+            <h3>{EMOJI[pet.species] ?? "🐾"} {pet.name}</h3>
+            <p>{pet.species}, {pet.age} {pet.age === 1 ? "year" : "years"} old</p>
+            {session?.user.id === pet.added_by && (
+              <Button $variation="danger" onClick={() => handleDelete(pet.id)}>Adopted, remove</Button>
             )}
           </Card>
         ))}
-      </ul>
+      </Grid>
     </Page>
   );
 }
@@ -843,7 +852,7 @@ function AuthForm() {
       <input placeholder="Email" {...register("email", { required: "Email is required" })} />
       <input type="password" placeholder="Password"
         {...register("password", { required: "Password is required", minLength: { value: 6, message: "At least 6 characters" } })} />
-      <Button name="login" disabled={isSubmitting}>Log in</Button>{" "}
+      <Button name="login" disabled={isSubmitting}>Staff log in</Button>{" "}
       <Button name="signup" disabled={isSubmitting}>Sign up</Button>
       {errors.email && <Error>{errors.email.message}</Error>}
       {errors.password && <Error>{errors.password.message}</Error>}
@@ -852,23 +861,28 @@ function AuthForm() {
   );
 }
 
-function MessageForm({ user, onPosted }) {
-  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
+function PetForm({ onAdded }) {
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({ defaultValues: { species: "dog" } });
 
-  async function onSubmit({ text }) {
-    const { error } = await supabase.from("messages").insert({ text, author_email: user.email });
+  async function onSubmit(pet) {
+    const { error } = await supabase.from("pets").insert({ ...pet, age: Number(pet.age) });
     if (!error) {
       reset();
-      onPosted();
+      onAdded();
     }
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)}>
-      <textarea rows={3} style={{ width: "100%" }}
-        {...register("text", { required: "Write something first", maxLength: { value: 280, message: "Max 280 characters" } })} />
-      {errors.text && <Error>{errors.text.message}</Error>}
-      <Button disabled={isSubmitting}>Post</Button>
+    <form onSubmit={handleSubmit(onSubmit)} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+      <input placeholder="Name" {...register("name", { required: "Give the pet a name" })} />
+      <select {...register("species")}>
+        {Object.keys(EMOJI).map((s) => <option key={s}>{s}</option>)}
+      </select>
+      <input type="number" placeholder="Age" style={{ width: 70 }}
+        {...register("age", { required: "Age is required", min: { value: 0, message: "Age can't be negative" } })} />
+      <Button disabled={isSubmitting}>Add pet</Button>
+      {errors.name && <Error>{errors.name.message}</Error>}
+      {errors.age && <Error>{errors.age.message}</Error>}
     </form>
   );
 }
@@ -876,14 +890,14 @@ function MessageForm({ user, onPosted }) {
 
 ### How the project works
 - **styled-components:** `Button` is a real component with its CSS inside. The `$variation="danger"` prop switches to a red version with the `css` helper.
-- **Supabase:** the browser talks straight to the database. The **row-level security policies** are what keep it safe: anyone can read, but you can only insert or delete rows where `user_id` is you.
-- **Auth:** `onAuthStateChange` keeps `session` in sync, so logging in or out instantly swaps the form.
+- **Supabase:** the browser talks straight to the database. The **row-level security policies** keep it safe: anyone can read, but you can only add or remove pets where `added_by` is you.
+- **Auth:** `onAuthStateChange` keeps `session` in sync, so logging in or out instantly swaps the login form for the "add pet" form.
 - **React Hook Form:** `register` connects each input; the rules give you ready-made `errors` and an `isSubmitting` flag without any `useState` per field.
 
 :::try Stretch goals
+- Add a `photo` column and let staff upload a picture to a Supabase Storage bucket.
 - Add a `ThemeProvider` from styled-components with light and dark themes.
-- Let users upload an avatar to Supabase Storage and show it next to their messages.
-- Move the fetching to React Query (see the React Query station) so the list refreshes itself after posting.
+- Add a species filter that reads from the URL (`?species=cat`).
 :::
 
 :::quiz

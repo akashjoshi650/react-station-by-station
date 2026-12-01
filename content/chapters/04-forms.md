@@ -33,38 +33,37 @@ function Form() {
 
 `e.target.value` is the text the user just typed. It's **always a string**, even for number inputs, so use `Number(e.target.value)` when you need a number.
 
-## A complete form: Far Away packing list
+## A complete form: adding an expense
+
+Our example for this station is a small **expense tracker**: a form to add what you spent, a list of expenses, and a summary at the bottom.
 
 ```jsx
-function Form({ onAddItem }) {
-  const [description, setDescription] = useState("");
-  const [quantity, setQuantity] = useState(1);
+function ExpenseForm({ onAddExpense }) {
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState("Food");
 
   function handleSubmit(e) {
     e.preventDefault();               // stop the browser from reloading the page
-    if (!description) return;         // ignore empty submissions
+    if (!title || !amount) return;    // ignore empty submissions
 
-    const newItem = { id: Date.now(), description, quantity, packed: false };
-    onAddItem(newItem);               // tell the parent about the new item
+    const newExpense = { id: Date.now(), title, amount: Number(amount), category, settled: false };
+    onAddExpense(newExpense);         // tell the parent about the new expense
 
-    setDescription("");               // clear the form
-    setQuantity(1);
+    setTitle("");                     // clear the form
+    setAmount("");
   }
 
   return (
     <form className="add-form" onSubmit={handleSubmit}>
-      <h3>What do you need for your trip?</h3>
-      <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
-        {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => (
-          <option value={n} key={n}>{n}</option>
+      <h3>What did you spend money on?</h3>
+      <select value={category} onChange={(e) => setCategory(e.target.value)}>
+        {["Food", "Travel", "Bills", "Fun"].map((c) => (
+          <option value={c} key={c}>{c}</option>
         ))}
       </select>
-      <input
-        type="text"
-        placeholder="Item..."
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
+      <input type="text" placeholder="What?" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input type="number" placeholder="₹" value={amount} onChange={(e) => setAmount(e.target.value)} />
       <button>Add</button>
     </form>
   );
@@ -82,15 +81,15 @@ function Form({ onAddItem }) {
 | Who owns it? | The component itself | The parent |
 | Can it change? | Yes, with its setter | Not by the child |
 | Think of it as | The component's memory | Settings passed in from outside |
-| Example | Is the menu open? | Which pizza to show |
+| Example | Is the menu open? | Which expense to show |
 
 ## Lifting state up
 
-The Form **adds** items. The PackingList **shows** them. The Stats component **counts** them. They're siblings, so how do they share one list?
+The ExpenseForm **adds** expenses. The ExpenseList **shows** them. The Summary component **adds them up**. They're siblings, so how do they share one list?
 
 **Move the state up to their closest common parent**, then pass it down.
 
-[[fig:lifting-state|Lifting state up: items live in App. Form sends new items up through a function; PackingList and Stats receive the items as props.]]
+[[fig:lifting-state|Lifting state up: expenses live in App. ExpenseForm sends new expenses up through a function; ExpenseList and Summary receive the expenses as props.]]
 
 :::analogy Think of a family fridge
 Three siblings each keeping their own snacks in their own room can't share. Put the snacks in the kitchen fridge (the parent), and everyone can see and use them. If someone wants to add snacks, they don't hide them in their room; they put them in the fridge.
@@ -98,26 +97,26 @@ Three siblings each keeping their own snacks in their own room can't share. Put 
 
 ```jsx
 export default function App() {
-  const [items, setItems] = useState([]);
+  const [expenses, setExpenses] = useState([]);
 
-  function handleAddItem(item) {
-    setItems((items) => [...items, item]);
+  function handleAddExpense(expense) {
+    setExpenses((expenses) => [...expenses, expense]);
   }
-  function handleDeleteItem(id) {
-    setItems((items) => items.filter((item) => item.id !== id));
+  function handleDeleteExpense(id) {
+    setExpenses((expenses) => expenses.filter((e) => e.id !== id));
   }
-  function handleToggleItem(id) {
-    setItems((items) =>
-      items.map((item) => (item.id === id ? { ...item, packed: !item.packed } : item))
+  function handleToggleSettled(id) {
+    setExpenses((expenses) =>
+      expenses.map((e) => (e.id === id ? { ...e, settled: !e.settled } : e))
     );
   }
 
   return (
     <div className="app">
       <Logo />
-      <Form onAddItem={handleAddItem} />
-      <PackingList items={items} onDeleteItem={handleDeleteItem} onToggleItem={handleToggleItem} />
-      <Stats items={items} />
+      <ExpenseForm onAddExpense={handleAddExpense} />
+      <ExpenseList expenses={expenses} onDeleteExpense={handleDeleteExpense} onToggleSettled={handleToggleSettled} />
+      <Summary expenses={expenses} />
     </div>
   );
 }
@@ -126,47 +125,48 @@ export default function App() {
 How a child changes the parent's state: the parent **passes a function down as a prop**, and the child **calls it**. This is called **inverse data flow**. Data goes down; requests to change it come up.
 
 ```jsx
-function Item({ item, onDeleteItem, onToggleItem }) {
+function Expense({ expense, onDeleteExpense, onToggleSettled }) {
   return (
     <li>
-      <input type="checkbox" checked={item.packed} onChange={() => onToggleItem(item.id)} />
-      <span style={item.packed ? { textDecoration: "line-through" } : {}}>
-        {item.quantity} {item.description}
+      <input type="checkbox" checked={expense.settled} onChange={() => onToggleSettled(expense.id)} />
+      <span style={expense.settled ? { textDecoration: "line-through" } : {}}>
+        {expense.title} ({expense.category}): ₹{expense.amount}
       </span>
-      <button onClick={() => onDeleteItem(item.id)}>❌</button>
+      <button onClick={() => onDeleteExpense(expense.id)}>❌</button>
     </li>
   );
 }
 ```
 
 :::key Naming convention
-Props that are functions start with **on** (`onAddItem`), and the functions that handle them start with **handle** (`handleAddItem`). It makes code easy to read.
+Props that are functions start with **on** (`onAddExpense`), and the functions that handle them start with **handle** (`handleAddExpense`). It makes code easy to read.
 :::
 
 ## Derived state: don't store what you can calculate
 
-The Stats component needs: number of items, number packed, percentage packed. Should these be state? **No!** They can all be calculated from `items`.
+The Summary needs: number of expenses, the total spent, and how much of it is settled. Should these be state? **No!** They can all be calculated from `expenses`.
 
 ```jsx
-function Stats({ items }) {
-  if (!items.length) return <p className="stats">Start adding some items to your list 🚀</p>;
+function Summary({ expenses }) {
+  if (!expenses.length) return <p className="stats">Add your first expense above 💸</p>;
 
   // derived — recalculated on every render, always correct
-  const numItems = items.length;
-  const numPacked = items.filter((item) => item.packed).length;
-  const percentage = Math.round((numPacked / numItems) * 100);
+  const count = expenses.length;
+  const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const numSettled = expenses.filter((e) => e.settled).length;
+  const percentage = Math.round((numSettled / count) * 100);
 
   return (
     <footer className="stats">
       {percentage === 100
-        ? "You got everything! Ready to go ✈️"
-        : `You have ${numItems} items on your list, and you already packed ${numPacked} (${percentage}%)`}
+        ? `All ${count} expenses settled. Nice! ✅`
+        : `You spent ₹${total} on ${count} things, and ${numSettled} are settled (${percentage}%)`}
     </footer>
   );
 }
 ```
 
-If you put `numPacked` in state, you'd have to remember to update it every time an item changes. Forget once, and the number is wrong. Derived values **can't** get out of sync.
+If you put `total` in state, you'd have to remember to update it every time an expense changes. Forget once, and the number is wrong. Derived values **can't** get out of sync.
 
 :::analogy Think of your age
 You don't write your age in your diary every day; you store your **birth date** and calculate your age when needed. Store the source, derive the rest.
@@ -177,12 +177,12 @@ You don't write your age in your diary every day; you store your **birth date** 
 ```jsx
 const [sortBy, setSortBy] = useState("input");   // only the CHOICE is state
 
-let sortedItems;
-if (sortBy === "input") sortedItems = items;
-if (sortBy === "description")
-  sortedItems = items.slice().sort((a, b) => a.description.localeCompare(b.description));
-if (sortBy === "packed")
-  sortedItems = items.slice().sort((a, b) => Number(a.packed) - Number(b.packed));
+let sortedExpenses;
+if (sortBy === "input") sortedExpenses = expenses;
+if (sortBy === "title")
+  sortedExpenses = expenses.slice().sort((a, b) => a.title.localeCompare(b.title));
+if (sortBy === "amount")
+  sortedExpenses = expenses.slice().sort((a, b) => b.amount - a.amount);
 ```
 
 ## The children prop
@@ -207,8 +207,8 @@ function Button({ bgColor, onClick, children }) {
 `Button` is an empty, decorated gift box. Whatever you put inside (text, icons, other components) is the gift. The box doesn't need to know what the gift is.
 :::
 
-:::try Try it yourself: an accordion
-Build an `Accordion` that receives an array of FAQs `{ title, text }`. Clicking a title opens its text. Only one can be open at a time. (Hint: the *parent* stores `curOpen`, the index of the open item. That's lifting state up.)
+:::try Try it yourself: a tip calculator
+Build a tip calculator: an input for the bill, and two `<select>`s, "How did you like the service?" and "How did your friend like it?" (0%, 5%, 10%, 20%). Show the tip as the **average** of the two, and the total. Each select is its own component, so the percentages must be lifted up to the parent; the tip and total are derived. Add a Reset button.
 :::
 
 ## Mini project: Expense Tracker
@@ -326,13 +326,13 @@ Q: How does a child component change state that lives in its parent?
 - It edits the parent's props
 - *It calls a function the parent passed down as a prop
 - It can't
-> The parent passes e.g. `onAddItem={handleAddItem}`; the child calls `onAddItem(newItem)`.
+> The parent passes e.g. `onAddExpense={handleAddExpense}`; the child calls `onAddExpense(newExpense)`.
 
-Q: Should "number of packed items" be its own state?
+Q: Should "total amount spent" be its own state?
 - Yes, always store numbers in state
-- *No, calculate it from the items array during render
+- *No, calculate it from the expenses array during render
 - Only if the list is long
-> It's derived state: compute it from `items` so it can never be out of date.
+> It's derived state: compute it from `expenses` so it can never be out of date.
 :::
 
 :::remember

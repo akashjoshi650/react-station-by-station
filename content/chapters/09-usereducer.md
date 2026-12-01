@@ -3,7 +3,7 @@
 :::learn
 - Why `useState` gets messy, and how `useReducer` cleans it up
 - The 4 parts: state, action, reducer, dispatch
-- Five complete examples: counter, todo list, form, shopping cart, and the React Quiz
+- Five complete examples: counter, todo list, form, shopping cart, and a quiz app
 - How to update nested data without mutating, and how to test a reducer
 - Why learning `useReducer` makes Redux easy
 - Build a mini project from scratch: Task Board
@@ -327,7 +327,7 @@ Turn on Predict mode in the cart above and try this sequence: add **Margherita**
 
 The quiz has a clear **status** that moves through stages. Modelling it as one `status` field instead of many true/false flags is a pro move.
 
-[[fig:quiz-status|The React Quiz as a status machine. Each arrow is an action.]]
+[[fig:quiz-status|A quiz app as a status machine. Each arrow is an action.]]
 
 ```jsx
 const SECS_PER_QUESTION = 30;
@@ -499,7 +499,7 @@ return { ...state, stats: { ...state.stats, views: state.stats.views + 1 } };
 ```
 
 :::tip Deeply nested? Flatten your state
-If you write `...` five times for one change, your state is probably too nested. Store things flat (e.g. `cities` as one array) and look them up by ID. Or use Redux Toolkit, which lets you write "mutating" code safely (chapter 14).
+If you write `...` five times for one change, your state is probably too nested. Store things flat (e.g. `tasks` as one array) and look them up by ID. Or use Redux Toolkit, which lets you write "mutating" code safely (chapter 14).
 :::
 
 ## Lazy initialisation

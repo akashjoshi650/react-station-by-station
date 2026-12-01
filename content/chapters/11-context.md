@@ -58,85 +58,96 @@ In React 19 you can write `<ThemeContext value={...}>` instead of `<ThemeContext
 
 Put everything about one context in its own file. Export only a **Provider component** and a **custom hook**.
 
+Our example for this station is **notifications**: little messages ("Profile saved", "New comment") that many parts of the app need to add, show, search or clear.
+
 ```jsx
-// contexts/PostContext.jsx
+// contexts/NotificationsContext.jsx
 import { createContext, useContext, useState } from "react";
 
-const PostContext = createContext();
+const NotificationsContext = createContext();
 
-function PostProvider({ children }) {
-  const [posts, setPosts] = useState(() => Array.from({ length: 30 }, () => createRandomPost()));
+function NotificationsProvider({ children }) {
+  const [notifications, setNotifications] = useState([
+    { id: 1, text: "Welcome! Your account is ready." },
+    { id: 2, text: "Asha commented on your photo." },
+  ]);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const searchedPosts = searchQuery.length > 0
-    ? posts.filter((post) => `${post.title} ${post.body}`.toLowerCase().includes(searchQuery.toLowerCase()))
-    : posts;
+  const searchedNotifications = searchQuery.length > 0
+    ? notifications.filter((n) => n.text.toLowerCase().includes(searchQuery.toLowerCase()))
+    : notifications;
 
-  function handleAddPost(post) {
-    setPosts((posts) => [post, ...posts]);
+  function handleAddNotification(text) {
+    setNotifications((list) => [{ id: Date.now(), text }, ...list]);
   }
-  function handleClearPosts() {
-    setPosts([]);
+  function handleClearNotifications() {
+    setNotifications([]);
   }
 
   return (
-    <PostContext.Provider
-      value={{ posts: searchedPosts, onAddPost: handleAddPost, onClearPosts: handleClearPosts, searchQuery, setSearchQuery }}
+    <NotificationsContext.Provider
+      value={{
+        notifications: searchedNotifications,
+        onAddNotification: handleAddNotification,
+        onClearNotifications: handleClearNotifications,
+        searchQuery,
+        setSearchQuery,
+      }}
     >
       {children}
-    </PostContext.Provider>
+    </NotificationsContext.Provider>
   );
 }
 
-function usePosts() {
-  const context = useContext(PostContext);
-  if (context === undefined) throw new Error("usePosts was used outside of PostProvider");
+function useNotifications() {
+  const context = useContext(NotificationsContext);
+  if (context === undefined) throw new Error("useNotifications was used outside of NotificationsProvider");
   return context;
 }
 
-export { PostProvider, usePosts };
+export { NotificationsProvider, useNotifications };
 ```
 
 ```jsx
 // App.jsx
-<PostProvider>
+<NotificationsProvider>
   <Header />
   <Main />
-  <Archive />
-</PostProvider>
+  <NotificationsPanel />
+</NotificationsProvider>
 
 // any component inside, at any depth
-function SearchPosts() {
-  const { searchQuery, setSearchQuery } = usePosts();
-  return <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search posts..." />;
+function SearchNotifications() {
+  const { searchQuery, setSearchQuery } = useNotifications();
+  return <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search notifications..." />;
 }
 ```
 
-Why the error check? If someone uses `usePosts()` in a component that's **not** inside `PostProvider`, they'd silently get `undefined`. The error tells them immediately what's wrong.
+Why the error check? If someone uses `useNotifications()` in a component that's **not** inside `NotificationsProvider`, they'd silently get `undefined`. The error tells them immediately what's wrong.
 
 ## Context + useReducer = a mini global store
 
-It combines a reducer (from the useReducer station) with Context.
+It combines a reducer (from the useReducer station) with Context. This time the notifications are saved on a server (an "inbox"), so the provider also loads, creates and deletes them.
 
 ```jsx
-// contexts/CitiesContext.jsx
+// contexts/InboxContext.jsx
 const BASE_URL = "http://localhost:9000";
-const CitiesContext = createContext();
+const InboxContext = createContext();
 
-const initialState = { cities: [], isLoading: false, currentCity: {}, error: "" };
+const initialState = { notifications: [], isLoading: false, current: {}, error: "" };
 
 function reducer(state, action) {
   switch (action.type) {
     case "loading":
       return { ...state, isLoading: true };
-    case "cities/loaded":
-      return { ...state, isLoading: false, cities: action.payload };
-    case "city/loaded":
-      return { ...state, isLoading: false, currentCity: action.payload };
-    case "city/created":
-      return { ...state, isLoading: false, cities: [...state.cities, action.payload], currentCity: action.payload };
-    case "city/deleted":
-      return { ...state, isLoading: false, cities: state.cities.filter((c) => c.id !== action.payload), currentCity: {} };
+    case "notifications/loaded":
+      return { ...state, isLoading: false, notifications: action.payload };
+    case "notification/opened":
+      return { ...state, isLoading: false, current: action.payload };
+    case "notification/created":
+      return { ...state, isLoading: false, notifications: [action.payload, ...state.notifications], current: action.payload };
+    case "notification/deleted":
+      return { ...state, isLoading: false, notifications: state.notifications.filter((n) => n.id !== action.payload), current: {} };
     case "rejected":
       return { ...state, isLoading: false, error: action.payload };
     default:
@@ -144,62 +155,62 @@ function reducer(state, action) {
   }
 }
 
-function CitiesProvider({ children }) {
-  const [{ cities, isLoading, currentCity, error }, dispatch] = useReducer(reducer, initialState);
+function InboxProvider({ children }) {
+  const [{ notifications, isLoading, current, error }, dispatch] = useReducer(reducer, initialState);
 
   useEffect(() => {
-    async function fetchCities() {
+    async function fetchNotifications() {
       dispatch({ type: "loading" });
       try {
-        const res = await fetch(`${BASE_URL}/cities`);
+        const res = await fetch(`${BASE_URL}/notifications`);
         const data = await res.json();
-        dispatch({ type: "cities/loaded", payload: data });
+        dispatch({ type: "notifications/loaded", payload: data });
       } catch {
-        dispatch({ type: "rejected", payload: "There was an error loading cities..." });
+        dispatch({ type: "rejected", payload: "There was an error loading notifications..." });
       }
     }
-    fetchCities();
+    fetchNotifications();
   }, []);
 
-  async function createCity(newCity) {
+  async function createNotification(newNotification) {
     dispatch({ type: "loading" });
     try {
-      const res = await fetch(`${BASE_URL}/cities`, {
+      const res = await fetch(`${BASE_URL}/notifications`, {
         method: "POST",
-        body: JSON.stringify(newCity),
+        body: JSON.stringify(newNotification),
         headers: { "Content-Type": "application/json" },
       });
       const data = await res.json();
-      dispatch({ type: "city/created", payload: data });
+      dispatch({ type: "notification/created", payload: data });
     } catch {
-      dispatch({ type: "rejected", payload: "There was an error creating the city." });
+      dispatch({ type: "rejected", payload: "There was an error creating the notification." });
     }
   }
 
-  async function deleteCity(id) {
+  async function deleteNotification(id) {
     dispatch({ type: "loading" });
     try {
-      await fetch(`${BASE_URL}/cities/${id}`, { method: "DELETE" });
-      dispatch({ type: "city/deleted", payload: id });
+      await fetch(`${BASE_URL}/notifications/${id}`, { method: "DELETE" });
+      dispatch({ type: "notification/deleted", payload: id });
     } catch {
-      dispatch({ type: "rejected", payload: "There was an error deleting the city." });
+      dispatch({ type: "rejected", payload: "There was an error deleting the notification." });
     }
   }
 
   return (
-    <CitiesContext.Provider value={{ cities, isLoading, currentCity, error, createCity, deleteCity }}>
+    <InboxContext.Provider value={{ notifications, isLoading, current, error, createNotification, deleteNotification }}>
       {children}
-    </CitiesContext.Provider>
+    </InboxContext.Provider>
   );
 }
 
-function useCities() {
-  const context = useContext(CitiesContext);
-  if (context === undefined) throw new Error("CitiesContext was used outside the CitiesProvider");
+function useInbox() {
+  const context = useContext(InboxContext);
+  if (context === undefined) throw new Error("InboxContext was used outside the InboxProvider");
   return context;
 }
 
-export { CitiesProvider, useCities };
+export { InboxProvider, useInbox };
 ```
 
 Notice the pattern:
@@ -207,7 +218,7 @@ Notice the pattern:
 - **Async work** (fetch) happens in the Provider's functions.
 - When it finishes, they **dispatch** an action with the result.
 - The **reducer stays pure**: it just updates state.
-- Components call `createCity(...)` or `deleteCity(id)` and never see `dispatch`.
+- Components call `createNotification(...)` or `deleteNotification(id)` and never see `dispatch`.
 
 :::key This is basically Redux
 State in one place, changed only by dispatching actions to a reducer, read from anywhere. Redux does the same thing, with more tools. Keep this example in mind for the Redux stations.
@@ -270,7 +281,7 @@ Every component that reads a context re-renders when its value changes, even if 
 :::
 
 :::try Try it yourself
-Build a small bank account with `useReducer` (actions: `deposit`, `withdraw`, `requestLoan`) inside a `BankProvider` with a `useBank()` hook. Create three separate components (Balance, Actions, LoanInfo) that each read from `useBank()`, with zero props.
+Build a `SettingsProvider` with `useReducer` (actions: `languageChanged`, `fontSizeChanged`, `reset`) and a `useSettings()` hook. Create three separate components (LanguagePicker, FontSizeSlider, Preview) that each read from `useSettings()`, with zero props.
 :::
 
 ## Mini project: Toast Notifications

@@ -193,7 +193,7 @@ git<span class="w"> </span>restore<span class="w"> </span>src/App.jsx<span class
 <h3 id="tools-and-deploy--the-feature-branch-workflow">The feature-branch workflow</h3>
 <ol>
 <li><code>main</code> always works and is what's deployed.</li>
-<li>For each task, create a branch: <code>feature/booking-filter</code>, <code>fix/cart-total</code>.</li>
+<li>For each task, create a branch: <code>feature/quote-search</code>, <code>fix/share-button</code>.</li>
 <li>Commit small, logical steps with clear messages.</li>
 <li>Push the branch and open a <strong>pull request (PR)</strong> on GitHub.</li>
 <li>Automatic checks run (lint, tests, build); a teammate <strong>reviews</strong> the code.</li>
@@ -307,7 +307,7 @@ npm<span class="w"> </span>run<span class="w"> </span>preview<span class="w">   
 <li>Push to GitHub.</li>
 <li>On <strong>Netlify</strong> or <strong>Vercel</strong>: "Add new project" → pick the repo. Build command <code>npm run build</code>, output folder <code>dist</code>.</li>
 <li>Add your environment variables in the dashboard.</li>
-<li><strong>Single-page app redirects</strong>: when someone opens <code>/cabins</code> directly, the server must still send <code>index.html</code> (React Router handles the rest). Otherwise they get a 404.</li>
+<li><strong>Single-page app redirects</strong>: when someone opens <code>/quotes</code> directly, the server must still send <code>index.html</code> (React Router handles the rest). Otherwise they get a 404.</li>
 </ol>
 <div class="hl"><pre><span></span><code># Netlify: public/_redirects
 /*    /index.html   200
@@ -330,20 +330,20 @@ npm<span class="w"> </span>run<span class="w"> </span>preview<span class="w">   
 <li>Add the link to your GitHub README and your CV.</li>
 </ul>
 <h2 id="tools-and-deploy--a-great-readme">A great README</h2>
-<div class="hl"><pre><span></span><code><span class="gh"># The Wild Oasis — Hotel Management Dashboard</span>
+<div class="hl"><pre><span></span><code><span class="gh"># Quote of the Day</span>
 
-Internal app for a boutique hotel to manage cabins, bookings and check-ins.
+A small app that shows a new quote every day, lets you save favourites and share them.
 
-<span class="gs">**Live demo:**</span> https://the-wild-oasis.vercel.app (test login: test@example.com / test1234)
+<span class="gs">**Live demo:**</span> https://quote-of-the-day.vercel.app (test login: test@example.com / test1234)
 
-![<span class="nt">Dashboard screenshot</span>](<span class="na">./screenshot.png</span>)
+![<span class="nt">App screenshot</span>](<span class="na">./screenshot.png</span>)
 
 <span class="gu">## Features</span>
 <span class="k">-</span><span class="w"> </span>Authentication with protected routes
-<span class="k">-</span><span class="w"> </span>Cabins CRUD with image upload
-<span class="k">-</span><span class="w"> </span>Bookings with filtering, sorting and server-side pagination
-<span class="k">-</span><span class="w"> </span>Check-in / check-out flow
-<span class="k">-</span><span class="w"> </span>Dashboard with sales and occupancy charts
+<span class="k">-</span><span class="w"> </span>Favourites saved per user
+<span class="k">-</span><span class="w"> </span>Search and filter by author, with the filter in the URL
+<span class="k">-</span><span class="w"> </span>Share a quote as an image
+<span class="k">-</span><span class="w"> </span>Stats page with a chart of your most-saved authors
 <span class="k">-</span><span class="w"> </span>Dark mode
 
 <span class="gu">## Tech stack</span>
@@ -363,7 +363,7 @@ Server state vs UI state, compound components, optimistic updates…
 <ol>
 <li>Add ESLint (with the hooks and a11y plugins) and Prettier to one of your projects; fix every warning.</li>
 <li>Add Husky + lint-staged and a GitHub Actions CI workflow.</li>
-<li>Deploy the project, set up SPA redirects, and test a deep link like <code>/cabins/1</code> in a new tab.</li>
+<li>Deploy the project, set up SPA redirects, and test a deep link like <code>/quotes/1</code> in a new tab.</li>
 <li>Write a README like the example, with a screenshot and a demo login.</li>
 </ol>
 </div>
@@ -462,9 +462,9 @@ git<span class="w"> </span>init<span class="w"> </span><span class="o">&amp;&amp
 </ul>
 </div>
 <div class="quiz"><p class="quiz-h">Quick quiz</p>
-<div class="q" data-correct="1"><p class="qt">A deployed React Router app shows 404 when you refresh on /cabins. Why?</p><div class="opts">
+<div class="q" data-correct="1"><p class="qt">A deployed React Router app shows 404 when you refresh on /quotes. Why?</p><div class="opts">
 <button class="opt" type="button" data-i="0">React Router is broken</button>
-<button class="opt" type="button" data-i="1">The server doesn't know /cabins; add a rewrite so every path serves index.html</button>
+<button class="opt" type="button" data-i="1">The server doesn't know /quotes; add a rewrite so every path serves index.html</button>
 <button class="opt" type="button" data-i="2">The build failed</button>
 </div><p class="exp" hidden>SPAs need the host to send index.html for every route.</p></div>
 <div class="q" data-correct="1"><p class="qt">Which ESLint rule warns about missing useEffect dependencies?</p><div class="opts">

@@ -38,7 +38,7 @@
 <tr>
 <td>Context + useReducer</td>
 <td>A feature's shared state in a small/medium app</td>
-<td>WorldWise cities</td>
+<td>A notes app's notes and filters</td>
 </tr>
 <tr>
 <td>Redux Toolkit</td>
@@ -53,7 +53,7 @@
 <tr>
 <td>URL (params)</td>
 <td>State that should be shareable/bookmarkable</td>
-<td>Selected city, page number, filters</td>
+<td>Selected note, page number, filters</td>
 </tr>
 </tbody>
 </table>
@@ -118,15 +118,15 @@
 <p>Zustand is a tiny global store library that many teams now choose instead of Redux. Same idea (a store outside React), much less code:</p>
 <div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">create</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"zustand"</span><span class="p">;</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">useCartStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">create</span><span class="p">((</span><span class="nx">set</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
-<span class="w">  </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">  </span><span class="nx">addItem</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[...</span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">]</span><span class="w"> </span><span class="p">})),</span>
-<span class="w">  </span><span class="nx">clearCart</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">({</span><span class="w"> </span><span class="nx">cart</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">}),</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">useNotesStore</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">create</span><span class="p">((</span><span class="nx">set</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">  </span><span class="nx">notes</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="nx">addNote</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">note</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">notes</span><span class="o">:</span><span class="w"> </span><span class="p">[...</span><span class="nx">state</span><span class="p">.</span><span class="nx">notes</span><span class="p">,</span><span class="w"> </span><span class="nx">note</span><span class="p">]</span><span class="w"> </span><span class="p">})),</span>
+<span class="w">  </span><span class="nx">clearNotes</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">({</span><span class="w"> </span><span class="nx">notes</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">}),</span>
 <span class="p">}));</span>
 
 <span class="c1">// any component — no Provider needed</span>
-<span class="kd">function</span><span class="w"> </span><span class="nx">CartCount</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useCartStore</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">NotesCount</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useNotesStore</span><span class="p">((</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">notes</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span>
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">span</span><span class="o">&gt;</span><span class="p">{</span><span class="nx">count</span><span class="p">}</span><span class="o">&lt;</span><span class="err">/span&gt;;</span>
 <span class="p">}</span>
 </code></pre></div>
@@ -134,11 +134,11 @@
 <p>Knowing Redux makes learning Zustand a 30-minute job.</p>
 <h2 id="choosing-tools--redux-best-practices">Redux best practices</h2>
 <ol>
-<li><strong>Organise by feature.</strong> <code>features/cart/cartSlice.js</code> sits next to the cart components.</li>
+<li><strong>Organise by feature.</strong> <code>features/notes/notesSlice.js</code> sits next to the notes components.</li>
 <li><strong>One slice per feature.</strong> Don't build one giant slice.</li>
 <li><strong>Keep state minimal.</strong> Store the source data; calculate totals with selectors.</li>
 <li><strong>Keep state serialisable.</strong> Plain objects, arrays, strings, numbers, booleans. No functions, Promises or class instances. Dates as ISO strings.</li>
-<li><strong>Name actions as events.</strong> <code>cart/itemAdded</code>, not <code>setCart</code>. (RTK names them after your reducer functions, so name those well.)</li>
+<li><strong>Name actions as events.</strong> <code>notes/noteAdded</code>, not <code>setNotes</code>. (RTK names them after your reducer functions, so name those well.)</li>
 <li><strong>Put selectors in the slice file</strong>, and select the smallest piece you need.</li>
 <li><strong>Normalise lists</strong> if you look things up by ID a lot: <code>{ ids: [1, 2], entities: { 1: {...}, 2: {...} } }</code>. RTK's <code>createEntityAdapter</code> does this for you.</li>
 <li><strong>Don't put everything in Redux.</strong> Form inputs, hover state, "is this modal open" usually stay local.</li>
@@ -161,10 +161,10 @@
 <p>A selector that returns a <strong>new array or object</strong> (like <code>filter</code>) makes the component re-render on every store change. <code>createSelector</code> remembers the result until its inputs change:</p>
 <div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createSelector</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@reduxjs/toolkit"</span><span class="p">;</span>
 
-<span class="kd">const</span><span class="w"> </span><span class="nx">selectCart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">cart</span><span class="p">.</span><span class="nx">cart</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">selectNotes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">notes</span><span class="p">.</span><span class="nx">items</span><span class="p">;</span>
 
-<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">selectExpensiveItems</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSelector</span><span class="p">([</span><span class="nx">selectCart</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="nx">cart</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
-<span class="w">  </span><span class="nx">cart</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">unitPrice</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">15</span><span class="p">)</span><span class="w">     </span><span class="c1">// only recalculated when cart changes</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">selectPinnedNotes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSelector</span><span class="p">([</span><span class="nx">selectNotes</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="nx">notes</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">notes</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">note</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">note</span><span class="p">.</span><span class="nx">pinned</span><span class="p">)</span><span class="w">            </span><span class="c1">// only recalculated when notes change</span>
 <span class="p">);</span>
 </code></pre></div>
 
@@ -174,7 +174,7 @@
 <li>Open <strong>Redux DevTools</strong>. Was the action dispatched at all? (If not, check that you called <code>dispatch(action())</code> and not <code>action()</code>.)</li>
 <li>Is the <strong>type</strong> what the reducer expects? (Check the slice name.)</li>
 <li>Did the <strong>state change</strong> in the diff tab? (If not, check the reducer logic.)</li>
-<li>Is the component <strong>selecting the right path</strong>? <code>state.cart.cart</code>, not <code>state.cart</code>?</li>
+<li>Is the component <strong>selecting the right path</strong>? <code>state.notes.items</code>, not <code>state.notes</code>?</li>
 <li>Did you <strong>add the reducer to the store</strong>?</li>
 </ol>
 <h2 id="choosing-tools--redux-interview-questions">Redux interview questions</h2>
@@ -190,7 +190,7 @@
 <p><strong>What is RTK Query?</strong> A data-fetching and caching tool built into Redux Toolkit that generates hooks for API endpoints and handles loading, caching and invalidation.</p>
 <div class="box try">
 <p class="box-t">Final Redux project</p>
-<p>Build a "Movie watchlist" app with RTK: a <code>watchlist</code> slice (add, remove, mark watched, rate), a <code>filters</code> slice (genre, watched/unwatched), memoised selectors for the filtered list and stats, and RTK Query to search movies from an API. Use React Router for two pages. Deploy it, and add it to your portfolio!</p>
+<p>Build a "Habit tracker" app with RTK: a <code>habits</code> slice (add, remove, tick off today, streaks), a <code>filters</code> slice (category, done/not done today), memoised selectors for the filtered list and stats, and RTK Query to load habit ideas from <code>https://dummyjson.com/todos</code>. Use React Router for two pages. Deploy it, and add it to your portfolio!</p>
 </div>
 <h2 id="choosing-tools--mini-project-notes-app-with-the-right-state-in-the-right-pla">Mini project: Notes App with the Right State in the Right Place</h2>
 <p>A small notes app where each piece of state lives where it belongs: the search in the URL, the notes from a server, the dark mode in Context, and the half-typed note in local state. It starts from an empty Vite project.</p>

@@ -47,7 +47,7 @@ Recruiters and hiring managers spend about **a minute** on your portfolio. Make 
 | Idea | Shows off |
 |---|---|
 | **Job-application tracker** (Kanban board: applied → interview → offer) | Drag and drop, Supabase auth + database, React Query, optimistic updates |
-| **Expense splitter for flatmates** (like Eat-'N-Split, but real) | Redux Toolkit, charts, TypeScript, tests |
+| **Expense splitter for flatmates** (split shared bills, who owes whom) | Redux Toolkit, charts, TypeScript, tests |
 | **Booking site for a local business** (salon, turf, tutor) | Next.js, Server Actions, Auth.js, SEO, email confirmations |
 | **Personal finance dashboard** | Charts, filters in the URL, CSV import, dark mode |
 | **Recipe or book discovery app** | Next.js SSG, search, favourites, image optimisation |
@@ -203,7 +203,7 @@ A: A function dispatched instead of an action object; it receives dispatch and g
 Q: What is server state, and why React Query?
 A: Data owned by a server: async, shared and can go stale. React Query caches it, deduplicates requests, refetches in the background, retries, and handles mutations with invalidation.
 Q: What is a query key?
-A: The cache identity of a query. Include every variable the query depends on, e.g. `["bookings", filter, page]`.
+A: The cache identity of a query. Include every variable the query depends on, e.g. `["products", filter, page]`.
 Q: What is an optimistic update?
 A: Updating the UI before the server confirms, then rolling back if the request fails, so the app feels instant.
 Q: Where would you keep filters and pagination state?
@@ -465,7 +465,7 @@ Common prompts: a bug you were proud to fix · a time you learned something quic
 | Week | Focus |
 |---|---|
 | **1** | Combine three mini projects into one app of your own **in TypeScript**; fix every ESLint warning; add 10 tests |
-| **2** | Start **your own project** (pick from the ideas above). Plan it like Fast React Pizza; build the core with React Query + Router or Next.js |
+| **2** | Start **your own project** (pick from the ideas above). Plan it with the five planning steps from the Tailwind station; build the core with React Query + Router or Next.js |
 | **3** | Finish it: auth, forms with Zod, accessibility pass, Lighthouse 90+, deploy, README with screenshots |
 | **4** | CV + LinkedIn + GitHub polish. 1 hour of interview questions daily, out loud. 2 live-coding tasks per day. Start applying: **10–15 targeted applications a week** |
 
