@@ -2,7 +2,7 @@
   "name": "React, Station by Station",
   "short_name": "React Stations",
   "description": "A beginner-friendly React guide: 31 stations from your first component to Redux, Next.js, TypeScript, testing and your first job.",
-  "id": "./",
+  "id": "/react-station-by-station/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
