@@ -402,7 +402,7 @@ What changes for you:
 
 ## Server Components, a recap
 
-Server Components (chapter 21) are part of React itself, not only Next.js. They run on the server, can be `async`, ship **zero** JavaScript, and pair with Client Components (`"use client"`) for interactivity. Today you use them through a framework: **Next.js** is the most popular; **React Router** (framework mode) and others are adding support.
+Server Components (chapters 21 and [22](#rsc)) are part of React itself, not only Next.js. They run on the server, can be `async`, ship **zero** JavaScript, and pair with Client Components (`"use client"`) for interactivity. Today you use them through a framework: **Next.js** is the most popular; **React Router** (framework mode) and others are adding support.
 
 ## What this means for how you write React today
 

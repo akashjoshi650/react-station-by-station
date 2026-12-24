@@ -61,14 +61,16 @@ Every station ends with its **own small project** that you build from an empty f
 | 19. [React Query: Managing Server Data](#react-query) | Reading List |
 | 20. [Advanced React Patterns](#patterns) | A Compound Modal and a Render-Prop List |
 | 21. [Next.js with the App Router](#next-js) | Mini Blog with the App Router |
-| 22. [Next.js: Data, Server Actions and Auth](#server-actions) | Guestbook with Server Actions |
-| 23. [TypeScript with React](#typescript) | Typed Shopping List |
-| 24. [Forms Done Right: React Hook Form and Zod](#forms-and-zod) | Sign-up Form That Validates Itself |
-| 25. [Testing React Apps](#testing) | Test a Todo App |
-| 26. [Modern React: React 19, Suspense and the Compiler](#react-19) | Comment Box with React 19 Features |
-| 27. [Clean Code, Accessibility and Security](#clean-and-safe-code) | An Accessible, Safe Photo Gallery |
-| 28. [Tools, Git and Deployment](#tools-and-deploy) | Ship a Tiny App, the Professional Way |
-| 30. [Server or useEffect? Where Should Data Fetching Live?](#server-or-useeffect) | Same Data, Two Ways |
+| 22. [React Server Components (RSC): Server and Client Together](#rsc) | Café Menu |
+| 23. [Next.js: Data, Server Actions and Auth](#server-actions) | Guestbook with Server Actions |
+| 24. [Caching in Next.js: What to Remember, and for How Long](#caching) | Stationery Shop |
+| 25. [TypeScript with React](#typescript) | Typed Shopping List |
+| 26. [Forms Done Right: React Hook Form and Zod](#forms-and-zod) | Sign-up Form That Validates Itself |
+| 27. [Testing React Apps](#testing) | Test a Todo App |
+| 28. [Modern React: React 19, Suspense and the Compiler](#react-19) | Comment Box with React 19 Features |
+| 29. [Clean Code, Accessibility and Security](#clean-and-safe-code) | An Accessible, Safe Photo Gallery |
+| 30. [Tools, Git and Deployment](#tools-and-deploy) | Ship a Tiny App, the Professional Way |
+| 32. [Server or useEffect? Where Should Data Fetching Live?](#server-or-useeffect) | Same Data, Two Ways |
 
 ## A study plan that works
 

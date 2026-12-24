@@ -23,19 +23,19 @@
       "name": "Real apps and Next.js",
       "color": "green",
       "from": 17,
-      "to": 22
+      "to": 24
     },
     {
       "name": "Pro skills",
       "color": "purple",
-      "from": 23,
-      "to": 29
+      "from": 25,
+      "to": 31
     },
     {
       "name": "Community line",
       "color": "pink",
-      "from": 30,
-      "to": 30
+      "from": 32,
+      "to": 32
     }
   ],
   "stations": {
@@ -61,15 +61,17 @@
     "19": "React Query",
     "20": "Patterns",
     "21": "Next.js",
-    "22": "Server Actions",
-    "23": "TypeScript",
-    "24": "Forms and Zod",
-    "25": "Testing",
-    "26": "React 19",
-    "27": "Clean and safe code",
-    "28": "Tools and deploy",
-    "29": "Job-ready",
-    "30": "Server or useEffect?"
+    "22": "RSC",
+    "23": "Server Actions",
+    "24": "Caching",
+    "25": "TypeScript",
+    "26": "Forms and Zod",
+    "27": "Testing",
+    "28": "React 19",
+    "29": "Clean and safe code",
+    "30": "Tools and deploy",
+    "31": "Job-ready",
+    "32": "Server or useEffect?"
   },
   "ids": {
     "18": "wild-oasis"

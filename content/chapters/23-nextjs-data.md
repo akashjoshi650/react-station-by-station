@@ -39,6 +39,8 @@ export const dynamic = "force-dynamic";
 
 ## Caching in plain words
 
+This section and the settings above (`revalidate`, `dynamic`) describe the **older caching model**, which many existing projects still use. The [Caching station](#caching) covers the current one, with `"use cache"`, and compares the two.
+
 Next.js can remember results at several levels so it does less work:
 
 | Cache | Lives | Remembers |

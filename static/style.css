@@ -246,6 +246,9 @@ input[type=range]{width:160px;accent-color:var(--blue)}
 .predict .exp{margin-top:10px;color:var(--ink)}
 
 /* fetch timeline */
+.rt,.rt ul{list-style:none;margin:0;padding:0}.rt ul{padding-left:16px;border-left:2px solid var(--line);margin-left:6px}
+.rt li{margin:8px 0;font-size:14.5px}.rt small{color:var(--muted);font-size:13px}.rt .tag{margin-left:4px}
+.rt-bundle{margin:0 0 14px;font-weight:700}.rt-notes{margin:0;padding-left:18px;font-size:15px}
 .tl{display:grid;gap:8px}
 .tl-row{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
 .tl-track{position:relative;height:22px;background:var(--soft2);border-radius:6px}

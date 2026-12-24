@@ -1,0 +1,501 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>What RSC means, and how it's different from SSR (a favourite interview question)</li>
+<li>What the server really sends to the browser: the RSC payload</li>
+<li>How to use Client Components inside Server Components</li>
+<li>Importing vs rendering: why the same component can be "server" in one place and "client" in another</li>
+<li>How a Client Component can still show a Server Component</li>
+<li>Build a mini project from scratch: Café Menu</li>
+</ul>
+</div>
+<p>This station works on its own. You only need to know what a component, props and <code>useState</code> are. The examples use Next.js, because that's the most common place to meet Server Components.</p>
+<h2 id="rsc--what-rsc-means">What RSC means</h2>
+<p><strong>RSC</strong> stands for <strong>React Server Components</strong>. A Server Component is a normal-looking component that runs <strong>only on the server</strong>. Its code is never sent to the browser; only its <strong>result</strong> is.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// A Server Component: no directive needed in the App Router</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Menu</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dishes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">dishes</span><span class="p">.</span><span class="nx">findMany</span><span class="p">();</span><span class="w">     </span><span class="c1">// talks to the database directly</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">dishes</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">d</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>A <strong>Client Component</strong> is the kind you already know: state, effects, clicks. You mark it with <code>"use client"</code> at the very top of the file.</p>
+<div class="box analogy">
+<p class="box-t">Think of a printed photo and a camera</p>
+<p>A <strong>Server Component</strong> sends you the printed photo. You can look at it, but you don't get the camera. A <strong>Client Component</strong> sends you the camera itself, so you can press its buttons. Cameras are heavier to carry, so send one only when somebody needs to press something.</p>
+</div>
+<div class="box warn">
+<p class="box-t">The name &quot;Client Component&quot; is a little misleading</p>
+<p>Client Components <strong>also run on the server</strong> once, to make the first HTML. "Client" means "this code is <strong>also</strong> sent to the browser", not "this runs only in the browser". That's why <code>window</code> inside the body of a Client Component can crash: during that first run there is no window.</p>
+</div>
+<h2 id="rsc--rsc-vs-ssr-they-are-not-the-same-thing">RSC vs SSR: they are not the same thing</h2>
+<p>People mix these up all the time. They solve different problems, and Next.js uses <strong>both together</strong>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>SSR (server-side rendering)</th>
+<th>RSC (Server Components)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Question it answers</td>
+<td>How does the user see something <strong>quickly on the first load</strong>?</td>
+<td>Which components <strong>need to reach the browser at all</strong>?</td>
+</tr>
+<tr>
+<td>Which components</td>
+<td>All of them, Client Components too</td>
+<td>Only Server Components</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>HTML</td>
+<td>The RSC payload (a description of the UI)</td>
+</tr>
+<tr>
+<td>Is the component's code sent to the browser?</td>
+<td><strong>Yes</strong>, it's needed to hydrate</td>
+<td><strong>No, never</strong></td>
+</tr>
+<tr>
+<td>When it runs</td>
+<td>The first page load</td>
+<td>The first load <strong>and</strong> later navigations and refreshes</td>
+</tr>
+<tr>
+<td>Existed before React 19 / Next.js 13?</td>
+<td>Yes, for years</td>
+<td>No, this is the new part</td>
+</tr>
+</tbody>
+</table>
+<div class="box key">
+<p class="box-t">One sentence for the interview</p>
+<p><strong>SSR</strong> turns components into HTML for a fast first load, and the browser still downloads their code. <strong>RSC</strong> keeps a component's code on the server for good, and sends only its result.</p>
+</div>
+<h2 id="rsc--what-the-server-sends-the-rsc-payload">What the server sends: the RSC payload</h2>
+<p>When you open a page, three things reach the browser:</p>
+<ol>
+<li><strong>HTML</strong>, so something shows straight away.</li>
+<li><strong>The RSC payload</strong>, a compact description of the component tree.</li>
+<li><strong>JavaScript</strong>, only for the Client Components, so they can be hydrated.</li>
+</ol>
+<p>The payload holds the finished result of the Server Components, and a <strong>placeholder</strong> wherever a Client Component goes, with that component's props. Very simplified, it looks like this:</p>
+<div class="hl"><pre><span></span><code>&lt;main&gt;
+  &lt;h1&gt;Café Menu&lt;/h1&gt;                              ← finished result of a Server Component
+  &lt;li&gt;Masala chai ₹40
+    [Client Component: AddButton.js, props: { id: 1, name: "Masala chai" }]   ← placeholder
+  &lt;/li&gt;
+&lt;/main&gt;
+</code></pre></div>
+
+<h3 id="rsc--why-not-just-send-html">Why not just send HTML?</h3>
+<p>Because of what happens <strong>after</strong> the first load. When you click a <code>&lt;Link&gt;</code> or refresh data, Next.js asks the server for a new payload, not a new HTML page. React compares it with what's on screen and changes only what's different. Client Components that are still on the page <strong>keep their state</strong>: a half-typed search box stays half-typed.</p>
+<div class="box try">
+<p class="box-t">See it yourself</p>
+<p>Open any App Router site, open DevTools → Network, click a link in the page and look for requests with <code>_rsc</code> in the URL. The response is the payload.</p>
+</div>
+<h2 id="rsc--client-components-inside-server-components">Client Components inside Server Components</h2>
+<p>This is the pattern you'll use every day: <strong>the page is a Server Component, and small interactive pieces inside it are Client Components.</strong></p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/page.js: Server Component</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getDish</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./lib/menu"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">AddButton</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./AddButton"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getDish</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span><span class="w">                 </span><span class="c1">// 1. fetch on the server</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">AddButton</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w"> </span><span class="p">{</span><span class="cm">/* 2. hand over to the client, with props */</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="c1">// app/AddButton.js: Client Component</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">AddButton</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">qty</span><span class="p">,</span><span class="w"> </span><span class="nx">setQty</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setQty</span><span class="p">((</span><span class="nx">q</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="p">{</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="p">({</span><span class="nx">qty</span><span class="p">})&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>You import it and render it like any other component. Three things to know:</p>
+<p><strong>1. Data goes down through props.</strong> The server fetches, the client receives. No <code>useEffect</code>, no loading state.</p>
+<p><strong>2. Props must be serialisable</strong>, because they travel over the network inside the payload.</p>
+<table>
+<thead>
+<tr>
+<th>Can cross from server to client</th>
+<th>Can't cross</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Strings, numbers, booleans, <code>null</code>, <code>undefined</code></td>
+<td>Normal functions, such as <code>onClick={() =&gt; …}</code></td>
+</tr>
+<tr>
+<td>Plain objects and arrays</td>
+<td>Class instances</td>
+</tr>
+<tr>
+<td><code>Date</code>, <code>Map</code>, <code>Set</code></td>
+<td>Symbols made with <code>Symbol()</code></td>
+</tr>
+<tr>
+<td>JSX (including Server Components)</td>
+<td></td>
+</tr>
+<tr>
+<td>Promises (read them with <code>use()</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Server Actions (<code>"use server"</code> functions)</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>3. Everything you pass is visible to the user.</strong> Props are inside the page. Pass only the fields the component needs, never the whole database row:</p>
+<div class="hl"><pre><span></span><code><span class="p">&lt;</span><span class="nt">AddButton</span><span class="w"> </span><span class="na">dish</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">                       </span><span class="c1">// ❌ also sends costPrice, supplierPhone…</span>
+<span class="p">&lt;</span><span class="nt">AddButton</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">     </span><span class="c1">// ✅ only what the button needs</span>
+</code></pre></div>
+
+<h3 id="rsc--keep-the-client-part-small">Keep the client part small</h3>
+<p>You don't turn a page into a Client Component because <strong>one</strong> button needs a click. Move the button into its own file and mark only that file.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// ❌ the whole page, and everything it imports, goes to the browser</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* heading, text, 50 dishes, one button */</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// ✅ the page stays on the server; only AddButton.js is sent</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* … &lt;AddButton /&gt; … */</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<h2 id="rsc--importing-vs-rendering">Importing vs rendering</h2>
+<p>This is where most people get confused, so go slowly. There are <strong>two different trees</strong> in your app:</p>
+<ul>
+<li>The <strong>import tree</strong>: which <strong>file</strong> imports which file. <code>"use client"</code> works here.</li>
+<li>The <strong>render tree</strong>: which <strong>component</strong> appears inside which on the screen.</li>
+</ul>
+<p>They often look alike, but they're not the same.</p>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" width="760" height="380"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="10" y="10" width="360" height="320" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="6 5"/><text x="20" y="26" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">IMPORT TREE: which file imports which</text><rect x="390" y="10" width="360" height="320" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="6 5"/><text x="400" y="26" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">RENDER TREE: what is shown inside what</text><rect x="135" y="42" width="110" height="40" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="190.0" y="66.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Page.js</text><rect x="25" y="120" width="100" height="48" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="75.0" y="141.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0b1220">Tabs.js</text><text x="75.0" y="157.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#0b1220" opacity="0.85">&quot;use client&quot;</text><rect x="140" y="120" width="100" height="48" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="190.0" y="141.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Reviews.js</text><text x="190.0" y="157.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.2" font-weight="400" fill="#ffffff" opacity="0.85">reads the DB</text><rect x="255" y="120" width="100" height="48" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="305.0" y="148.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">Product.js</text><rect x="145" y="205" width="110" height="48" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="200.0" y="226.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0b1220">AddToCart.js</text><text x="200.0" y="242.0" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.2" font-weight="400" fill="#0b1220" opacity="0.85">&quot;use client&quot;</text><rect x="200" y="280" width="110" height="40" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="255.0" y="297.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#1e293b">Price.js</text><text x="255.0" y="313.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.2" font-weight="400" fill="#1e293b" opacity="0.85">no directive</text><path d="M190.0,82.0 L75.0,120.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M190.0,82.0 L190.0,120.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M190.0,82.0 L305.0,120.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M280.0,168.0 L222.0,205.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M330.0,168.0 L288.0,280.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M200.0,253.0 L233.0,280.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="515" y="42" width="110" height="40" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="570.0" y="66.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">&lt;Page /&gt;</text><rect x="410" y="120" width="120" height="40" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="470.0" y="144.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#0b1220">&lt;Tabs&gt;</text><rect x="410" y="205" width="120" height="48" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="470.0" y="226.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">&lt;Reviews /&gt;</text><text x="470.0" y="241.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#ffffff" opacity="0.85">passed as children</text><rect x="600" y="120" width="120" height="40" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="660.0" y="144.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#ffffff">&lt;Product /&gt;</text><rect x="560" y="205" width="80" height="48" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="600.0" y="226.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#ffffff">&lt;Price /&gt;</text><text x="600.0" y="241.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#ffffff" opacity="0.85">server</text><rect x="652" y="205" width="88" height="40" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="696.0" y="228.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="700" fill="#0b1220">&lt;AddToCart /&gt;</text><rect x="652" y="280" width="88" height="42" rx="8" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="696.0" y="298.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" fill="#0b1220">&lt;Price /&gt;</text><text x="696.0" y="313.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="9.7" font-weight="400" fill="#0b1220" opacity="0.85">client</text><path d="M570.0,82.0 L470.0,120.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M570.0,82.0 L660.0,120.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M470.0,160.0 L470.0,205.0" fill="none" stroke="#f97316" stroke-width="1.6" marker-end="url(#a2)"/><path d="M660.0,160.0 L600.0,205.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M660.0,160.0 L696.0,205.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><path d="M696.0,245.0 L696.0,280.0" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#a0)"/><rect x="20" y="348" width="14" height="14" rx="3" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="40" y="360" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155">Server: code stays on the server</text><rect x="265" y="348" width="14" height="14" rx="3" fill="#58c4dc" stroke="#2a9fbd" stroke-width="1.6"/><text x="285" y="360" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155">Client: code is sent to the browser</text><rect x="525" y="348" width="14" height="14" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><text x="545" y="360" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="11" font-weight="400" fill="#334155">Shared: joins whoever imports it</text></svg></div><figcaption>The same small shop page as two trees. Left: which file imports which. Right: which component is shown inside which. Reviews moves, and Price appears twice.</figcaption></figure>
+
+<h3 id="rsc--rule-1-use-client-is-a-door-between-files">Rule 1: "use client" is a door between files</h3>
+<p><code>"use client"</code> doesn't label one component. It marks a <strong>door</strong>: that file, and <strong>every file it imports</strong>, now belongs to the browser side. You put it on the file where you cross from server to client, not on every file behind the door.</p>
+<h3 id="rsc--rule-2-a-file-without-a-directive-joins-whoever-imports-it">Rule 2: a file without a directive joins whoever imports it</h3>
+<p>Take <code>Price.js</code>, which has no directive and no state:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Price.js: no "use client", nothing server-only either</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Price</span><span class="p">({</span><span class="w"> </span><span class="nx">amount</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">strong</span><span class="p">&gt;</span><span class="err">₹</span><span class="p">{</span><span class="nx">amount</span><span class="p">}&lt;/</span><span class="nt">strong</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li><code>Product.js</code> (server) imports it → <strong>here</strong> <code>Price</code> runs as a Server Component.</li>
+<li><code>AddToCart.js</code> (client) imports it → <strong>here</strong> <code>Price</code> runs as a Client Component.</li>
+</ul>
+<p>So "is <code>Price</code> a server or a client component?" has no single answer. It depends on <strong>who imports it</strong>. Components like this are called <strong>shared components</strong>.</p>
+<h3 id="rsc--rule-3-you-can-t-go-back-through-the-door-by-importing">Rule 3: you can't go back through the door by importing</h3>
+<p>If a Client Component imports a file, that file becomes client code. If the file reads a database, it breaks (or <code>server-only</code> stops the build). There's no <code>"use server"</code> trick to undo it: <code>"use server"</code> marks <strong>Server Actions</strong>, not Server Components.</p>
+<h3 id="rsc--rule-4-but-you-can-render-through-the-door">Rule 4: but you can render through the door</h3>
+<p>A Client Component may <strong>show</strong> a Server Component, if somebody on the server side passes it in as <code>children</code> or another prop:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// page.js (server) imports BOTH, and puts one inside the other</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Tabs</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Tabs"</span><span class="p">;</span><span class="w">           </span><span class="c1">// "use client"</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Reviews</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Reviews"</span><span class="p">;</span><span class="w">     </span><span class="c1">// server: async, reads the database</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">Tabs</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Reviews</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">Tabs</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><code>Tabs</code> never imports <code>Reviews</code>. It only receives <code>children</code> and decides <strong>where</strong> to show them. By the time <code>Tabs</code> runs, <code>Reviews</code> has already finished on the server; <code>Tabs</code> gets the result.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Can <strong>import</strong></th>
+<th>Can <strong>render</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Server Component</strong></td>
+<td>Server and Client Components</td>
+<td>Server and Client Components</td>
+</tr>
+<tr>
+<td><strong>Client Component</strong></td>
+<td>Only client code (whatever it imports becomes client)</td>
+<td>Client Components, <strong>and Server Components passed in as props</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Now play with it. Switch the directives on and off, and move <code>Reviews</code>:</p>
+<div class="demo" data-demo="rsctree"></div>
+
+<div class="box tip">
+<p class="box-t">How to work out &quot;server or client?&quot; in any codebase</p>
+<ol>
+<li>Does the file have <code>"use client"</code> at the top? → <strong>Client.</strong></li>
+<li>If not, find the file whose JSX creates it (<code>&lt;Price /&gt;</code>). Is <strong>that</strong> file on the client side? → <strong>Client.</strong> On the server side? → <strong>Server.</strong></li>
+<li>Received as <code>children</code>? Ignore the component around it. Look at the file where the tag is <strong>written</strong>.</li>
+</ol>
+</div>
+<h2 id="rsc--patterns-you-ll-use-at-work">Patterns you'll use at work</h2>
+<h3 id="rsc--a-context-provider-around-server-content">A context provider around server content</h3>
+<p>Context needs state, so the provider is a Client Component. It takes <code>children</code>, so the pages inside can still be Server Components:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/OrderProvider.js</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">OrderContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">useOrder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">OrderContext</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">OrderProvider</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">setItems</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">OrderContext</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">setItems</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">OrderContext</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Wrapping your whole layout in a provider does <strong>not</strong> turn your app into client code. That's Rule 4 at work. Only Client Components can <strong>read</strong> the context, though.</p>
+<h3 id="rsc--a-library-that-forgot-use-client">A library that forgot "use client"</h3>
+<p>If a package uses <code>useState</code> but has no directive, importing it in a Server Component gives an error. Make a tiny wrapper:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/Carousel.js</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Carousel</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"some-carousel-package"</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="rsc--keep-secrets-on-the-server">Keep secrets on the server</h3>
+<p>Put <code>import "server-only";</code> at the top of files with database code or keys. If a Client Component ever imports one, even through three other files, the <strong>build fails</strong> instead of leaking code.</p>
+<h3 id="rsc--start-on-the-server-finish-on-the-client">Start on the server, finish on the client</h3>
+<p>Start a slow request in a Server Component without <code>await</code>, pass the promise down, and read it with <code>use()</code>:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// page.js (server)</span>
+<span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Loading</span><span class="w"> </span><span class="nx">reviews</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">ReviewList</span><span class="w"> </span><span class="na">reviewsPromise</span><span class="o">=</span><span class="p">{</span><span class="nx">getReviews</span><span class="p">()}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+
+<span class="c1">// ReviewList.js</span>
+<span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">use</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ReviewList</span><span class="p">({</span><span class="w"> </span><span class="nx">reviewsPromise</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">reviews</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">use</span><span class="p">(</span><span class="nx">reviewsPromise</span><span class="p">);</span><span class="w">      </span><span class="c1">// waits, Suspense shows the fallback</span>
+<span class="w">  </span><span class="c1">// …sorting and filtering with useState</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="rsc--common-mistakes">Common mistakes</h2>
+<ol>
+<li>Adding <code>"use client"</code> to <strong>every</strong> file. You only need it at the door.</li>
+<li>Putting <code>"use client"</code> on a page because one button needs it.</li>
+<li>Thinking <code>"use server"</code> makes a Server Component. It makes Server <strong>Actions</strong>.</li>
+<li>Importing a Server Component into a Client Component and wondering why <code>async</code> or the database fails. Pass it as <code>children</code>.</li>
+<li>Passing <code>onClick</code> from a Server Component. Functions can't cross; move the handler into the Client Component.</li>
+<li>Passing a whole database row as a prop, so private fields end up in the page.</li>
+<li>Making a Client Component <code>async</code>. Only Server Components can be.</li>
+<li>Saying "Client Components don't run on the server". They do, for the first HTML.</li>
+</ol>
+<h2 id="rsc--mini-project-caf-menu">Mini project: Café Menu</h2>
+<p>A café menu where the list comes from the server, with small client parts for adding items, hiding the list and showing the total. One component, <code>Price</code>, runs on <strong>both</strong> sides, and you'll watch it happen in the console. It starts from an empty Next.js project.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li>A Client Component (<code>AddButton</code>) inside a Server Component (<code>MenuList</code>)</li>
+<li>A Server Component shown inside a Client Component through <code>children</code></li>
+<li>One shared component used on both sides</li>
+<li>Keeping a private field (<code>cost</code>) out of the browser</li>
+</ul>
+</div>
+<h3 id="rsc--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>npx<span class="w"> </span>create-next-app@latest<span class="w"> </span>cafe-menu
+<span class="c1"># answer: TypeScript No, ESLint Yes, Tailwind No, src/ No, App Router Yes</span>
+<span class="nb">cd</span><span class="w"> </span>cafe-menu<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<h3 id="rsc--project-code">Project code</h3>
+<p><strong>app/lib/menu.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s2">"server-only"</span><span class="p">;</span><span class="w"> </span><span class="c1">// the build fails if client code ever imports this file</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">MENU</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Masala chai"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">40</span><span class="p">,</span><span class="w"> </span><span class="nx">cost</span><span class="o">:</span><span class="w"> </span><span class="mf">11</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Filter coffee"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">60</span><span class="p">,</span><span class="w"> </span><span class="nx">cost</span><span class="o">:</span><span class="w"> </span><span class="mf">18</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Samosa"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">30</span><span class="p">,</span><span class="w"> </span><span class="nx">cost</span><span class="o">:</span><span class="w"> </span><span class="mf">9</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Veg sandwich"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">90</span><span class="p">,</span><span class="w"> </span><span class="nx">cost</span><span class="o">:</span><span class="w"> </span><span class="mf">34</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getMenu</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="mf">1000</span><span class="p">));</span><span class="w"> </span><span class="c1">// pretend the database is slow</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">MENU</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/Price.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="c1">// No directive: this file joins whichever side imports it</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Price</span><span class="p">({</span><span class="w"> </span><span class="nx">amount</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`Price ₹</span><span class="si">${</span><span class="nx">amount</span><span class="si">}</span><span class="sb"> ran in the </span><span class="si">${</span><span class="ow">typeof</span><span class="w"> </span><span class="nb">window</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s2">"undefined"</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"server"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"browser"</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">strong</span><span class="p">&gt;</span><span class="err">₹</span><span class="p">{</span><span class="nx">amount</span><span class="p">}&lt;/</span><span class="nt">strong</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/OrderProvider.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useContext</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">OrderContext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createContext</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">useOrder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">useContext</span><span class="p">(</span><span class="nx">OrderContext</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">OrderProvider</span><span class="p">({</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">setItems</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">add</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setItems</span><span class="p">((</span><span class="nx">list</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">list</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">OrderContext</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">add</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">children</span><span class="p">}&lt;/</span><span class="nt">OrderContext</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/AddButton.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useOrder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./OrderProvider"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">AddButton</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">add</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useOrder</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">add</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="w"> </span><span class="p">})}&gt;</span><span class="nx">Add</span><span class="w"> </span><span class="p">{</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/MenuList.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getMenu</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./lib/menu"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Price</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Price"</span><span class="p">;</span><span class="w"> </span><span class="c1">// imported by a Server Component → server</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">AddButton</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./AddButton"</span><span class="p">;</span><span class="w"> </span><span class="c1">// has "use client" → client</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">MenuList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">menu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getMenu</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"grid"</span><span class="p">,</span><span class="w"> </span><span class="nx">gap</span><span class="o">:</span><span class="w"> </span><span class="mf">8</span><span class="p">,</span><span class="w"> </span><span class="nx">padding</span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">listStyle</span><span class="o">:</span><span class="w"> </span><span class="s2">"none"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">menu</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">dish</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"flex"</span><span class="p">,</span><span class="w"> </span><span class="nx">gap</span><span class="o">:</span><span class="w"> </span><span class="mf">12</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">flex</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}}&gt;{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Price</span><span class="w"> </span><span class="na">amount</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">price</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="cm">/* only name and price cross the door; cost stays on the server */</span><span class="p">}</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">AddButton</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="w"> </span><span class="na">price</span><span class="o">=</span><span class="p">{</span><span class="nx">dish</span><span class="p">.</span><span class="nx">price</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">))}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/Collapsible.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Collapsible</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">children</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">open</span><span class="p">,</span><span class="w"> </span><span class="nx">setOpen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setOpen</span><span class="p">((</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">o</span><span class="p">)}</span><span class="w"> </span><span class="na">aria-expanded</span><span class="o">=</span><span class="p">{</span><span class="nx">open</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">open</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"Hide"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s2">"Show"</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="nx">title</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">open</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">children</span><span class="p">}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/OrderTotal.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="s2">"use client"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useOrder</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./OrderProvider"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Price</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Price"</span><span class="p">;</span><span class="w"> </span><span class="c1">// the same file, imported by a Client Component → client</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">OrderTotal</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useOrder</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">items</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">sum</span><span class="p">,</span><span class="w"> </span><span class="nx">item</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">sum</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">item</span><span class="p">.</span><span class="nx">price</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">items</span><span class="p">.</span><span class="nx">length</span><span class="p">}</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">total</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Price</span><span class="w"> </span><span class="na">amount</span><span class="o">=</span><span class="p">{</span><span class="nx">total</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">p</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/page.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OrderProvider</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./OrderProvider"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Collapsible</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Collapsible"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">MenuList</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./MenuList"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">OrderTotal</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./OrderTotal"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Home</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">maxWidth</span><span class="o">:</span><span class="w"> </span><span class="mf">520</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"40px auto"</span><span class="p">,</span><span class="w"> </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="s2">"system-ui"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="err">☕</span><span class="w"> </span><span class="nx">Café</span><span class="w"> </span><span class="nx">Menu</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">OrderProvider</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Collapsible</span><span class="w"> </span><span class="na">title</span><span class="o">=</span><span class="s">"menu"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Loading</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">menu</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">MenuList</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">Collapsible</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">OrderTotal</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">OrderProvider</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="rsc--how-the-project-works">How the project works</h3>
+<ul>
+<li><code>page.js</code> is a Server Component that <strong>writes</strong> the tags for everything. <code>MenuList</code> sits inside two Client Components on screen, but it was created on the server side, so it stays a Server Component.</li>
+<li><code>Price</code> is one file with two lives. <code>MenuList</code> uses it on the server, <code>OrderTotal</code> uses it on the client.</li>
+<li>Open the browser console. While <code>npm run dev</code> is running, Next.js copies the server's logs there too and marks them <strong>Server</strong>. The prices in the list say "ran in the server"; the total says "ran in the browser".</li>
+<li>Now click <strong>Add</strong> a few times. Only the <strong>total</strong> logs again. The prices in the list never do: their code isn't in the browser.</li>
+<li>Hide and show the menu. It comes back instantly with no new request, because the browser already has the finished result.</li>
+<li><code>cost</code> never leaves the server. Search the page source (Ctrl+U) for <code>cost</code> to check.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Break it on purpose</p>
+<ul>
+<li>In <code>Collapsible.js</code>, write <code>import MenuList from "./MenuList"</code> and render it there. Read the error: <code>server-only</code> caught it.</li>
+<li>Pass <code>onAdd={() =&gt; {}}</code> from <code>MenuList</code> to <code>AddButton</code>. Read the error about functions.</li>
+<li>Remove <code>"use client"</code> from <code>AddButton.js</code>. The error says you tried to call <code>useOrder()</code> from the server. Why? <code>AddButton</code> is now created by <code>MenuList</code>, so it runs on the server, and <code>useOrder</code> lives behind the door in <code>OrderProvider.js</code>.</li>
+</ul>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">What's the main difference between SSR and RSC?</p><div class="opts">
+<button class="opt" type="button" data-i="0">They're two names for the same thing</button>
+<button class="opt" type="button" data-i="1">SSR makes HTML but still sends the component's code; RSC never sends the code</button>
+<button class="opt" type="button" data-i="2">RSC runs in the browser, SSR runs on the server</button>
+</div><p class="exp" hidden>They answer different questions, and Next.js uses both together.</p></div>
+<div class="q" data-correct="1"><p class="qt"><code>Price.js</code> has no directive. A Client Component imports it and renders it. What is it there?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A Server Component, because there's no <code>"use client"</code></button>
+<button class="opt" type="button" data-i="1">A Client Component, because it joins the side that imports it</button>
+<button class="opt" type="button" data-i="2">An error</button>
+</div><p class="exp" hidden><code>"use client"</code> marks a door between files. Everything imported behind that door is client code.</p></div>
+<div class="q" data-correct="2"><p class="qt">How can a Client Component show a Server Component?</p><div class="opts">
+<button class="opt" type="button" data-i="0">By importing it</button>
+<button class="opt" type="button" data-i="1">By adding <code>"use server"</code> to it</button>
+<button class="opt" type="button" data-i="2">By receiving it as <code>children</code> or another prop</button>
+</div><p class="exp" hidden>A Server Component higher up creates it, and the Client Component only decides where it goes.</p></div>
+<div class="q" data-correct="1"><p class="qt">Which prop can a Server Component <strong>not</strong> pass to a Client Component?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A plain object</button>
+<button class="opt" type="button" data-i="1">A normal function such as <code>() =&gt; alert("hi")</code></button>
+<button class="opt" type="button" data-i="2">JSX</button>
+</div><p class="exp" hidden>Props are serialised. Functions can't cross, except Server Actions.</p></div>
+<div class="q" data-correct="1"><p class="qt">You wrap your layout in a client <code>ThemeProvider</code>. What happens to the pages inside?</p><div class="opts">
+<button class="opt" type="button" data-i="0">They all become Client Components</button>
+<button class="opt" type="button" data-i="1">Nothing: they're passed as <code>children</code>, so they stay as they were</button>
+<button class="opt" type="button" data-i="2">They stop working</button>
+</div><p class="exp" hidden>Rendering inside a Client Component isn't the same as being imported by one.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li><strong>RSC</strong> = components whose code stays on the server. The browser gets the result in the <strong>RSC payload</strong>.</li>
+<li><strong>SSR ≠ RSC</strong>: SSR is about fast first HTML; RSC is about which code is sent.</li>
+<li>Page on the server, small <code>"use client"</code> pieces inside it, data passed down as <strong>serialisable props</strong>.</li>
+<li><code>"use client"</code> is a <strong>door between files</strong>. No directive = the file joins whoever <strong>imports</strong> it.</li>
+<li>Client Components can't import Server Components, but they can <strong>render</strong> ones passed as <code>children</code>.</li>
+</ul>
+</div>

@@ -64,6 +64,7 @@
 
 <p><strong>Partial Prerendering (PPR)</strong> combines the two: a static "shell" is sent instantly, and dynamic parts (wrapped in <code>&lt;Suspense&gt;</code>) stream in. For example, the guestbook wall is static, but the "write a message" box for the logged-in member is dynamic.</p>
 <h2 id="server-actions--caching-in-plain-words">Caching in plain words</h2>
+<p>This section and the settings above (<code>revalidate</code>, <code>dynamic</code>) describe the <strong>older caching model</strong>, which many existing projects still use. The <a href="#caching">Caching station</a> covers the current one, with <code>"use cache"</code>, and compares the two.</p>
 <p>Next.js can remember results at several levels so it does less work:</p>
 <table>
 <thead>

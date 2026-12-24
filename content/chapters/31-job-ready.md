@@ -4,7 +4,7 @@
 - A checklist of every skill a React developer is expected to have
 - How to build a portfolio, CV and GitHub profile that get interviews
 - What happens in each interview round, and how to prepare
-- 80 interview questions with answers you can practise out loud
+- 83 interview questions with answers you can practise out loud
 - Live-coding tasks with solutions, and a front-end system design walkthrough
 - A 30-day plan from "finished the course" to "applying"
 :::
@@ -56,7 +56,7 @@ Recruiters and hiring managers spend about **a minute** on your portfolio. Make 
 ### Each project needs
 
 - A **live link** that works on a phone.
-- A **README** with a screenshot, features, stack, how to run it, and a demo login (see chapter 28).
+- A **README** with a screenshot, features, stack, how to run it, and a demo login (see chapter 30).
 - Clean, consistent code: ESLint passing, no huge components, sensible folder structure.
 - Ideally TypeScript and a few tests.
 
@@ -83,7 +83,7 @@ Recruiters and hiring managers spend about **a minute** on your portfolio. Make 
 Interviewers grade your **reasoning** as much as your answer. Say what you're thinking: "I'll keep the input text as local state because only this component needs it…". If you're stuck, say what you'd try next. Silence is the only wrong answer.
 :::
 
-## 80 interview questions
+## 83 interview questions
 
 Click a question to reveal a short answer. Say your own answer out loud **before** you click.
 
@@ -256,6 +256,12 @@ Q: Why use next/image?
 A: Automatic resizing, modern formats, lazy loading and no layout shift.
 Q: What does revalidatePath do?
 A: Clears cached data for a route so it re-renders with fresh data after a mutation.
+Q: What's the difference between SSR and RSC?
+A: SSR turns components into HTML for a fast first load, and the browser still downloads their code to hydrate. RSC keeps a component's code on the server and sends only its result, on the first load and on later navigations.
+Q: Can a Client Component render a Server Component?
+A: It can't import one, but it can render one passed in as `children` or another prop, because a Server Component higher up created it.
+Q: What does `"use cache"` do, and how do you clear it?
+A: It saves an async function's result across requests. `cacheLife` sets how long; `cacheTag` labels it, so `updateTag` (fresh now) or `revalidateTag` (refresh in the background) can clear it.
 :::
 
 ### TypeScript, testing, accessibility and security

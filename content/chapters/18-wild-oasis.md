@@ -503,7 +503,7 @@ function FormRow({ label, error, children }) {
 ```
 
 :::tip Why is React Hook Form fast?
-It uses **uncontrolled inputs** (the DOM remembers the value; React Hook Form reads it through refs). Typing doesn't re-render your whole form on every key press. Chapter 24 adds Zod schemas for even cleaner validation.
+It uses **uncontrolled inputs** (the DOM remembers the value; React Hook Form reads it through refs). Typing doesn't re-render your whole form on every key press. Chapter 26 adds Zod schemas for even cleaner validation.
 :::
 
 ## Authentication
@@ -680,7 +680,7 @@ A `ProtectedRoute` stops honest users from seeing pages they can't use. It does 
 - **Dates** with date-fns: `format(new Date(visitDate), "MMM dd yyyy")`, `formatDistance`, `subDays`, `isToday`.
 - **Toasts** with react-hot-toast: `toast.success("Pet added")`, `toast.error(err.message)`.
 - **Icons** with react-icons: `import { HiOutlineHome } from "react-icons/hi2";`.
-- **Deploy** to Netlify or Vercel, and add a redirect rule so every URL serves `index.html` (chapter 28).
+- **Deploy** to Netlify or Vercel, and add a redirect rule so every URL serves `index.html` (chapter 30).
 
 :::try Try it yourself
 1. Create a free Supabase project with a `products` table (name, price, image). Turn on RLS with a policy that lets anyone read.

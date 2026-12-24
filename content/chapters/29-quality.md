@@ -225,7 +225,7 @@ ARIA attributes add meaning for assistive technology. **The first rule of ARIA: 
 2. Run **Lighthouse** (Chrome DevTools) or the **axe DevTools** extension.
 3. Install **eslint-plugin-jsx-a11y**: it flags issues as you type.
 4. Try a **screen reader**: VoiceOver (Mac: Cmd+F5) or NVDA (Windows, free).
-5. Use `getByRole` in your tests (chapter 25): if tests can't find it by role, users can't either.
+5. Use `getByRole` in your tests (chapter 27): if tests can't find it by role, users can't either.
 
 ## Part 3: Front-end security
 
@@ -269,7 +269,7 @@ Auth libraries (Supabase, Auth.js) handle this for you; prefer them over buildin
 
 ### Validate everything on the server
 
-Front-end validation is for **user experience**. The server must **always** check again: is the user logged in, are they allowed to do this, is the data valid? Hiding a "Delete" button doesn't stop someone calling the API directly. (Server Actions: chapter 22. Zod on the server: chapter 24.)
+Front-end validation is for **user experience**. The server must **always** check again: is the user logged in, are they allowed to do this, is the data valid? Hiding a "Delete" button doesn't stop someone calling the API directly. (Server Actions: chapter 23. Zod on the server: chapter 26.)
 
 ### Dependencies
 

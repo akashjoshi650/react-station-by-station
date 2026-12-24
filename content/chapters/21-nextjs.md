@@ -183,7 +183,7 @@ import Link from "next/link";
 
 ## Server Components vs Client Components
 
-This is the biggest new idea in modern React. Take your time here.
+This is the biggest new idea in modern React. Take your time here. This section is the short version; the [RSC station](#rsc) goes deeper, with a live demo.
 
 [[fig:rsc|Server Components (dark) render on the server and send no JavaScript. Client Components (cyan) are the interactive pieces.]]
 

@@ -511,6 +511,96 @@ Object.assign(window.Demos, {
     show("effect");
   },
 
+  /* ---------- server or client? import tree vs render tree ---------- */
+  rsctree(el) {
+    const start = () => ({ Tabs: true, Reviews: false, Product: false, AddToCart: true, Price: false, inside: false });
+    let s = start();
+    const files = ["Tabs", "Reviews", "Product", "AddToCart", "Price"];
+    frame(el, "server or client?", "Switch <code>\"use client\"</code> on and off for each file, and choose how <code>Reviews</code> gets into <code>Tabs</code>. The tree shows where each component runs.", `
+      <div class="row">${files.map((f) => `<button class="dbtn" data-f="${f}" aria-pressed="false">${f}.js</button>`).join("")}</div>
+      <div class="row"><button class="dbtn" data-w="children">Page passes Reviews as children</button><button class="dbtn" data-w="import">Tabs imports Reviews</button><button class="dbtn" data-w="reset">Reset</button></div>
+      <div class="panes"><div class="pane"><h4>What's on the screen</h4><div data-tree></div></div>
+      <div class="pane"><h4>Code sent to the browser</h4><p data-bundle class="rt-bundle"></p><h4>What to notice</h4><ul data-notes class="rt-notes" aria-live="polite"></ul></div></div>`);
+    const paint = () => {
+      // a component runs where its creator runs, unless its own file is a "use client" door
+      const env = (name, creator) => (s[name] || creator === "client" ? "client" : "server");
+      const tabs = env("Tabs", "server"), reviews = env("Reviews", s.inside ? tabs : "server");
+      const product = env("Product", "server"), price1 = env("Price", product), add = env("AddToCart", product), price2 = env("Price", add);
+      const node = (name, e, why, kids = "") => `<li><code>&lt;${name}&gt;</code> <span class="tag ${e === "client" ? "t-render" : "t-commit"}">${e}</span><small>${why}</small>${kids ? `<ul>${kids}</ul>` : ""}</li>`;
+      const why = (name, e, creator) => (s[name] ? "has the directive" : `created by ${creator}`);
+      $(el, "[data-tree]").innerHTML = `<ul class="rt">${node("Page", "server", "server by default",
+        node("Tabs", tabs, why("Tabs", tabs, "Page"), node("Reviews", reviews, why("Reviews", reviews, s.inside ? "Tabs" : "Page"))) +
+        node("Product", product, why("Product", product, "Page"), node("Price", price1, why("Price", price1, "Product")) + node("AddToCart", add, why("AddToCart", add, "Product"), node("Price", price2, why("Price", price2, "AddToCart")))))}</ul>`;
+      const sent = [["Tabs", tabs], ["Reviews", reviews], ["Product", product], ["AddToCart", add], ["Price", price1], ["Price", price2]].filter((x) => x[1] === "client").map((x) => x[0] + ".js");
+      $(el, "[data-bundle]").textContent = [...new Set(sent)].join(", ") || "Nothing";
+      const notes = [];
+      if (tabs === "server") notes.push("<b>Error:</b> Tabs uses <code>useState</code>, so it can't run as a Server Component.");
+      if (add === "server") notes.push("<b>Error:</b> AddToCart uses <code>onClick</code>, so it can't run as a Server Component.");
+      if (reviews === "client") notes.push("<b>Error:</b> Reviews is <code>async</code> and reads the database, so it can't run as a Client Component.");
+      if (reviews === "server" && tabs === "client" && !s.inside) notes.push("Reviews is shown inside a Client Component but still runs on the server, because Page created it.");
+      if (price1 !== price2) notes.push("Price runs on both sides. It's one file with no directive, so each copy joins the component that uses it.");
+      if (product === "client" && s.Product) notes.push("Product became a door, so everything it imports is sent to the browser too.");
+      if (add === "client" && !s.AddToCart) notes.push("AddToCart is client code without its own directive, because Product is already behind the door.");
+      $(el, "[data-notes]").innerHTML = notes.map((n) => `<li>${n}</li>`).join("");
+      el.querySelectorAll("[data-f]").forEach((b) => { const on = s[b.dataset.f]; b.classList.toggle("pri", on); b.setAttribute("aria-pressed", on); });
+      $(el, '[data-w="children"]').classList.toggle("pri", !s.inside);
+      $(el, '[data-w="import"]').classList.toggle("pri", s.inside);
+    };
+    el.addEventListener("click", (e) => {
+      const f = e.target.closest("[data-f]")?.dataset.f, w = e.target.closest("[data-w]")?.dataset.w;
+      if (f) s[f] = !s[f];
+      if (w === "reset") s = start();
+      else if (w) s.inside = w === "import";
+      if (f || w) paint();
+    });
+    paint();
+  },
+
+  /* ---------- "use cache" with a clock ---------- */
+  cachelab(el) {
+    const HOUR = 60, DAY = 1440;            // minutes; the "hours" profile: revalidate 1 h, expire 1 day
+    let now, price, entry, reads;
+    frame(el, "a cached price with cacheLife(\"hours\")", "Refresh after 1 hour, expire after 1 day. Visit the page, move the clock, change the price, and watch who waits and who gets an old copy.", `
+      <div class="row"><button class="dbtn pri" data-a="visit">Visit the page</button><button class="dbtn" data-a="t30">+30 minutes</button><button class="dbtn" data-a="t1440">+1 day</button></div>
+      <div class="row"><button class="dbtn" data-a="none">Raise price, clear nothing</button><button class="dbtn" data-a="update">Raise price + updateTag</button><button class="dbtn" data-a="reval">Raise price + revalidateTag</button><button class="dbtn" data-a="reset">Reset</button></div>
+      <div class="panes"><div class="pane"><h4>Right now</h4><pre data-state></pre></div><div class="pane"><h4>What happened</h4><div class="log" data-log aria-live="polite"></div></div></div>`);
+    const log = $(el, "[data-log]");
+    const clock = () => `day ${Math.floor(now / DAY) + 1}, ${String(Math.floor((now % DAY) / 60)).padStart(2, "0")}:${String(now % 60).padStart(2, "0")}`;
+    const status = () => {
+      if (!entry) return "empty";
+      const age = now - entry.at;
+      if (age >= DAY) return "expired";
+      return entry.old || age >= HOUR ? "old" : "fresh";
+    };
+    const read = () => { reads++; entry = { price, at: now, old: false }; };
+    const paint = () => {
+      $(el, "[data-state]").textContent = `Clock:          ${clock()}\nDatabase:       ₹${price}\nCache:          ${entry ? `₹${entry.price}, ${now - entry.at} min old` : "nothing saved"}\nCache status:   ${status()}\nDatabase reads: ${reads}`;
+    };
+    const visit = () => {
+      const st = status();
+      if (st === "fresh") addLog(log, "effect", `Visitor sees ₹${entry.price} at once, from the cache.${entry.price !== price ? " It's out of date: nobody told the cache." : ""}`);
+      else if (st === "old") { const shown = entry.price; read(); addLog(log, "cleanup", `Visitor sees ₹${shown} at once (old copy). A fresh copy, ₹${entry.price}, is made in the background for the next visitor.`); }
+      else { read(); addLog(log, "render", `Cache ${st}: visitor waits for the database, then sees ₹${entry.price}.`); }
+    };
+    const reset = () => { now = 540; price = 20; entry = null; reads = 0; log.innerHTML = ""; };
+    el.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-a]")?.dataset.a;
+      if (!a) return;
+      if (a === "visit") visit();
+      else if (a[0] === "t") { now += Number(a.slice(1)); addLog(log, "commit", `The clock moves to ${clock()}.`); }
+      else if (a === "reset") reset();
+      else {
+        price += 5;
+        if (a === "none") addLog(log, "skip", `Database price is now ₹${price}. The cache doesn't know.`);
+        if (a === "update") { entry = null; addLog(log, "action", `Price is now ₹${price}. updateTag threw the copy away, so the page reloads with fresh data.`); visit(); }
+        if (a === "reval") { if (entry) entry.old = true; addLog(log, "action", `Price is now ₹${price}. revalidateTag marked the copy as old. Visit twice to see what that means.`); }
+      }
+      paint();
+    });
+    reset();
+    paint();
+  },
+
   /* ---------- Tailwind class playground ---------- */
   tailwind(el) {
     const groups = [

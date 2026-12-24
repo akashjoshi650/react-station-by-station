@@ -233,7 +233,7 @@ function Field({ label, error, children }) {
 }
 ```
 
-Every input has a `<label>`, the error is linked to its input, and `role="alert"` makes screen readers announce new errors. More on accessibility in chapter 27.
+Every input has a `<label>`, the error is linked to its input, and `role="alert"` makes screen readers announce new errors. More on accessibility in chapter 29.
 
 ## Custom inputs: Controller
 

@@ -368,6 +368,48 @@ d.box("url", 355, 200, 290, 66, "URL params|shareable state: filters, page, id",
 d.line([(35, 135), (645, 135)], "local  →  global", color=GREY, lcolor="#475569")
 figs["state-tools"] = d
 
+# 24. Import tree vs render tree
+d = D(760, 380)
+d.region(10, 10, 360, 320, "IMPORT TREE: which file imports which", GREY)
+d.region(390, 10, 360, 320, "RENDER TREE: what is shown inside what", GREY)
+d.box("ip", 135, 42, 110, 40, "Page.js", "dark", fs=12)
+d.box("it", 25, 120, 100, 48, "Tabs.js|~\"use client\"", "cyan", fs=12)
+d.box("ir", 140, 120, 100, 48, "Reviews.js|reads the DB", "dark", fs=12)
+d.box("id", 255, 120, 100, 48, "Product.js", "dark", fs=12)
+d.box("ia", 145, 205, 110, 48, "AddToCart.js|~\"use client\"", "cyan", fs=12)
+d.box("ipr", 200, 280, 110, 40, "Price.js|no directive", "white", fs=12)
+for c in ["it", "ir", "id"]:
+    d.arrow("ip", c)
+d.arrow("id", "ia", ta=0.25, tb=0.7); d.arrow("id", "ipr", ta=0.75, tb=0.8); d.arrow("ia", "ipr", tb=0.3)
+d.box("rp", 515, 42, 110, 40, "<Page />", "dark", fs=12)
+d.box("rt", 410, 120, 120, 40, "<Tabs>", "cyan", fs=12)
+d.box("rr", 410, 205, 120, 48, "<Reviews />|passed as children", "dark", fs=11.5)
+d.box("rd", 600, 120, 120, 40, "<Product />", "dark", fs=12)
+d.box("rpr", 560, 205, 80, 48, "<Price />|server", "dark", fs=11.5)
+d.box("ra", 652, 205, 88, 40, "<AddToCart />", "cyan", fs=11)
+d.box("rpr2", 652, 280, 88, 42, "<Price />|client", "cyan", fs=11.5)
+d.arrow("rp", "rt"); d.arrow("rp", "rd"); d.arrow("rt", "rr", color=ORANGE)
+d.arrow("rd", "rpr"); d.arrow("rd", "ra"); d.arrow("ra", "rpr2")
+d.box("l1", 20, 348, 14, 14, "", "dark", r=3); d.text(40, 360, "Server: code stays on the server", size=11, anchor="start", color="#334155")
+d.box("l2", 265, 348, 14, 14, "", "cyan", r=3); d.text(285, 360, "Client: code is sent to the browser", size=11, anchor="start", color="#334155")
+d.box("l3", 525, 348, 14, 14, "", "white", r=3); d.text(545, 360, "Shared: joins whoever imports it", size=11, anchor="start", color="#334155")
+figs["import-vs-render"] = d
+
+# 25. Static, cached and live parts of one page
+d = D(700, 290)
+d.region(15, 15, 300, 225, "THE PAGE", GREY)
+d.box("s", 35, 45, 260, 46, "Heading and menu|static: plain JSX", "green", fs=12.5)
+d.box("c", 35, 105, 260, 52, "Product list|~\"use cache\"", "blue", fs=12.5)
+d.box("l", 35, 172, 260, 52, "Live stock|inside <Suspense>", "orange", fs=12.5, dashed=True)
+d.box("shell", 470, 55, 210, 70, "Static shell|ready before the visit,|sent at once", "dark")
+d.box("req", 470, 163, 210, 70, "At request time|runs for each visit,|streams in after", "orange")
+d.arrow("s", "shell", "", sa="r", sb="l", tb=0.35, color=GREEN)
+d.arrow("c", "shell", "", sa="r", sb="l", tb=0.7, color=BLUE)
+d.arrow("l", "shell", "only the fallback", sa="r", sb="b", ta=0.2, tb=0.12, via=[(495, 182.4)][:0], color=GREY, dashed=True, lcolor="#475569")
+d.arrow("l", "req", "", sa="r", sb="l", ta=0.7, tb=0.65, color=ORANGE)
+d.text(350, 270, "Cached or static → in the shell.   Not cached → streamed.", size=12, color="#334155", weight="700")
+figs["cache-page"] = d
+
 for name, dd in figs.items():
     open(os.path.join(OUT, name + ".svg"), "w").write(dd.svg())
 print(len(figs), "diagrams written")

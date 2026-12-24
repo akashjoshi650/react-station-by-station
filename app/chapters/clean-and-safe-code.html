@@ -349,7 +349,7 @@
 <li>Run <strong>Lighthouse</strong> (Chrome DevTools) or the <strong>axe DevTools</strong> extension.</li>
 <li>Install <strong>eslint-plugin-jsx-a11y</strong>: it flags issues as you type.</li>
 <li>Try a <strong>screen reader</strong>: VoiceOver (Mac: Cmd+F5) or NVDA (Windows, free).</li>
-<li>Use <code>getByRole</code> in your tests (chapter 25): if tests can't find it by role, users can't either.</li>
+<li>Use <code>getByRole</code> in your tests (chapter 27): if tests can't find it by role, users can't either.</li>
 </ol>
 <h2 id="clean-and-safe-code--part-3-front-end-security">Part 3: Front-end security</h2>
 <h3 id="clean-and-safe-code--xss-cross-site-scripting">XSS: cross-site scripting</h3>
@@ -396,7 +396,7 @@
 </table>
 <p>Auth libraries (Supabase, Auth.js) handle this for you; prefer them over building your own.</p>
 <h3 id="clean-and-safe-code--validate-everything-on-the-server">Validate everything on the server</h3>
-<p>Front-end validation is for <strong>user experience</strong>. The server must <strong>always</strong> check again: is the user logged in, are they allowed to do this, is the data valid? Hiding a "Delete" button doesn't stop someone calling the API directly. (Server Actions: chapter 22. Zod on the server: chapter 24.)</p>
+<p>Front-end validation is for <strong>user experience</strong>. The server must <strong>always</strong> check again: is the user logged in, are they allowed to do this, is the data valid? Hiding a "Delete" button doesn't stop someone calling the API directly. (Server Actions: chapter 23. Zod on the server: chapter 26.)</p>
 <h3 id="clean-and-safe-code--dependencies">Dependencies</h3>
 <ul>
 <li>Run <code>npm audit</code> regularly, and update packages.</li>

@@ -1,0 +1,568 @@
+<div class="box learn">
+<p class="box-t">In this chapter you&#x27;ll learn</p>
+<ul>
+<li>Where things get cached in a Next.js app, from the browser to the server</li>
+<li>React's <code>cache()</code>: don't ask twice in the same request</li>
+<li><code>"use cache"</code>: remember a result across requests</li>
+<li><code>cacheLife</code>: how long to remember, and what <code>stale</code>, <code>revalidate</code> and <code>expire</code> mean</li>
+<li><code>cacheTag</code>, <code>updateTag</code> and <code>revalidateTag</code>: forgetting at the right moment</li>
+<li>What the older caching code in existing projects means</li>
+<li>Build a mini project from scratch: Stationery Shop</li>
+</ul>
+</div>
+<p>This station uses the <strong>current</strong> caching model, called <strong>Cache Components</strong> (Next.js 16 and later). The older model is explained near the end, because you'll meet it at work.</p>
+<h2 id="caching--the-two-questions-of-caching">The two questions of caching</h2>
+<p>Caching means <strong>keeping a result so you don't have to do the work again</strong>. Every caching decision is really two questions:</p>
+<ol>
+<li><strong>How long</strong> may I keep this?</li>
+<li><strong>What</strong> makes it wrong, so I must throw it away?</li>
+</ol>
+<div class="box analogy">
+<p class="box-t">Think of a flask of chai</p>
+<p>Making chai takes ten minutes. If you make a fresh cup for every guest, everyone waits. So you make a big batch and keep it in a flask: the next guests are served at once. <strong>How long</strong> is it still good? An hour or two. <strong>What</strong> makes you empty it early? Someone tells you the milk was off. <code>cacheLife</code> is the first question, <code>cacheTag</code> is the second.</p>
+</div>
+<h2 id="caching--the-caches-from-nearest-to-farthest">The caches, from nearest to farthest</h2>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Shared between</th>
+<th>Lives for</th>
+<th>You control it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>One render on the server</strong></td>
+<td>Components in the same request</td>
+<td>That request only</td>
+<td><code>cache()</code> from React</td>
+</tr>
+<tr>
+<td><strong>The server's cache</strong></td>
+<td>All users</td>
+<td>Minutes to months</td>
+<td><code>"use cache"</code>, <code>cacheLife</code>, <code>cacheTag</code></td>
+</tr>
+<tr>
+<td><strong>The static shell</strong> (ready-made HTML, often on a CDN)</td>
+<td>All users</td>
+<td>Until it's rebuilt</td>
+<td>Follows from what you cache</td>
+</tr>
+<tr>
+<td><strong>The browser's router cache</strong></td>
+<td>One user, one tab</td>
+<td>The <code>stale</code> time</td>
+<td><code>cacheLife</code>, <code>&lt;Link&gt;</code>, <code>router.refresh()</code></td>
+</tr>
+<tr>
+<td><strong>React Query</strong> (if you use it)</td>
+<td>One user, one tab</td>
+<td><code>staleTime</code> / <code>gcTime</code></td>
+<td>The React Query station</td>
+</tr>
+</tbody>
+</table>
+<h2 id="caching--react-s-cache-once-per-request">React's cache(): once per request</h2>
+<p>Your page needs the product. So does <code>generateMetadata</code>, for the title. That's two calls to the database for the same thing.</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/lib/products.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cache</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">getProduct</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cache</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span><span class="w">      </span><span class="c1">// runs once per request for each id</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">generateMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getProduct</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span><span class="w">   </span><span class="c1">// asks the database</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="nx">product</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getProduct</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span><span class="w">   </span><span class="c1">// same request, same id: reuses the answer</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="nx">product</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>It works for <strong>one request</strong>. The next visitor starts with an empty memory, so there's nothing to clear.</li>
+<li><code>fetch</code> with the same URL and options is already de-duplicated like this during a render. You need <code>cache()</code> for database calls and other functions.</li>
+<li>It's for Server Components only.</li>
+</ul>
+<h2 id="caching--use-cache-remember-across-requests">"use cache": remember across requests</h2>
+<p>To keep a result for <strong>all</strong> visitors, put <code>"use cache"</code> at the top of an async function:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// app/lib/products.js</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cacheLife</span><span class="p">,</span><span class="w"> </span><span class="nx">cacheTag</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getProducts</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">cacheLife</span><span class="p">(</span><span class="s2">"hours"</span><span class="p">);</span><span class="w">           </span><span class="c1">// how long?</span>
+<span class="w">  </span><span class="nx">cacheTag</span><span class="p">(</span><span class="s2">"products"</span><span class="p">);</span><span class="w">         </span><span class="c1">// what's its label, so I can clear it later?</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">findMany</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The first visitor waits for the database. Everyone after that gets the saved answer.</p>
+<h3 id="caching--turn-it-on">Turn it on</h3>
+<p>New apps from <code>create-next-app</code> have it on already. In an older project, add this:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// next.config.mjs</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">nextConfig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">cacheComponents</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">partialPrefetching</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w">     </span><span class="c1">// Next.js 16.3+: set it explicitly next to cacheComponents</span>
+<span class="p">};</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">nextConfig</span><span class="p">;</span>
+</code></pre></div>
+
+<h3 id="caching--three-places-to-put-it">Three places to put it</h3>
+<div class="hl"><pre><span></span><code><span class="c1">// 1. On a data function: the most common, and the easiest to reason about</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getProducts</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span>
+<span class="w">  </span><span class="c1">// …</span>
+<span class="p">}</span>
+
+<span class="c1">// 2. On a component: saves the finished UI</span>
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ProductList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">products</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">findMany</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">name</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+
+<span class="c1">// 3. At the top of a file: every exported function in it is cached</span>
+<span class="s2">"use cache"</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* … */</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+
+<p>The function must be <code>async</code>, and what goes in and comes out must be <strong>serialisable</strong> (plain data or JSX, no class instances).</p>
+<h3 id="caching--the-cache-key-different-inputs-different-entries">The cache key: different inputs, different entries</h3>
+<p>Next.js builds the key <strong>for you</strong>, from the function's arguments and any outside variables it uses.</p>
+<div class="hl"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getProductsByCategory</span><span class="p">(</span><span class="nx">category</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">cacheLife</span><span class="p">(</span><span class="s2">"hours"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">where</span><span class="p">({</span><span class="w"> </span><span class="nx">category</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+
+<span class="nx">getProductsByCategory</span><span class="p">(</span><span class="s2">"pens"</span><span class="p">);</span><span class="w">       </span><span class="c1">// entry 1</span>
+<span class="nx">getProductsByCategory</span><span class="p">(</span><span class="s2">"notebooks"</span><span class="p">);</span><span class="w">  </span><span class="c1">// entry 2</span>
+<span class="nx">getProductsByCategory</span><span class="p">(</span><span class="s2">"pens"</span><span class="p">);</span><span class="w">       </span><span class="c1">// reuses entry 1</span>
+</code></pre></div>
+
+<h2 id="caching--cachelife-how-long-to-remember">cacheLife: how long to remember</h2>
+<p>Every entry has three clocks:</p>
+<table>
+<thead>
+<tr>
+<th>Clock</th>
+<th>Where</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stale</code></td>
+<td>Browser</td>
+<td>For this long, the browser reuses it <strong>without asking the server</strong></td>
+</tr>
+<tr>
+<td><code>revalidate</code></td>
+<td>Server</td>
+<td>After this, the next visitor still gets the <strong>old</strong> copy at once, and a new one is made in the background</td>
+</tr>
+<tr>
+<td><code>expire</code></td>
+<td>Server</td>
+<td>After this long with no refresh, it's too old to show. The next visitor <strong>waits</strong> for a fresh one</td>
+</tr>
+</tbody>
+</table>
+<p>Next.js has ready-made profiles, so you rarely write the numbers yourself:</p>
+<table>
+<thead>
+<tr>
+<th>Profile</th>
+<th><code>stale</code></th>
+<th><code>revalidate</code></th>
+<th><code>expire</code></th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"seconds"</code></td>
+<td>30 s</td>
+<td>1 s</td>
+<td>1 min</td>
+<td>Live scores</td>
+</tr>
+<tr>
+<td><code>"minutes"</code></td>
+<td>5 min</td>
+<td>1 min</td>
+<td>1 hour</td>
+<td>News, feeds</td>
+</tr>
+<tr>
+<td><code>"hours"</code></td>
+<td>5 min</td>
+<td>1 hour</td>
+<td>1 day</td>
+<td>Product lists</td>
+</tr>
+<tr>
+<td><code>"days"</code></td>
+<td>5 min</td>
+<td>1 day</td>
+<td>1 week</td>
+<td>Blog posts</td>
+</tr>
+<tr>
+<td><code>"weeks"</code></td>
+<td>5 min</td>
+<td>1 week</td>
+<td>30 days</td>
+<td>Podcasts, newsletters</td>
+</tr>
+<tr>
+<td><code>"max"</code></td>
+<td>5 min</td>
+<td>30 days</td>
+<td>1 year</td>
+<td>Pages that rarely change</td>
+</tr>
+</tbody>
+</table>
+<p>Without <code>cacheLife</code> you get the <code>default</code> profile: 5 minutes, 15 minutes, never. Always write one, so the next reader doesn't have to guess. For special cases, pass your own numbers in seconds:</p>
+<div class="hl"><pre><span></span><code><span class="nx">cacheLife</span><span class="p">({</span><span class="w"> </span><span class="nx">stale</span><span class="o">:</span><span class="w"> </span><span class="mf">60</span><span class="p">,</span><span class="w"> </span><span class="nx">revalidate</span><span class="o">:</span><span class="w"> </span><span class="mf">300</span><span class="p">,</span><span class="w"> </span><span class="nx">expire</span><span class="o">:</span><span class="w"> </span><span class="mf">3600</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<h2 id="caching--clearing-the-cache-when-data-changes">Clearing the cache when data changes</h2>
+<p>Time isn't always enough. If the shop owner changes a price, she wants to see it <strong>now</strong>. First label the data with <code>cacheTag("products")</code>, then clear that label in a Server Action:</p>
+<div class="hl"><pre><span></span><code><span class="s2">"use server"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateTag</span><span class="p">,</span><span class="w"> </span><span class="nx">revalidateTag</span><span class="p">,</span><span class="w"> </span><span class="nx">revalidatePath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">changePrice</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">update</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">price</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">updateTag</span><span class="p">(</span><span class="s2">"products"</span><span class="p">);</span><span class="w">              </span><span class="c1">// the next read waits for fresh data</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>There are three ways to clear, and interviewers like to ask which one you'd pick:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What happens</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>updateTag("products")</code></td>
+<td>Thrown away at once. The next read <strong>waits</strong> for fresh data</td>
+<td>The person who made the change must see it. Server Actions only</td>
+</tr>
+<tr>
+<td><code>revalidateTag("products", "max")</code></td>
+<td>Marked old. The next visitor still gets the <strong>old</strong> copy while a new one is made in the background</td>
+<td>A small delay is fine: blogs, catalogues, webhooks from a CMS</td>
+</tr>
+<tr>
+<td><code>revalidatePath("/shop")</code></td>
+<td>Clears whatever that <strong>page</strong> uses</td>
+<td>You don't know which tags the page uses</td>
+</tr>
+</tbody>
+</table>
+<p><code>revalidateTag</code> needs its second argument. <code>"max"</code> is the usual choice.</p>
+<p>Try it. Move the clock, change the price, and see who gets which copy:</p>
+<div class="demo" data-demo="cachelab"></div>
+
+<div class="box tip">
+<p class="box-t">Use small labels as well as big ones</p>
+<p><code>cacheTag</code> accepts several labels: <code>cacheTag("products",</code>product-${id}<code>)</code>. Then you can clear one product, or all of them.</p>
+</div>
+<h2 id="caching--static-cached-and-live-on-one-page">Static, cached and live on one page</h2>
+<p>With Cache Components, <strong>nothing is cached unless you say so</strong>, and one page can mix three kinds of content:</p>
+<figure class="diagram"><div class="paper"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 290" width="700" height="290"><defs><marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a0s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a1s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#087ea4"/></marker><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a2s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f97316"/></marker><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a3s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a4s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#10b981"/></marker><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a5s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/></marker><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker><marker id="a6s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/></marker></defs><rect x="15" y="15" width="300" height="225" rx="10" fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="6 5"/><text x="25" y="31" text-anchor="start" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="700" fill="#94a3b8">THE PAGE</text><rect x="35" y="45" width="260" height="46" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="1.6"/><text x="165.0" y="65.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#065f46">Heading and menu</text><text x="165.0" y="81.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#065f46" opacity="0.85">static: plain JSX</text><rect x="35" y="105" width="260" height="52" rx="8" fill="#e7f6fb" stroke="#087ea4" stroke-width="1.6"/><text x="165.0" y="128.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#0b4f66">Product list</text><text x="165.0" y="144.5" text-anchor="middle" font-family="DejaVu Sans Mono, monospace" font-size="9.7" font-weight="400" fill="#0b4f66" opacity="0.85">&quot;use cache&quot;</text><rect x="35" y="172" width="260" height="52" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6" stroke-dasharray="5 4"/><text x="165.0" y="195.0" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#7c2d12">Live stock</text><text x="165.0" y="211.5" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#7c2d12" opacity="0.85">inside &lt;Suspense&gt;</text><rect x="470" y="55" width="210" height="70" rx="8" fill="#0f172a" stroke="#0f172a" stroke-width="1.6"/><text x="575.0" y="79.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">Static shell</text><text x="575.0" y="96.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">ready before the visit,</text><text x="575.0" y="110.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#ffffff" opacity="0.85">sent at once</text><rect x="470" y="163" width="210" height="70" rx="8" fill="#fff4e8" stroke="#f97316" stroke-width="1.6"/><text x="575.0" y="187.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12.5" font-weight="700" fill="#7c2d12">At request time</text><text x="575.0" y="204.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#7c2d12" opacity="0.85">runs for each visit,</text><text x="575.0" y="218.8" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.7" font-weight="400" fill="#7c2d12" opacity="0.85">streams in after</text><path d="M295.0,68.0 L470.0,79.5" fill="none" stroke="#10b981" stroke-width="1.6" marker-end="url(#a4)"/><path d="M295.0,131.0 L470.0,104.0" fill="none" stroke="#087ea4" stroke-width="1.6" marker-end="url(#a1)"/><path d="M295.0,182.4 L495.2,125.0" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a6)"/><rect x="338.2" y="145.2" width="113.7" height="17" rx="4" fill="#ffffff" opacity="0.95"/><text x="395.1" y="157.2" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="10.5" font-weight="600" fill="#475569">only the fallback</text><path d="M295.0,208.4 L470.0,208.5" fill="none" stroke="#f97316" stroke-width="1.6" marker-end="url(#a2)"/><text x="350" y="270" text-anchor="middle" font-family="Inter, DejaVu Sans, sans-serif" font-size="12" font-weight="700" fill="#334155">Cached or static → in the shell.   Not cached → streamed.</text></svg></div><figcaption>One shop page, three kinds of content. The heading and the cached list are ready before anyone visits. The live part arrives a moment later.</figcaption></figure>
+
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ShopPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="nx">Stationery</span><span class="w"> </span><span class="nx">Shop</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span><span class="w">                      </span><span class="p">{</span><span class="cm">/* 1. static: plain JSX */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ProductList</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">                               </span><span class="p">{</span><span class="cm">/* 2. cached: "use cache" inside */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Checking</span><span class="w"> </span><span class="nx">stock</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">LiveStock</span><span class="w"> </span><span class="p">/&gt;</span><span class="w">                               </span><span class="p">{</span><span class="cm">/* 3. live: fresh for every visit */</span><span class="p">}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The static and cached parts, plus the fallback, form the <strong>static shell</strong>, which is sent at once. The live part streams in. This mix is called <strong>Partial Prerendering (PPR)</strong>.</p>
+<div class="box key">
+<p class="box-t">The rule Next.js checks for you</p>
+<p>Every slow thing in a Server Component needs one of two answers: <strong>cache it</strong> (<code>"use cache"</code>) or <strong>stream it</strong> (<code>&lt;Suspense&gt;</code>). If you give neither, Next.js shows an error or a warning that names the route and suggests both fixes.</p>
+</div>
+<h2 id="caching--cookies-users-and-private-data">Cookies, users and private data</h2>
+<p>A cached function can't read <code>cookies()</code>, <code>headers()</code> or <code>searchParams</code>: they're different for every visitor, and the cache is shared. Read them <strong>outside</strong>, and pass in the value you need:</p>
+<div class="hl"><pre><span></span><code><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Greeting</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">theme</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">cookies</span><span class="p">()).</span><span class="nx">get</span><span class="p">(</span><span class="s2">"theme"</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">value</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s2">"light"</span><span class="p">;</span><span class="w">   </span><span class="c1">// outside</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Banner</span><span class="w"> </span><span class="na">theme</span><span class="o">=</span><span class="p">{</span><span class="nx">theme</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Banner</span><span class="p">({</span><span class="w"> </span><span class="nx">theme</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span><span class="w">                       </span><span class="c1">// theme is part of the key: one entry per theme</span>
+<span class="w">  </span><span class="nx">cacheLife</span><span class="p">(</span><span class="s2">"days"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="sb">`/banner-</span><span class="si">${</span><span class="nx">theme</span><span class="si">}</span><span class="sb">.png`</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="s">"Winter sale"</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="box warn">
+<p class="box-t">The most dangerous caching bug</p>
+<p>The server's cache is <strong>shared by everyone</strong>. If a cached function returns one user's orders but the user's id isn't an argument, somebody else could be shown them. For personal data, the safe default is <strong>not to cache</strong> on the server: fetch it live inside <code>&lt;Suspense&gt;</code>. If you do cache it, the user's id must be an argument.</p>
+</div>
+<div class="box warn">
+<p class="box-t">Memory on serverless hosting</p>
+<p>By default, entries made while the app is running live in the server's memory. On serverless hosting each request may hit a different instance, so those entries often don't last. Results cached at <strong>build time</strong> are fine. For a shared, lasting cache, look at <code>"use cache: remote"</code> in the docs.</p>
+</div>
+<h2 id="caching--the-older-model-and-how-to-read-it">The older model, and how to read it</h2>
+<p>Many projects at work still use the model from Next.js 13 to 15, or run Next.js 16 with Cache Components switched off. You need to recognise this code:</p>
+<table>
+<thead>
+<tr>
+<th>Older code</th>
+<th>What it does</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fetch(url, { next: { revalidate: 3600 } })</code></td>
+<td>Cache this fetch for an hour</td>
+<td><code>"use cache"</code> + <code>cacheLife("hours")</code></td>
+</tr>
+<tr>
+<td><code>fetch(url, { cache: "force-cache" })</code></td>
+<td>Cache this fetch</td>
+<td><code>"use cache"</code></td>
+</tr>
+<tr>
+<td><code>fetch(url, { next: { tags: ["products"] } })</code></td>
+<td>Label this fetch</td>
+<td><code>cacheTag("products")</code></td>
+</tr>
+<tr>
+<td><code>export const revalidate = 3600</code></td>
+<td>Refresh the whole page every hour</td>
+<td><code>"use cache"</code> + <code>cacheLife("hours")</code></td>
+</tr>
+<tr>
+<td><code>export const dynamic = "force-dynamic"</code></td>
+<td>Never cache this page</td>
+<td>Delete it: live is the default</td>
+</tr>
+<tr>
+<td><code>unstable_cache(fn, keys, options)</code></td>
+<td>Cache any function</td>
+<td><code>"use cache"</code> (the key is automatic)</td>
+</tr>
+</tbody>
+</table>
+<p>In the older model a page was <strong>either</strong> static <strong>or</strong> dynamic: reading one cookie made the whole page dynamic. Now the choice is made piece by piece.</p>
+<div class="box warn">
+<p class="box-t">You can&#x27;t mix the page settings</p>
+<p>With <code>cacheComponents: true</code>, leaving <code>export const revalidate</code> or <code>export const dynamic</code> in a page is an <strong>error</strong>. Remove them as you move a project over. The <code>fetch</code> options and <code>unstable_cache</code> keep working.</p>
+</div>
+<h2 id="caching--common-mistakes">Common mistakes</h2>
+<ol>
+<li>Caching without a way to clear it: no <code>cacheTag</code>, so a price change shows up an hour later.</li>
+<li>Caching personal data without the user's id as an argument.</li>
+<li>Reading <code>cookies()</code> inside a cached function. Read outside, pass the value in.</li>
+<li>Using <code>revalidateTag(…, "max")</code> after a form save, then wondering why the user still sees the old value. Use <code>updateTag</code>.</li>
+<li>Expecting React's <code>cache()</code> to work across requests. It forgets after each one.</li>
+<li>Caching everything. If the query is fast and the data must be fresh, leave it alone.</li>
+<li>Judging the cache in <code>npm run dev</code>. Check with <code>npm run build &amp;&amp; npm start</code>, which is how your users see it.</li>
+</ol>
+<h2 id="caching--mini-project-stationery-shop">Mini project: Stationery Shop</h2>
+<p>A shop page with a cached price list, a live visitor count and two buttons that raise prices. One button clears the cache at once, the other refreshes it in the background, so you can <strong>see</strong> the difference. It starts from an empty Next.js project.</p>
+<div class="box tip">
+<p class="box-t">What you&#x27;ll practise</p>
+<ul>
+<li><code>"use cache"</code> with <code>cacheLife</code> and <code>cacheTag</code></li>
+<li>Cached and live content on the same page, with <code>&lt;Suspense&gt;</code></li>
+<li><code>updateTag</code> vs <code>revalidateTag</code> in Server Actions</li>
+<li>Proving that a cache works by watching the server's terminal</li>
+</ul>
+</div>
+<h3 id="caching--project-setup">Project setup</h3>
+<div class="hl"><pre><span></span><code>npx<span class="w"> </span>create-next-app@latest<span class="w"> </span>stationery-shop
+<span class="c1"># answer: TypeScript No, ESLint Yes, Tailwind No, src/ No, App Router Yes</span>
+<span class="nb">cd</span><span class="w"> </span>stationery-shop<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev
+</code></pre></div>
+
+<p>Check that <strong>next.config.mjs</strong> contains <code>cacheComponents: true</code>. Add it if it's missing.</p>
+<h3 id="caching--project-code">Project code</h3>
+<p><strong>app/lib/shop.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="s2">"server-only"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cacheLife</span><span class="p">,</span><span class="w"> </span><span class="nx">cacheTag</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+
+<span class="c1">// A pretend database, kept in the server's memory</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nb">globalThis</span><span class="p">.</span><span class="nx">shopDb</span><span class="w"> </span><span class="o">??=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">products</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Gel pen"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">20</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Ruled notebook"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">80</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Sticky notes"</span><span class="p">,</span><span class="w"> </span><span class="nx">price</span><span class="o">:</span><span class="w"> </span><span class="mf">45</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">slowDatabase</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="mf">1500</span><span class="p">));</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getProducts</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s2">"use cache"</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">cacheLife</span><span class="p">(</span><span class="s2">"hours"</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">cacheTag</span><span class="p">(</span><span class="s2">"products"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s2">"Reading products from the database"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">slowDatabase</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">products</span><span class="o">:</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">p</span><span class="w"> </span><span class="p">})),</span>
+<span class="w">    </span><span class="nx">readAt</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toLocaleTimeString</span><span class="p">(</span><span class="s2">"en-IN"</span><span class="p">),</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">getVisitorCount</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">slowDatabase</span><span class="p">();</span><span class="w"> </span><span class="c1">// not cached: runs on every visit</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">50</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">raisePrices</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">db</span><span class="p">.</span><span class="nx">products</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">price</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">5</span><span class="p">));</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/actions.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="s2">"use server"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">revalidateTag</span><span class="p">,</span><span class="w"> </span><span class="nx">updateTag</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"next/cache"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">raisePrices</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./lib/shop"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">raiseAndShowNow</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">raisePrices</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">updateTag</span><span class="p">(</span><span class="s2">"products"</span><span class="p">);</span><span class="w"> </span><span class="c1">// the next read waits for fresh data</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">raiseInBackground</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">raisePrices</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">revalidateTag</span><span class="p">(</span><span class="s2">"products"</span><span class="p">,</span><span class="w"> </span><span class="s2">"max"</span><span class="p">);</span><span class="w"> </span><span class="c1">// the next visitor gets the old copy, then it refreshes</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/ProductList.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getProducts</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./lib/shop"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ProductList</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">products</span><span class="p">,</span><span class="w"> </span><span class="nx">readAt</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getProducts</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">products</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">name</span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="err">₹</span><span class="p">{</span><span class="nx">p</span><span class="p">.</span><span class="nx">price</span><span class="p">}&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">small</span><span class="p">&gt;</span><span class="nx">Prices</span><span class="w"> </span><span class="nx">read</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="nx">database</span><span class="w"> </span><span class="nx">at</span><span class="w"> </span><span class="p">{</span><span class="nx">readAt</span><span class="p">}&lt;/</span><span class="nt">small</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/Visitors.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getVisitorCount</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./lib/shop"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Visitors</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getVisitorCount</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">count</span><span class="p">}</span><span class="w"> </span><span class="nx">people</span><span class="w"> </span><span class="nx">are</span><span class="w"> </span><span class="nx">looking</span><span class="w"> </span><span class="nx">at</span><span class="w"> </span><span class="k">this</span><span class="w"> </span><span class="nx">page</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>app/page.js</strong></p>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">ProductList</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./ProductList"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Visitors</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./Visitors"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">raiseAndShowNow</span><span class="p">,</span><span class="w"> </span><span class="nx">raiseInBackground</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./actions"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">ShopPage</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">maxWidth</span><span class="o">:</span><span class="w"> </span><span class="mf">520</span><span class="p">,</span><span class="w"> </span><span class="nx">margin</span><span class="o">:</span><span class="w"> </span><span class="s2">"40px auto"</span><span class="p">,</span><span class="w"> </span><span class="nx">fontFamily</span><span class="o">:</span><span class="w"> </span><span class="s2">"system-ui"</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="err">✏️</span><span class="w"> </span><span class="nx">Stationery</span><span class="w"> </span><span class="nx">Shop</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ProductList</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Counting</span><span class="w"> </span><span class="nx">visitors</span><span class="err">…</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">Visitors</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">style</span><span class="o">=</span><span class="p">{{</span><span class="w"> </span><span class="nx">display</span><span class="o">:</span><span class="w"> </span><span class="s2">"flex"</span><span class="p">,</span><span class="w"> </span><span class="nx">gap</span><span class="o">:</span><span class="w"> </span><span class="mf">8</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">raiseAndShowNow</span><span class="p">}&gt;&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Raise</span><span class="w"> </span><span class="nx">prices</span><span class="p">,</span><span class="w"> </span><span class="nx">show</span><span class="w"> </span><span class="nx">now</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">raiseInBackground</span><span class="p">}&gt;&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Raise</span><span class="w"> </span><span class="nx">prices</span><span class="p">,</span><span class="w"> </span><span class="nx">refresh</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="nx">background</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3 id="caching--how-the-project-works">How the project works</h3>
+<p>Stop the dev server and run it the way your users would: <code>npm run build &amp;&amp; npm start</code>.</p>
+<ul>
+<li>Reload a few times. The visitor count changes on every visit, after a short wait. The prices and their "read at" time stay the same: that's the cache.</li>
+<li>Click <strong>Raise prices, show now</strong>. You wait about 1.5 seconds, and the new prices and a new time appear. <code>updateTag</code> threw the old copy away. Reload once: the new prices stay.</li>
+<li>Now click <strong>Raise prices, refresh in background</strong>. The prices don't change. Reload: still the old copy, because that visit is what <strong>starts</strong> the refresh. Wait two seconds and reload again: there are the new prices.</li>
+<li>Don't skip the reload between the two buttons. Next.js also saves the finished <strong>page</strong>, and rebuilds it on the next visit. Click both buttons in a row and the next reload can show an even older page for a moment.</li>
+<li>Watch the terminal. "Reading products from the database" appears only when the cache was really empty or old.</li>
+</ul>
+<div class="box try">
+<p class="box-t">Stretch goals</p>
+<ul>
+<li>Change <code>cacheLife("hours")</code> to <code>cacheLife({ stale: 30, revalidate: 10, expire: 600 })</code> and find the moment the copy refreshes by itself.</li>
+<li>Add a category argument to <code>getProducts</code> and check that each category gets its own entry.</li>
+<li>Delete the <code>&lt;Suspense&gt;</code> around <code>Visitors</code> and read what Next.js tells you.</li>
+<li>Add <code>export const revalidate = 60</code> to <code>page.js</code> and read that error too.</li>
+</ul>
+</div>
+<div class="quiz"><p class="quiz-h">Quick quiz</p>
+<div class="q" data-correct="1"><p class="qt">Two components in the <strong>same request</strong> need the same product from the database. What's the smallest fix?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>"use cache"</code> with <code>cacheLife("max")</code></button>
+<button class="opt" type="button" data-i="1">Wrap the function in React's <code>cache()</code></button>
+<button class="opt" type="button" data-i="2">React Query</button>
+</div><p class="exp" hidden><code>cache()</code> de-duplicates within one request and forgets afterwards, so there's nothing to clear.</p></div>
+<div class="q" data-correct="1"><p class="qt">An admin saves a new price and must see it straight away. What do you call in the Server Action?</p><div class="opts">
+<button class="opt" type="button" data-i="0"><code>revalidateTag("products", "max")</code></button>
+<button class="opt" type="button" data-i="1"><code>updateTag("products")</code></button>
+<button class="opt" type="button" data-i="2"><code>cacheLife("seconds")</code></button>
+</div><p class="exp" hidden><code>updateTag</code> throws the entry away, so the next read waits for fresh data.</p></div>
+<div class="q" data-correct="1"><p class="qt">The <code>revalidate</code> time has passed, but not <code>expire</code>. What does the next visitor get?</p><div class="opts">
+<button class="opt" type="button" data-i="0">A loading state until the new data is ready</button>
+<button class="opt" type="button" data-i="1">The old copy at once, while a new one is made in the background</button>
+<button class="opt" type="button" data-i="2">An error</button>
+</div><p class="exp" hidden>Only after <code>expire</code> does somebody have to wait.</p></div>
+<div class="q" data-correct="1"><p class="qt">You need a cookie's value in a cached component. What do you do?</p><div class="opts">
+<button class="opt" type="button" data-i="0">Call <code>cookies()</code> inside the cached component</button>
+<button class="opt" type="button" data-i="1">Read the cookie outside, and pass the value in as a prop</button>
+<button class="opt" type="button" data-i="2">It's impossible</button>
+</div><p class="exp" hidden>The value becomes part of the cache key, so each value gets its own entry.</p></div>
+<div class="q" data-correct="1"><p class="qt">With Cache Components on, what happens to a slow database call that has no <code>"use cache"</code>?</p><div class="opts">
+<button class="opt" type="button" data-i="0">It's cached for 15 minutes</button>
+<button class="opt" type="button" data-i="1">It runs on every request, and should sit inside <code>&lt;Suspense&gt;</code></button>
+<button class="opt" type="button" data-i="2">It never runs</button>
+</div><p class="exp" hidden>Nothing is cached unless you ask for it.</p></div>
+</div>
+
+<div class="box remember">
+<p class="box-t">Remember</p>
+<ul>
+<li>Two questions: <strong>how long</strong> (<code>cacheLife</code>) and <strong>what makes it wrong</strong> (<code>cacheTag</code>).</li>
+<li>React's <code>cache()</code> = one request. <code>"use cache"</code> = all visitors.</li>
+<li>After <code>revalidate</code>: old copy now, fresh in the background. After <code>expire</code>: wait for fresh.</li>
+<li><code>updateTag</code> = show my change now. <code>revalidateTag(tag, "max")</code> = refresh quietly.</li>
+<li>Slow work is either <strong>cached</strong> or <strong>streamed</strong> in <code>&lt;Suspense&gt;</code>.</li>
+<li>The server's cache is shared: never cache personal data without the user's id in the arguments.</li>
+</ul>
+</div>

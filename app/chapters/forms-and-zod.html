@@ -284,7 +284,7 @@
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Every input has a <code>&lt;label&gt;</code>, the error is linked to its input, and <code>role="alert"</code> makes screen readers announce new errors. More on accessibility in chapter 27.</p>
+<p>Every input has a <code>&lt;label&gt;</code>, the error is linked to its input, and <code>role="alert"</code> makes screen readers announce new errors. More on accessibility in chapter 29.</p>
 <h2 id="forms-and-zod--custom-inputs-controller">Custom inputs: Controller</h2>
 <p>Some inputs (date pickers, fancy selects, sliders from UI libraries) don't work with <code>register</code> because they don't expose a normal <code>ref</code>/<code>onChange</code>. Wrap them with <code>Controller</code>:</p>
 <div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Controller</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"react-hook-form"</span><span class="p">;</span>

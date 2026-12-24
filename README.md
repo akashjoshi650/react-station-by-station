@@ -1,6 +1,6 @@
 # React, Station by Station 🚇
 
-A beginner-friendly React study guide you can **install as an app** (PWA). 31 chapters ("stations") on a metro map, from your first component to Redux, Next.js, TypeScript, testing and your first React job, with live demos, quizzes and copyable code. Works offline.
+A beginner-friendly React study guide you can **install as an app** (PWA). 33 chapters ("stations") on a metro map, from your first component to Redux, Next.js, TypeScript, testing and your first React job, with live demos, quizzes and copyable code. Works offline.
 
 It started as a personal companion to Jonas Schmedtmann's *The Ultimate React Course* on Udemy. It's **not official course material**; take the course for the full videos and projects.
 
@@ -13,14 +13,14 @@ It started as a personal companion to Jonas Schmedtmann's *The Ultimate React Co
 | 🔴 Foundations | Start here · JavaScript · First app · State · Forms · Thinking in React · How React works |
 | 🔵 Hooks and state | useEffect · Hooks toolbox · useReducer · Router · Context · Performance |
 | 🟡 Redux | Redux basics · Redux Toolkit · Async Redux · Choosing tools |
-| 🟢 Real apps and Next.js | Tailwind · Supabase & auth · React Query · Patterns · Next.js · Server Actions |
+| 🟢 Real apps and Next.js | Tailwind · Supabase & auth · React Query · Patterns · Next.js · RSC · Server Actions · Caching |
 | 🟣 Pro skills | TypeScript · Forms and Zod · Testing · React 19 · Clean and safe code · Tools and deploy · Job-ready |
 | 🩷 Community line | Server or useEffect? *(suggested by Akash Paul)* · more coming from your suggestions |
 
 - **A mini project at the end of every station**: a small app you build from an empty folder, using only that station's topic, so you never need to remember an earlier project
-- **13 live demos**: a useReducer playground, a working mini Redux store, the React Query cache, re-render visualiser, optimistic updates, Tailwind playground, form validation, a data-fetching timeline…
+- **15 live demos**: a useReducer playground, a working mini Redux store, the React Query cache, re-render visualiser, optimistic updates, Tailwind playground, form validation, a data-fetching timeline, a "server or client?" puzzle, a cache with a clock…
 - **Predict mode** in the reducer and cart demos: guess the next state, run it, then explain it *(idea by Fidelis A.)*
-- **A quiz in almost every chapter**, and **80 interview questions** as flash cards
+- **A quiz in almost every chapter**, and **83 interview questions** as flash cards
 - **Search**, progress tracking (saved in your browser), dark mode, works on phones
 - **Installable and offline**: once opened, everything is cached on your device
 
@@ -131,7 +131,7 @@ The **Community line** on the map is built from readers' ideas. Have a topic tha
 
 | Suggestion | By | Added as |
 |---|---|---|
-| "Why is my data fetching in useEffect when it could be on the server?" | Akash Paul (LinkedIn) | Station 30 on the Community line, with a fetching-timeline demo |
+| "Why is my data fetching in useEffect when it could be on the server?" | Akash Paul (LinkedIn) | Station 32 on the Community line, with a fetching-timeline demo |
 | "Predict, run, explain": guess the next state before dispatching | Fidelis A. (LinkedIn) | Predict mode in the useReducer and cart demos (station 9) |
 
 ## Credits

@@ -1,10 +1,11 @@
 // Service worker: caches the whole guide so it works offline.
 const PREFIX = "react-stations-";
-const CACHE = PREFIX + "80b9e3c38e";
+const CACHE = PREFIX + "aff36276bd";
 const FILES = [
   "./",
   "app.js",
   "chapters/async-redux.html",
+  "chapters/caching.html",
   "chapters/choosing-tools.html",
   "chapters/clean-and-safe-code.html",
   "chapters/context.html",
@@ -23,6 +24,7 @@ const FILES = [
   "chapters/redux-basics.html",
   "chapters/redux-toolkit.html",
   "chapters/router.html",
+  "chapters/rsc.html",
   "chapters/server-actions.html",
   "chapters/server-or-useeffect.html",
   "chapters/start-here.html",
